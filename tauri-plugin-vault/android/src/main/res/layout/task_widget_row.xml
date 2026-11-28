@@ -42,18 +42,53 @@
                 android:textColor="@color/task_widget_ink"
                 android:textSize="16sp" />
 
-            <!-- the task's time and the note it belongs to; gone when it has neither -->
-            <TextView
+            <!-- the task's time on the left, its note and "#" on the right; gone when it has neither -->
+            <LinearLayout
                 android:id="@+id/task_widget_row_meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:importantForAccessibility="no"
-                android:maxLines="1"
-                android:textColor="@color/task_widget_muted"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/task_widget_row_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawableStart="@drawable/task_widget_time"
+                    android:drawablePadding="4dp"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:maxLines="1"
+                    android:textColor="@color/task_widget_time"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/task_widget_row_note"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="end"
+                    android:importantForAccessibility="no"
+                    android:maxLines="1"
+                    android:textColor="@color/task_widget_muted"
+                    android:textSize="12sp" />
+
+                <!-- the note's mark, its colour picked from the note's name -->
+                <TextView
+                    android:id="@+id/task_widget_row_hash"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:importantForAccessibility="no"
+                    android:text="#"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
