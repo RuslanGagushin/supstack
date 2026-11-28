@@ -50,13 +50,14 @@ internal object TaskWidget {
         val other get() = if (this == TODAY) UPCOMING else TODAY
     }
 
-    /** A section's heading (no `id`) or a task. A task's `date` is the day it is listed on; `meta` its time and note. */
+    /** A section's heading (no `id`) or a task. A task's `date` is the day it is listed on; `time` and `note` go under its title. */
     data class Row(
         val title: String,
         val id: String? = null,
         val overdue: Boolean = false,
         val date: String? = null,
-        val meta: String? = null,
+        val time: String? = null,
+        val note: String? = null,
         val pri: String? = null,
         val description: String? = null,
     )
@@ -170,12 +171,11 @@ internal object TaskWidget {
         } else null
         val note = task.optString("note").ifEmpty { null }
         val pri = task.optString("pri").ifEmpty { null }
-        val meta = listOfNotNull(time, note).joinToString(" · ").ifEmpty { null }
         val description = listOfNotNull(
             title, time, note?.let { context.getString(R.string.task_widget_note, it) },
             pri?.let { context.getString(R.string.task_widget_priority, it) },
         ).joinToString(", ")
-        return Row(title, task.getString("id"), date = day, meta = meta, pri = pri, description = description)
+        return Row(title, task.getString("id"), date = day, time = time, note = note, pri = pri, description = description)
     }
 
     /** Minutes after midnight as the phone shows a time: 24-hour or with AM/PM, as set in its settings. */
@@ -184,6 +184,14 @@ internal object TaskWidget {
         val utc = TimeZone.getTimeZone("UTC")
         return SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = utc }.format(Date(minutes * 60_000L))
     }
+
+    /** The colour of a note's "#": the same note always gets the same one, picked from its name. */
+    private val noteColors = intArrayOf(
+        R.color.task_widget_note_0, R.color.task_widget_note_1, R.color.task_widget_note_2, R.color.task_widget_note_3,
+        R.color.task_widget_note_4, R.color.task_widget_note_5, R.color.task_widget_note_6, R.color.task_widget_note_7,
+    )
+
+    fun noteColor(note: String): Int = noteColors[Math.floorMod(note.hashCode(), noteColors.size)]
 
     private fun zoneId(id: String): String? =
         IcuTimeZone.getCanonicalID(id)?.let { if (it == "Etc/GMT") "Etc/UTC" else it }
@@ -313,8 +321,13 @@ class TaskWidgetRows : RemoteViewsService() {
             }
             return RemoteViews(packageName, R.layout.task_widget_row).apply {
                 setTextViewText(R.id.task_widget_row_title, row.title)
-                setTextViewText(R.id.task_widget_row_meta, row.meta.orEmpty())
-                setViewVisibility(R.id.task_widget_row_meta, if (row.meta != null) View.VISIBLE else View.GONE)
+                // as in Todoist: the time on the left, "Note #" on the right
+                setViewVisibility(R.id.task_widget_row_meta, if (row.time != null || row.note != null) View.VISIBLE else View.GONE)
+                setTextViewText(R.id.task_widget_row_time, row.time.orEmpty())
+                setViewVisibility(R.id.task_widget_row_time, if (row.time != null) View.VISIBLE else View.GONE)
+                setTextViewText(R.id.task_widget_row_note, row.note.orEmpty())
+                setViewVisibility(R.id.task_widget_row_hash, if (row.note != null) View.VISIBLE else View.GONE)
+                row.note?.let { setTextColor(R.id.task_widget_row_hash, getColor(TaskWidget.noteColor(it))) }
                 setImageViewResource(R.id.task_widget_row_mark, when (row.pri) {
                     "A" -> R.drawable.task_widget_open_task_a
                     "B" -> R.drawable.task_widget_open_task_b

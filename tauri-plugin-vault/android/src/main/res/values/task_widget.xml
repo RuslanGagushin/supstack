@@ -33,4 +33,15 @@
     <color name="task_widget_pri_b_soft">#1AC76E00</color>
     <color name="task_widget_pri_c">#246FE0</color>
     <color name="task_widget_pri_c_soft">#1A246FE0</color>
+    <!-- a task's time, with its calendar -->
+    <color name="task_widget_time">#058527</color>
+    <!-- the "#" after a note's name: each note keeps one of these, chosen from its name -->
+    <color name="task_widget_note_0">#D1453B</color>
+    <color name="task_widget_note_1">#C76E00</color>
+    <color name="task_widget_note_2">#058527</color>
+    <color name="task_widget_note_3">#12939A</color>
+    <color name="task_widget_note_4">#246FE0</color>
+    <color name="task_widget_note_5">#884DFF</color>
+    <color name="task_widget_note_6">#B8255F</color>
+    <color name="task_widget_note_7">#808080</color>
 </resources>
