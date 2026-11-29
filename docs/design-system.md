@@ -211,6 +211,10 @@ The notebooks: `role="tree"` and `role="treeitem"` with `aria-level` and `aria-e
 
 48px with a hairline under it, level with the list's bar (`.sn-topbar`, 48px, white over the grey lane), so the two make one line across the window, as in Harbor. Under it the note's title: `--fs-title` (24px) at 600.
 
+### A note's text
+
+After Harbor, and the same in reading and editing, so a line wraps and stands where it does in the other view: a `[[link]]` to a note is an accent chip (`--accent` text on 10% of it, 18% under the pointer, `--r-xs`, a page icon before the name, `.internal-link` / `.cm-sn-wikilink`); inline code is `.875em` in `--fg` on `--code-bg`, `.1em .35em` in; a quote is muted italic, 16px in from a 3px `--line` rule; a code block is a `--code-bg` plate with an unseen 1px edge and `--r-s`; a rule is 1px of `--line`; a highlight is `--flash` with 2px corners. Tags keep their grey chips with the tag's hue as a dot, and task boxes their states' shapes: those carry meaning Harbor has no need for.
+
 ### Sidebar — `.sn-side`
 
 After Harbor: 256px wide (`--side-w`, the user's own width once they drag it), 8px gutters. At the top the search field, then New note as the one filled button (`--cta`, `--shadow-1`) with Today beside it as a plain one. Navigation rows (`.sb-nav`) and tree rows are quiet: `--muted` at 400, `--fg` under the pointer, and the current place on `--sel-nav` in `--ink` at 500; nav rows are `--ctl-l` (32px) high, tree rows `--ctl-m` (28px). A section's heading (`.sn-tree-section`) is a small label: `--fs-sm`, 600, uppercase, 0.05em tracking, `--faint`.

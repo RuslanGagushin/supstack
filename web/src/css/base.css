@@ -181,8 +181,17 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 /* ---------- Rendered markdown (reading view) */
 .markdown-rendered p { margin-block: 0 calc(var(--block-gap) * 1em); }
-.markdown-rendered a.internal-link { text-decoration: none; }
-@media (hover: hover) { .markdown-rendered a.internal-link:hover { text-decoration: underline; } }
+/* a [[link]] to a note: an accent chip with a page before its name (after Harbor's note links); the editing view draws it
+   the same way (writing.css), so a line wraps where it does when read */
+:is(.markdown-rendered a.internal-link, .sn-live .cm-sn-wikilink) {
+  padding: .05em .35em .05em .3em; border-radius: var(--r-xs); background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent); text-decoration: none; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+:is(.markdown-rendered a.internal-link, .sn-live .cm-sn-wikilink)::before {
+  content: ""; display: inline-block; width: .95em; height: .95em; margin-inline-end: .2em; vertical-align: -.15em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3Cpath d='M10 9H8'/%3E%3C/svg%3E") 50% / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3Cpath d='M10 9H8'/%3E%3C/svg%3E") 50% / contain no-repeat;
+}
+@media (hover: hover) { :is(.markdown-rendered a.internal-link, .sn-live .cm-sn-wikilink):hover { background: color-mix(in srgb, var(--accent) 18%, transparent); text-decoration: underline; } }
 .markdown-rendered a.internal-link.is-unresolved { opacity: .6; }
 .markdown-rendered a.tag { text-decoration: none;
 }
@@ -208,7 +217,7 @@ button.task-box:focus-visible { outline: 2px solid var(--accent); outline-offset
 .markdown-rendered h1 { font-size: var(--h1-size); } .markdown-rendered h2 { font-size: var(--h2-size); } .markdown-rendered h3 { font-size: var(--h3-size); }
 .markdown-rendered h4 { font-size: var(--h4-size); } .markdown-rendered h5 { font-size: var(--h5-size); } .markdown-rendered h6 { font-size: var(--h6-size); }
 .markdown-rendered pre { overflow-x: auto; }
-.markdown-rendered hr { border: 0; border-top: 2px solid var(--line); margin: 2em 0; }
+.markdown-rendered hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
 .markdown-rendered img { max-width: 100%; border-radius: var(--r-xs); outline: 1px solid var(--img-edge); outline-offset: -1px; }
 /* the frame and colours are in frame.css */
 .markdown-rendered .callout-content > :last-child { margin-bottom: 0; }

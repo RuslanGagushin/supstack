@@ -230,9 +230,10 @@ a.sn-facts-place svg { flex: none; width: var(--icon-s); height: var(--icon-s); 
 .markdown-rendered :is(ul, ol) li::marker { color: var(--muted); }
 .markdown-rendered a:where(:not(.tag)) { color: var(--accent); }
 /* the grey chip is for inline code only: inside a code block the text sits on the block itself */
-.markdown-rendered pre code, .markdown-rendered .code-body code { color: inherit; background: none; padding: 0; border-radius: 0; }
+.markdown-rendered pre code, .markdown-rendered .code-body code { color: inherit; background: none; padding: 0; border-radius: 0; font-size: calc(1em - 1px); }
 .markdown-rendered .code-body, .fv-text { font-family: var(--font-code); }
-.markdown-rendered .code-block, .markdown-rendered .sn-table-wrap { border-radius: var(--r-m); }
+.markdown-rendered .sn-table-wrap { border-radius: var(--r-m); }
+.markdown-rendered .code-block { border-radius: var(--r-s); }
 
 /* ---------- Menus, dialogs, pickers */
 .menu-item.is-selected { background: var(--hover-bg); }
