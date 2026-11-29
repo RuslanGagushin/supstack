@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 0.50.0
+
+- Agenda rows look like the Android widget's: a task's open circle takes its priority's colour (A red, B orange, C blue) instead of the grey A plate, and under the title the time shows in green with a small calendar, the note on the right with a # in its colour; there is no time column on the left any more. In every day, tasks without a time now come first, above the ones at a time, so a task for today no longer sinks below what is still to come — in the agenda and in the widget.
+
 ## 0.49.1
 
 - On Android, typing a note's name after @ in the capture line now narrows the list as you type, where the phone keyboard used to keep showing the last changed notes until a space. The widget's rows show the time in green with a small calendar on the left and the note on the right, with a # whose colour stays the same for that note.
