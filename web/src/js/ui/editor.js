@@ -19,7 +19,7 @@ import { liveOpenAt, livePageDown, livePreviewExtensions, liveTa, liveText, refr
 import { editorTable, editorTableOp, tableMenu } from "./table-editor.js";
 import { editorKeys, renderEditorProps, renderEdToolbar, toggleReading, updateEdToolbar } from "./editor-toolbar.js";
 import { downloadNote, updateFmtBar } from "./format-bar.js";
-import { refresh } from "./shell.js";
+import { newNote, refresh } from "./shell.js";
 import { applyLayout } from "./layout.js";
 import { markOpenInTree } from "./tree.js";
 import { ac, acClose, acUpdate, caretRect, outlineMenu, setFocusMode, wireEditorFiles } from "./completion.js";
@@ -39,6 +39,7 @@ export function openEditor(path, o = {}) {
   else if (!editor.path) editor.wide = !!board.view;
   editor.path = path;
   if (editor.mode === "source" && o.keepMode !== true) editor.mode = "edit";
+  $("#app").classList.remove("editor-idle");
   $("#app").classList.add("editor-open");
   $("#app").classList.toggle("editor-wide", editor.wide);
   applyLayout();
@@ -67,8 +68,27 @@ export function closeEditor(force = false) {
   $$(":is(.sn-card, .sn-list-desc).is-editing").forEach((c) => c.classList.remove("is-editing"));
   syncRowStates();
   markOpenInTree();
-  const host = $("#editor");
-  if (host) host.replaceChildren();
+  renderIdleEditor();
+}
+/**
+ * The note's column with no note in it, as Harbor's: on a desktop the list keeps its width and the column says to pick
+ * a note or make one (app.css draws it from 960px; on a phone and in a narrow window the list has the screen).
+ */
+export function renderIdleEditor() {
+  const app = $("#app"), host = $("#editor");
+  if (!app || !host || editor.path) return;
+  app.classList.add("editor-idle");
+  const add = (cls) => {
+    const b = h("button", { cls: "sn-btn " + cls, type: "button" }, ic("", "plus"), h("span", { cls: "wb-label", text: t("newShort") }));
+    b.addEventListener("click", () => newNote());
+    return b;
+  };
+  host.replaceChildren(h("div", { cls: "sn-editor-col sn-idle" },
+    h("div", { cls: "sn-editor-head sn-idle-head" }, add("sn-idle-new is-quiet")),
+    h("div", { cls: "sn-idle-body" },
+      h("div", { cls: "sn-idle-plate", "aria-hidden": "true" }, ic("", "notebook-text")),
+      h("div", { cls: "sn-idle-text" }, h("h2", { cls: "sn-idle-title", text: t("selectNote") }), h("p", { cls: "sn-idle-hint", text: t("selectNoteHint") })),
+      add("sn-idle-new is-primary"))));
 }
 export async function saveEditor() {
   scheduleSave.cancel();

@@ -40,6 +40,35 @@ describe("the note beside the list (UI-1)", () => {
     assert.ok(m.note >= 480, JSON.stringify(m));
     assert.equal(await ev(() => Math.round(document.querySelector("#board").getBoundingClientRect().width)), 1300 - 256 - 500);
   });
+
+  test("as Harbor, three columns on a desktop: with no note open the list keeps its width and the note's column waits", async () => {
+    await openVault({ viewport: { width: 1440, height: 900 }, openNotes: "read" });
+    await openNote();
+    const open = await ev(() => Math.round(document.querySelector("#board").getBoundingClientRect().width));
+    await ev(() => closeEditor());
+    await settle();
+    const r = await ev(() => ({ cls: document.querySelector("#app").classList.contains("editor-idle"), list: Math.round(document.querySelector("#board").getBoundingClientRect().width),
+      col: Math.round(document.querySelector("#editor").getBoundingClientRect().width), title: document.querySelector("#editor .sn-idle-title")?.textContent }));
+    assert.deepEqual([r.cls, r.list, r.title], [true, open, "Select a note"], JSON.stringify(r));
+    assert.ok(r.col >= 500, "the note's column stays");
+    await page().click("#editor .sn-idle-new.is-primary");
+    assert.equal(await ev(() => document.querySelector(".prompt-input")?.placeholder), "New note", "its button makes a note");
+    await page().keyboard.press("Escape");
+    await page().setViewportSize({ width: 900, height: 800 });
+    await settle();
+    assert.equal(await ev(() => getComputedStyle(document.querySelector("#editor")).display), "none", "under 960px the list has the window, as before");
+    noErrors();
+  });
+
+  test("an empty notebook closes a note from elsewhere and shows the waiting column, as Harbor", async () => {
+    await openVault({ demo: false, viewport: { width: 1440, height: 900 }, openNotes: "read", notes: { "cards/Empty.md": "", "cards/Inner.md": "---\nparents: [\"[[Empty]]\"]\n---\n", "cards/Loose.md": "loose" } });
+    await ev(() => openEditor("cards/Loose.md", { focus: false, wide: false }));
+    await ev(() => setTarget("cards/Inner.md"));
+    await settle();
+    assert.equal(await ev(() => editor.path), null);
+    assert.equal(await ev(() => !!document.querySelector("#editor .sn-idle")), true);
+    noErrors();
+  });
 });
 
 describe("the sidebar under 1180px (UI-2)", () => {

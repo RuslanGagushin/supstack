@@ -158,7 +158,8 @@ function openDefaultNote(model) {
   const keep = editor.path && inList(editor.path) ? editor.path : null;
   const own = board.target && !board.tagView && hasText(board.target) ? board.target : null;
   const path = own || keep || model.shown.find((c) => !c.folder)?.path;
-  if (!path) { if (editor.path && editor.wide) closeEditor(); return; }
+  // an empty list: the note's column waits empty, as Harbor's, rather than keep a note from elsewhere
+  if (!path) { if (editor.path) closeEditor(); return; }
   if (path === editor.path && !editor.wide) return;
   openEditor(path, { focus: false, wide: false });
 }

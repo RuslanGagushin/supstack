@@ -14,7 +14,7 @@ import { defaultEcho, echo, Menu, notice, openLayer, promptModal, suggestModal }
 import { createCard, promptAddTag, quickOpen, saveCurrentView, tagTargets, togglePin } from "./actions.js";
 import { goBack, patchBoard, renderBoard, setTarget, toggleSearch } from "./board.js";
 import { expandTo, notesButton, renderTree, renderTreeSoft, revealInTree } from "./tree.js";
-import { closeEditor, openEditor, renderEditor, syncEditorFromDisk, toggleSource } from "./editor.js";
+import { closeEditor, openEditor, renderEditor, renderIdleEditor, syncEditorFromDisk, toggleSource } from "./editor.js";
 import { renderEditorProps, toggleReading } from "./editor-toolbar.js";
 import { pickVault, showWelcome } from "./welcome.js";
 import { APP_ICON } from "./app-icon.js";
@@ -143,6 +143,8 @@ export function wbBtn(iconName, label, onClick, cls = "", kbd = null) {
 }
 /** The button that opens the sidebar from a view's own bar; it shows only while the sidebar is closed (board.css) */
 export function sideToggle() { return iconBtn("panel-left", t("toggleSidebar"), () => setSide(true), "sn-side-toggle"); }
+/** A new note in the list on screen, its name asked first (Create › New note, the empty note column's buttons). */
+export async function newNote() { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); }
 function renderAll() {
   applyLanguage();
   const app = $("#app");
@@ -174,7 +176,6 @@ function renderAll() {
     m.add(t("closeVault"), "log-out", async () => { closeEditor(); await stopSync(); vault.fs = null; showWelcome(); }, { warning: true });
     m.showAbove(e.currentTarget, { match: true });
   };
-  const newCard = async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); };
   // there is no top bar: search, Create, Files, sync, settings and the vault live in the sidebar,
   // and each view's own bar opens the sidebar when it is closed (sideToggle)
   const brand = h("div", { cls: "sb-brand" },
@@ -188,7 +189,7 @@ function renderAll() {
   const create = h("button", { cls: "sn-btn sb-new", type: "button", "aria-haspopup": "menu" }, ic("", "plus"), h("span", { cls: "wb-label", text: t("create") }), ic("sb-new-caret", "chevron-down"));
   create.addEventListener("click", (e) => {
     const m = new Menu();
-    m.add(t("newShort"), "file-text", newCard, { hint: t("createNoteHint") });
+    m.add(t("newShort"), "file-text", newNote, { hint: t("createNoteHint") });
     m.add(t("todayShort"), "calendar-days", () => openToday(), { hint: t("createTodayHint") });
     m.showBelow(e.currentTarget, { match: true });
   });
@@ -220,6 +221,7 @@ function renderAll() {
   const scrim = h("div", { cls: "sn-side-scrim", onClick: () => setSide(false) });
   const frame = h("div", { cls: "wb-frame" }, side, scrim, sideRes, main, edRes, ed);
   app.append(frame, tabBar());
+  renderIdleEditor(); // the note's column waits with its "Select a note" until a note opens (it does, below, when one was open)
   echo(defaultEcho(), { keep: true });
   expandTo(board.target); // a vault reopens on its last list: the tree shows that notebook too
   renderTree();

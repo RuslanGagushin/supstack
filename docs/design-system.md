@@ -206,6 +206,10 @@ Where it goes: a column from a pane of 760px (`INSP_DOCK`, a container query on 
 
 The notebooks: `role="tree"` and `role="treeitem"` with `aria-level` and `aria-expanded`; one Tab stop, arrows move, Right and Left open and close, Enter opens a notebook's list. Rows `.tree-item-self`, children `.tree-item-children` with an indent guide.
 
+### Three columns on a desktop — `.editor-idle`
+
+As Harbor: from 960px the sidebar, the list and the note's column always stand side by side. Moving to a list opens the notebook's own text or its first note beside it; with no note open (closed, or a list with no notes) the list keeps its width and the note's column waits (`editor.js renderIdleEditor`): a 48px head with New note at the right, and in the middle a 48px `--panel` plate with `notebook-text`, "Select a note" at 16px 500, a line in `--muted` and the filled New note button. Under 960px the list has the window, as before.
+
 ### The note's head — `.sn-editor-head`
 
 48px with a hairline under it, level with the list's bar (`.sn-topbar`, 48px, white over the grey lane), so the two make one line across the window, as in Harbor. Under it the note's title: `--fs-title` (24px) at 600.

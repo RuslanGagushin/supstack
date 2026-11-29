@@ -271,6 +271,30 @@ a.sn-facts-place svg { flex: none; width: var(--icon-s); height: var(--icon-s); 
 .sn-board.is-notes .sn-standing { margin-top: var(--sp-8); background: var(--win); box-shadow: inset 0 0 0 1px var(--line); }
 .sn-board.is-notes .sn-page { max-width: 760px; margin: 0 auto; padding: var(--sp-24) var(--sp-20) var(--sp-48); }
 #app.notes-layout.editor-open .sn-board.is-notes .sn-page { max-width: none; }
+/* Always three columns on a desktop, as Harbor: with no note open the list keeps its width and the note's column waits,
+   saying to pick a note or make one (editor.js renderIdleEditor). Under 960px the list has the window, as before. */
+@media (min-width: 960px) {
+  #app.notes-layout.editor-idle:not(.focus-mode) { grid-template-columns: auto auto clamp(260px, var(--list-w, 360px), calc(100vw - 500px)) auto minmax(0, 1fr); }
+  #app.notes-layout.editor-idle:not(.focus-mode):not(.side-closed) { grid-template-columns: auto auto clamp(260px, var(--list-w, 360px), calc(100vw - var(--side-w, 256px) - 500px)) auto minmax(0, 1fr); }
+  #app.notes-layout.editor-idle .sn-editor { display: flex; width: auto; max-width: none; }
+  #app.notes-layout.editor-idle .sn-resizer.is-editor { display: block; }
+  #app.notes-layout.editor-idle .sn-board.is-notes .sn-page { max-width: none; }
+}
+.sn-idle { flex: 1 1 auto; }
+.sn-idle-head { justify-content: flex-end; }
+.sn-idle-body { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-12); padding: var(--sp-32); text-align: center; }
+.sn-idle-plate { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-l); background: var(--panel); color: var(--muted); }
+.sn-idle-plate svg { width: 24px; height: 24px; }
+.sn-idle-text { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 384px; }
+.sn-idle-title { margin: 0; color: var(--ink); font-size: var(--fs-text); font-weight: var(--fw-medium); line-height: var(--lh-ui); letter-spacing: 0; }
+.sn-idle-hint { margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: var(--lh-ui); }
+button.sn-btn.sn-idle-new { gap: var(--sp-8); border: 0; border-radius: var(--r-s); font-weight: var(--fw-medium); }
+button.sn-btn.sn-idle-new .wb-label { display: inline; }
+button.sn-btn.sn-idle-new svg { width: var(--icon-m); height: var(--icon-m); }
+button.sn-btn.sn-idle-new.is-primary { height: 36px; padding: 0 var(--sp-16); background: var(--cta); color: var(--on-accent); box-shadow: var(--shadow-1); font-size: var(--fs-md); }
+@media (hover: hover) { button.sn-btn.sn-idle-new.is-primary:hover { background: var(--cta-hover); opacity: 1; } }
+button.sn-btn.sn-idle-new.is-quiet { height: var(--ctl-l); padding: 0 var(--sp-12); background: transparent; color: var(--fg); font-size: var(--fs-sm); }
+@media (hover: hover) { button.sn-btn.sn-idle-new.is-quiet:hover { background: var(--hover-bg); opacity: 1; } }
 /* The list's head: what kind of list, its name at 24px, how much it holds under it (restyle RS-20 to RS-22) */
 .sn-list-head { display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-20); min-width: 0; }
 .sn-list-kind { color: var(--faint); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }

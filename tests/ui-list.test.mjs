@@ -230,7 +230,7 @@ describe("list of notes", () => {
     noErrors();
   });
 
-  test("expanding the note hides the list, and closing it gives the list the whole width", async () => {
+  test("expanding the note hides the list; closing it leaves the list its width and the note's column waiting (as Harbor)", async () => {
     await ev(() => setTarget("cards/History.md"));
     await ev(() => document.querySelector(".sn-editor-head .clickable-icon:nth-child(2)").click());
     assert.deepEqual(await ev(() => [editor.wide, getComputedStyle(document.querySelector(".sn-main")).display]), [true, "none"]);
@@ -238,7 +238,7 @@ describe("list of notes", () => {
     assert.equal(await ev(() => Math.round(document.querySelector(".sn-main").getBoundingClientRect().width)), 360);
     await ev(() => closeEditor());
     await page().waitForTimeout(50); // the closed note's row takes the focus back, which must not open it again
-    assert.deepEqual(await ev(() => [editor.path, document.querySelector(".sn-main").getBoundingClientRect().width > 900]), [null, true]);
+    assert.deepEqual(await ev(() => [editor.path, Math.round(document.querySelector(".sn-main").getBoundingClientRect().width), !!document.querySelector("#editor .sn-idle")]), [null, 360, true]);
     noErrors();
   });
 
