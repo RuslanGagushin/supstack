@@ -57,7 +57,7 @@ Three colours are worked out from the palette: `--accent-hover` (a primary contr
 | `--fs-text` | 16px | the interface's larger text (the command palette's field, the phone's date strip) |
 | `--fs-lg` | 20px | section titles |
 | `--fs-xl` | 24px | the list's title, the welcome title |
-| `--fs-title`, `--lh-title`, `--ls-title` | 30px (28px up to 820px wide), 1.15, −0.025em | a page's title: a note's, the agenda's days and month, a phone's list. Outside the five sizes, like a note's headings |
+| `--fs-title`, `--lh-title`, `--ls-title` | 24px, 1.25, −0.02em (a note's title at 600, after Harbor) | a page's title: a note's, the agenda's days and month, a phone's list. Outside the five sizes, like a note's headings |
 | `--ls-head` | −0.02em | the list's title and a note's headings |
 | `--h1-size` … `--h6-size` | 24, 20, 18, then 16px | a note's own headings |
 | `--fw-regular`, `--fw-medium`, `--fw-semibold`, `--fw-bold` | 400, 500, 600, 700 | weights |
@@ -207,6 +207,10 @@ Where it goes: a column from a pane of 760px (`INSP_DOCK`, a container query on 
 
 The notebooks: `role="tree"` and `role="treeitem"` with `aria-level` and `aria-expanded`; one Tab stop, arrows move, Right and Left open and close, Enter opens a notebook's list. Rows `.tree-item-self`, children `.tree-item-children` with an indent guide.
 
+### The note's head — `.sn-editor-head`
+
+48px with a hairline under it, level with the list's bar (`.sn-topbar`, 48px, white over the grey lane), so the two make one line across the window, as in Harbor. Under it the note's title: `--fs-title` (24px) at 600.
+
 ### Sidebar — `.sn-side`
 
 After Harbor: 256px wide (`--side-w`, the user's own width once they drag it), 8px gutters. At the top the search field, then New note as the one filled button (`--cta`, `--shadow-1`) with Today beside it as a plain one. Navigation rows (`.sb-nav`) and tree rows are quiet: `--muted` at 400, `--fg` under the pointer, and the current place on `--sel-nav` in `--ink` at 500; nav rows are `--ctl-l` (32px) high, tree rows `--ctl-m` (28px). A section's heading (`.sn-tree-section`) is a small label: `--fs-sm`, 600, uppercase, 0.05em tracking, `--faint`.
@@ -237,7 +241,7 @@ A heading's or a checklist box's fold arrow hangs in the margin left of it, show
 
 ### Reading and editing stand in one place
 
-Switching a note between reading and editing moves nothing: every line stands within a pixel or two of where the other view draws it. The editing view draws a nested item's indentation as the reading view's (`.cm-sn-indent`: each list item it sits in adds a task's `--box-lead` or a bullet's 1.6em), a bullet or a number with its space as the list's 1.6em (`.cm-sn-marker`), a long item wrapping under its own text (`.cm-sn-li`), and a blank line between blocks as the reading view's gap there (`.cm-sn-gap`: a paragraph's 1em, under a heading .5em of its size; a heading's own line adds the rest of its 1.5em above). The reading view's list items have no margin of their own and a nested list none under it, as editing stacks them. The note's column holds about 80 characters of its text (`.sn-editor-page`, 40 × `--fs-note` wide).
+Switching a note between reading and editing moves nothing: every line stands within a pixel or two of where the other view draws it. The editing view draws a nested item's indentation as the reading view's (`.cm-sn-indent`: each list item it sits in adds a task's `--box-lead` or a bullet's 1.6em), a bullet or a number with its space as the list's 1.6em (`.cm-sn-marker`), a long item wrapping under its own text (`.cm-sn-li`), and a blank line between blocks as the reading view's gap there (`.cm-sn-gap`: `--block-gap`, half a line of the text after Harbor, under a heading .5em of its size; a heading's own line adds the rest of its 1em above). The note's last line is no gap and keeps a whole line to click into. The reading view's list items have no margin of their own and a nested list none under it, as editing stacks them. The note's column holds about 80 characters of its text (`.sn-editor-page`, 40 × `--fs-note` wide).
 
 ### Properties — `.sn-prop`
 
@@ -275,7 +279,7 @@ In a note's text: `> [!type]` draws a frame with the type's icon and title; the 
 | `padding`, `margin` and `gap` use the spacing scale; the few measured offsets are listed in the test with their reasons | `architecture` |
 | one layer: no `body.sn-app`, and `!important` only on the hide utilities | `architecture` |
 | retired class names stay retired | `architecture` |
-| six font sizes, a page's title aside; a note's title 30px, headings 24, 22, 17px and text 14px | `typography` |
+| five font sizes, a page's title aside; a note's title 24px, headings 24, 20, 18px and text 16px | `typography` |
 | every text against its background, both themes: 4.5:1, 3:1 for large text | `a11y` |
 | every Tab stop shows the focus | `a11y` |
 | a chip's tone is drawn, not only named | `ui-markdown` |

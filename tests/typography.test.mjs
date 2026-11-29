@@ -7,7 +7,7 @@ import * as H from "./harness.mjs";
 const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.stack || e).join("\n"));
 /**
  * The font sizes of the text on screen, with where each is used. The note's own title and headings are left out:
- * they follow the note's type (30px title, then 24, 20, 18), not the interface's five sizes; so is the agenda's title,
+ * they follow the note's type (24px title, then 24, 20, 18), not the interface's five sizes; so is the agenda's title,
  * set at the page's size like a note's (restyle RS-79).
  */
 const sizes = () => ev(() => {
@@ -20,8 +20,7 @@ const sizes = () => ev(() => {
     if (el.matches(".sn-inline-title, .ag-head.is-page .ag-title b") || el.closest(".markdown-rendered :is(h1, h2, h3, h4, h5, h6), .cm-sn-h")) continue;
     const fs = parseFloat(c.fontSize);
     if (!fs) continue;
-    if (fs === 28 && el.closest(".sn-list-title")) continue; // a phone's list title, at the page's size
-    (out[fs] ||= []).push(el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0] + (el.closest("kbd") ? " (kbd)" : ""));
+        (out[fs] ||= []).push(el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0] + (el.closest("kbd") ? " (kbd)" : ""));
   }
   return out;
 });
@@ -48,12 +47,12 @@ describe("five sizes of type (UI-20, UI-21)", () => {
     });
   }
 
-  test("the note's own type: a 30px title, then 24, 20 and 18px headings, 16px text", async () => {
+  test("the note's own type: a 24px title, then 24, 20 and 18px headings, 16px text", async () => {
     await openVault({ demo: false, openNotes: "read", notes: { "cards/N.md": "# One\n\n## Two\n\n### Three\n\n#### Four\n\nText\n" } });
     await ev(() => openEditor("cards/N.md", { focus: false, wide: false }));
     await settle();
     assert.deepEqual(await ev(() => [".sn-inline-title", "h1", "h2", "h3", "h4", "p"].map((s) => getComputedStyle(document.querySelector("#editor " + (s.startsWith(".") ? s : ".sn-reading " + s))).fontSize)),
-      ["30px", "24px", "20px", "18px", "16px", "16px"]);
+      ["24px", "24px", "20px", "18px", "16px", "16px"]);
   });
 });
 

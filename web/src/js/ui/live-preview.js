@@ -337,8 +337,9 @@ function lpInline(view) {
     for (let pos = from; pos <= to; ) {
       const l = state.doc.lineAt(pos), text = l.text, at = (i) => l.from + i;
       pos = l.to + 1;
-      // a blank line between blocks is the reading view's gap there, not a line of text: a paragraph's 1em, or under a heading its .5em
-      if (!text.trim() && tree.resolveInner(l.from, 1).name === "Document") {
+      // a blank line between blocks is the reading view's gap there, not a line of text: a paragraph's --block-gap, or under a heading its
+      // .5em; the note's last line is no gap but the place for what comes next, and keeps a whole line to click into
+      if (!text.trim() && l.number < state.doc.lines && tree.resolveInner(l.from, 1).name === "Document") {
         const hm = l.number > 1 && /^(#{1,6})[ \t]/.exec(state.doc.line(l.number - 1).text);
         line(l.from, "cm-sn-gap" + (hm ? " cm-sn-gap-h" + hm[1].length : ""));
         continue;

@@ -6,12 +6,12 @@
 .sn-editor-text::placeholder { color: var(--faint); }
 .sn-live { min-height: 40vh; cursor: text; }
 /* live preview (lpInline, lpBlocks): away from the caret the Markdown reads as in reading mode */
-.sn-live .cm-sn-h { font-weight: var(--fw-bold); color: var(--ink); line-height: var(--lh-tight); letter-spacing: var(--ls-head); padding-top: max(0px, calc(1.5em - var(--fs-note))); }
-/* the gaps are the reading view's (base.css): over a heading its 1.5em (the blank line's 1em, then the rest above the heading), under it
-   .5em of its own size; between other blocks a paragraph's 1em. A blank line is that gap, so a block stands where it does when read */
+.sn-live .cm-sn-h { font-weight: var(--fw-bold); color: var(--ink); line-height: var(--lh-tight); letter-spacing: var(--ls-head); padding-top: max(0px, calc(1em - var(--fs-note) * var(--block-gap))); }
+/* the gaps are the reading view's (base.css): over a heading its 1em (the blank line's --block-gap, then the rest above the heading), under it
+   .5em of its own size; between other blocks a paragraph's --block-gap. A blank line is that gap, so a block stands where it does when read */
 .sn-live .cm-sn-h.cm-sn-h-tight { padding-bottom: .5em; }
 .sn-live .cm-sn-h.cm-sn-h-first { padding-top: 0; } /* the reading view's first block has no margin above it (chrome.css) */
-.sn-live .cm-line.cm-sn-gap { line-height: 1; }
+.sn-live .cm-line.cm-sn-gap { line-height: var(--block-gap); }
 /* the empty image CodeMirror puts beside a hidden mark (##, a box) hangs from the top of the text: on the baseline it made a heading's line 1px taller than when read */
 .sn-live .cm-widgetBuffer { vertical-align: text-top; }
 .sn-live .cm-line.cm-sn-gap-h1 { font-size: var(--h1-size); line-height: .5; } .sn-live .cm-line.cm-sn-gap-h2 { font-size: var(--h2-size); line-height: .5; }
