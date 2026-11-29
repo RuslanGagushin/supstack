@@ -7,7 +7,7 @@ import * as H from "./harness.mjs";
 const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.stack || e).join("\n"));
 /**
  * The font sizes of the text on screen, with where each is used. The note's own title and headings are left out:
- * they follow the note's type (30px title, then 24, 22, 17), not the interface's six sizes; so is the agenda's title,
+ * they follow the note's type (30px title, then 24, 20, 18), not the interface's five sizes; so is the agenda's title,
  * set at the page's size like a note's (restyle RS-79).
  */
 const sizes = () => ev(() => {
@@ -25,9 +25,9 @@ const sizes = () => ev(() => {
   }
   return out;
 });
-const SCALE = [12, 13, 14, 16, 20, 24];
+const SCALE = [12, 14, 16, 20, 24];
 
-describe("six sizes of type (UI-20, UI-21)", () => {
+describe("five sizes of type (UI-20, UI-21)", () => {
   const screens = [
     ["the list and a note being read", { viewport: { width: 1280, height: 900 } }, () => openEditor("cards/This week.md", { focus: false, wide: false })],
     ["a note being edited", { viewport: { width: 1280, height: 900 } }, () => openEditor("cards/This week.md", { focus: false, edit: true, wide: false })],
@@ -37,7 +37,7 @@ describe("six sizes of type (UI-20, UI-21)", () => {
     ["a phone's agenda", { viewport: { width: 412, height: 915 }, touch: true }, () => { closeEditor(true); openTasksView(true, "agenda"); }],
   ];
   for (const [name, o, act] of screens) {
-    test(`${name}: only 12, 13, 14, 16, 20 and 24px; 11px only for keys`, async () => {
+    test(`${name}: only 12, 14, 16, 20 and 24px; 11px only for keys`, async () => {
       await openVault({ ...o, openNotes: "read" });
       await ev(act);
       await settle();
@@ -48,12 +48,12 @@ describe("six sizes of type (UI-20, UI-21)", () => {
     });
   }
 
-  test("the note's own type: a 30px title, then 24, 22 and 17px headings, 14px text", async () => {
+  test("the note's own type: a 30px title, then 24, 20 and 18px headings, 16px text", async () => {
     await openVault({ demo: false, openNotes: "read", notes: { "cards/N.md": "# One\n\n## Two\n\n### Three\n\n#### Four\n\nText\n" } });
     await ev(() => openEditor("cards/N.md", { focus: false, wide: false }));
     await settle();
     assert.deepEqual(await ev(() => [".sn-inline-title", "h1", "h2", "h3", "h4", "p"].map((s) => getComputedStyle(document.querySelector("#editor " + (s.startsWith(".") ? s : ".sn-reading " + s))).fontSize)),
-      ["30px", "24px", "22px", "17px", "14px", "14px"]);
+      ["30px", "24px", "20px", "18px", "16px", "16px"]);
   });
 });
 

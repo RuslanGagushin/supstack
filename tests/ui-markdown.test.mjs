@@ -113,19 +113,20 @@ describe("tables and fonts", () => {
     noErrors();
   });
 
-  test("Inter is the interface font and the writing font, and is embedded for Cyrillic too", async () => {
+  test("the system font is the interface font and the writing font; JetBrains Mono is embedded for code", async () => {
     const r = await ev(async () => {
-      const family = (s) => getComputedStyle(document.body).getPropertyValue(s).trim();
       const ui = getComputedStyle(document.body).fontFamily;
       const reading = h("div", { cls: "sn-reading" });
       document.body.append(reading);
-      const interText = getComputedStyle(reading).fontFamily;
-      const faces = [...document.fonts].filter((f) => f.family.replace(/"/g, "") === "Inter").length;
-      return { ui, interText, faces, family: family("--font-ui") };
+      const text = getComputedStyle(reading).fontFamily;
+      const code = getComputedStyle(document.body).getPropertyValue("--font-code").trim();
+      const families = new Set([...document.fonts].map((f) => f.family.replace(/"/g, "")));
+      return { ui, text, code, families: [...families] };
     });
-    assert.match(r.ui, /^"?Inter/);
-    assert.match(r.interText, /^"?Inter/);
-    assert.equal(r.faces, 2);
+    assert.match(r.ui, /^ui-sans-serif/);
+    assert.match(r.text, /^ui-sans-serif/);
+    assert.match(r.code, /^ui-monospace,.*"JetBrains Mono"/);
+    assert.deepEqual(r.families, ["JetBrains Mono"]);
     noErrors();
   });
 });

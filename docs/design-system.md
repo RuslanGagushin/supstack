@@ -14,24 +14,24 @@ One palette, defined twice: on `body` for the light theme and on `body.theme-dar
 
 | Variable | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#f8f8f7` | `#17181a` | the sidebar, the open note's row, the overdue block, the welcome screen |
-| `--win` | `#ffffff` | `#1c1d1f` | the page: the list, the note, the agenda; cards, menus, dialogs, fields |
-| `--panel` | `#f1f1ef` | `#2a2c30` | plates: chips, segment tracks, hovered rows |
-| `--hover-bg` | `#f4f4f2` | `#25272a` | a control under the pointer |
-| `--sel` | `#ececea` | `#303236` | the selected row; a control being pressed; text selection |
-| `--line` | `#e9e9e7` | `#2e3034` | borders and separators: between the columns, around cards |
-| `--line-strong` | `#d9d9d6` | `#3b3d42` | the open note's card in the list |
-| `--fg` | `#2a2c30` | `#dcdde0` | text |
-| `--ink` | `#17181a` | `#f2f3f4` | text that has to stand out: titles, the active segment |
-| `--muted` | `#55585e` | `#a9acb2` | secondary text; readable on every surface, plates included |
-| `--faint` | `#686b72` | `#8e9198` | optional detail; 4.5:1 on `--bg` and `--win` **only**, never on `--panel`, `--sel` or `--hover-bg` |
-| `--tag` | `#45484e` | `#c4c6cb` | text on a chip |
-| `--accent` | `#4d64ff` | `#7c8eff` | links, focus, the chosen item, progress |
-| `--accent-soft` | `#ebeeff` | `#1f2547` | an accent plate: an included filter, the selected agenda row |
-| `--cta`, `--cta-hover` | `#4d64ff`, `#3245bb` | `#4d64ff`, `#3245bb` | the primary button and its hover (darker in both themes, so its white text keeps 4.5:1) |
-| `--accent-ink` | `#3245bb` | `#7c8eff` | the accent as text on an `--accent-soft` plate: an included filter, a chosen quick date |
+| `--bg` | `#f9fafb` | `#111419` | the sidebar, the open note's row, the overdue block, the welcome screen |
+| `--win` | `#ffffff` | `#15181e` | the page: the list, the note, the agenda; cards, menus, dialogs, fields |
+| `--panel` | `#f2f3f5` | `#20242a` | plates: chips, segment tracks, hovered rows |
+| `--hover-bg` | `#f2f4f6` | `#22272e` | a control under the pointer |
+| `--sel` | `#eef0f3` | `#282e38` | the selected row; a control being pressed; text selection |
+| `--line` | `#e3e5e7` | `#2a2e34` | borders and separators: between the columns, around cards |
+| `--line-strong` | `#d5d9de` | `#353a42` | the open note's card in the list |
+| `--fg` | `#0a2540` | `#dcdee1` | text |
+| `--ink` | `#061a2e` | `#f0f2f4` | text that has to stand out: titles, the active segment |
+| `--muted` | `#4b5563` | `#b4bac1` | secondary text; readable on every surface, plates included |
+| `--faint` | `#636a72` | `#9399a0` | optional detail; 4.5:1 on `--bg` and `--win` **only**, never on `--panel`, `--sel` or `--hover-bg` |
+| `--tag` | `#3b4654` | `#c9ced4` | text on a chip |
+| `--accent` | `#0061c2` | `#4da1fe` | links, focus, the chosen item, progress |
+| `--accent-soft` | `#e7f3fe` | `#1d2d40` | an accent plate: an included filter, the selected agenda row |
+| `--cta`, `--cta-hover` | `#0061c2`, `#0054a8` | `#0061c2`, `#0054a8` | the primary button and its hover (darker in both themes, so its white text keeps 4.5:1) |
+| `--accent-ink` | `#0061c2` | `#4da1fe` | the accent as text on an `--accent-soft` plate: an included filter, a chosen quick date |
 | `--danger-fill` | `#c42f27` | `#c42f27` | the fill of a button that destroys, under `--on-accent` text (`--todo` is too light for it in the dark theme) |
-| `--panel-strong` | `#e4e4e1` | `#36383d` | the stronger plate: counts, priority A, an overdue date |
+| `--panel-strong` | `#e4e7eb` | `#2f3540` | the stronger plate: counts, priority A, an overdue date |
 | `--todo` | `#c42f27` | `#ff7c70` | actions that destroy, errors, an invalid field |
 | `--hue-green-bg`/`-fg` … `--hue-purple-bg`/`-fg` | six plates and their text | | a tag's hue (`.hue-*`, picked by its name: `util.js hueOf`), a note's icon and type label (`.ic-*`: its `color` field, else by its name; `vault.js cardHue`; notebooks stay grey), an event's bar; orange is also "soon" and today's count |
 | `--due-bg`, `--due-fg`, `--due-soft` | `#fde8e6`, `#a8251e`, `#fef5f4` | `#3f1f1e`, `#ff9d94`, `#261b1b` | what is due or overdue: the overdue chip, block, head and count, priority A, the now line |
@@ -48,22 +48,22 @@ Three colours are worked out from the palette: `--accent-hover` (a primary contr
 
 | Variable | Value | Use |
 |---|---|---|
-| `--font-ui` | Inter | the interface and a note's text |
-| `--font-code` | JetBrains Mono | code, keys, Markdown source |
+| `--font-ui` | the system's sans (`ui-sans-serif`, `-apple-system`, Segoe UI, Roboto…) | the interface and a note's text (after Harbor) |
+| `--font-code` | `ui-monospace`, SF Mono, then the embedded JetBrains Mono | code, keys, Markdown source |
 | `--fs-sm` | 12px | the smallest text: dates, counts, chips, keys |
-| `--fs-ui` | 13px | the interface's default |
+| `--fs-ui` | 14px | the interface's default |
 | `--fs-md` | 14px | list titles, menu items |
-| `--fs-note` | 14px | a note's text (as in Evernote: the note reads at the interface's size, its headings carry the structure) |
+| `--fs-note` | 16px | a note's text, on a 24px line (as in Harbor) |
 | `--fs-text` | 16px | the interface's larger text (the command palette's field, the phone's date strip) |
 | `--fs-lg` | 20px | section titles |
 | `--fs-xl` | 24px | the list's title, the welcome title |
-| `--fs-title`, `--lh-title`, `--ls-title` | 30px (28px up to 820px wide), 1.15, −0.025em | a page's title: a note's, the agenda's days and month, a phone's list. Outside the six sizes, like a note's headings |
+| `--fs-title`, `--lh-title`, `--ls-title` | 30px (28px up to 820px wide), 1.15, −0.025em | a page's title: a note's, the agenda's days and month, a phone's list. Outside the five sizes, like a note's headings |
 | `--ls-head` | −0.02em | the list's title and a note's headings |
-| `--h1-size` … `--h6-size` | 24, 22, 17, then 14px | a note's own headings |
+| `--h1-size` … `--h6-size` | 24, 20, 18, then 16px | a note's own headings |
 | `--fw-regular`, `--fw-medium`, `--fw-semibold`, `--fw-bold` | 400, 500, 600, 700 | weights |
-| `--lh-tight`, `--lh-ui`, `--lh-text` | 1.25, 1.5, 1.65 | titles and headings; the interface; a note's text |
+| `--lh-tight`, `--lh-ui`, `--lh-text` | 1.25, 1.5, 1.5 | titles and headings; the interface; a note's text |
 
-Six sizes and no more (spec UI-20); `tests/typography.test.mjs` measures them on the page.
+Five sizes and no more (spec UI-20): 12, 14, 16, 20, 24; `tests/typography.test.mjs` measures them on the page.
 
 ### Spacing, corners, sizes
 
@@ -181,15 +181,15 @@ A modifier repeats the base's `:is(.sn-chip, .markdown-rendered a.tag)`; the bas
 
 ### List row and card — `.sn-card`
 
-A note in the list is `.sn-card.sn-row` with `role="option"` in a `role="listbox"`; the open note is `aria-selected`, picked notes `.is-picked`. Its icon and title first (a note with no icon of its own gets a quiet `file-text`, so every title starts in one column), then the text, then one line with the date, "2/8 tasks" and the tags (spec UI-22). The text is `util.js previewText`: the note's words without headings and empty labels (`**Author:**`, `Read::`), so a template previews as nothing; with **Show previews** off in the order's menu (`board.compact`, kept with the list's order) no row has one. A note is a white card with a hairline (an inset shadow, so the row keeps its size); the open one sits on `--sel` with `--line-strong`.
+A note in the list is `.sn-card.sn-row` with `role="option"` in a `role="listbox"`; the open note is `aria-selected`, picked notes `.is-picked`. Its icon and title first (a note with no icon of its own gets a quiet `file-text`, so every title starts in one column), then the text, then one line with the date, "2/8 tasks" and the tags (spec UI-22). The text is `util.js previewText`: the note's words without headings and empty labels (`**Author:**`, `Read::`), so a template previews as nothing; with **Show previews** off in the order's menu (`board.compact`, kept with the list's order) no row has one. After Harbor the list is a grey lane (`--list-bg`: `--panel`, `--bg` in dark themes) under a white top bar, and a note is a white card on it: a hairline (an inset shadow, so the row keeps its size) and `--shadow-1`, 12px padding, the title at 14px 500 and the text at 12px on 16px lines; under the pointer the edge takes 30% of the accent and the card lifts to `--shadow-2`; the open one stays white, ringed 2px in `--accent` and lifted.
 
-A notebook in the list is a tile, `.sn-row.is-folder`: its icon, its name on up to two lines (broken between words, never inside one; a longer name ends in an ellipsis, the whole name is its tooltip) and how many notes it holds, on `--hover-bg`. The tiles share a grid with the notes (`.sn-rows`), three to a row in a list of 360px; a tile is never narrower than its longest word (`board.js fitTiles` sets `--tile-min`, 96–200px, measured again once the page's font has loaded; a tile's sides are 10px, so three fit a 360px list), so a long word gives fewer tiles to a row rather than a broken one; a faint `.sn-list-label` ("Notes", `aria-hidden`) heads the notes under them. ↑ and ↓ walk the list in order; → goes into a notebook and ← back out; Enter opens.
+A notebook in the list is a tile, `.sn-row.is-folder`: its icon, its name on up to two lines (broken between words, never inside one; a longer name ends in an ellipsis, the whole name is its tooltip) and how many notes it holds, white with a hairline like a note (`--hover-bg` under the pointer). The tiles share a grid with the notes (`.sn-rows`), three to a row in a list of 360px; a tile is never narrower than its longest word (`board.js fitTiles` sets `--tile-min`, 96–200px, measured again once the page's font has loaded; a tile's sides are 10px, so three fit a 360px list), so a long word gives fewer tiles to a row rather than a broken one; a faint `.sn-list-label` ("Notes", `aria-hidden`) heads the notes under them. ↑ and ↓ walk the list in order; → goes into a notebook and ← back out; Enter opens.
 
 The list's head, `.sn-list-head`: a faint kind (`.sn-list-kind`: Vault at the top, Notebook, Tag or Search), the title at 24px bold, and under it `.sn-list-sub`: the count ("3 notebooks · 4 notes here · 16 in all") and at the line's end the list's order in words (`.sn-list-sort`, "Manual ▾"), whose menu sorts the list and turns the previews off or on. It is the one sort control, on a desktop and a phone alike; the top bar has none. The field under the head (`.sn-composer`) starts with a + and says "New note…", so it does not read as a search. A notebook with its own text shows that text beside its children's list (on a desktop) rather than opening the first child.
 
 **Search bar** — `.sn-filterbar`: the field, the filter buttons and a close button on one line. It is a container: below 560px the field and the close button keep the first line and the filters wrap under them.
 
-**Standing notice** — `.sn-standing`: a demo vault or a copy says so in a `--panel` strip above the list, in the layout (not floating), with an orange dot (`.sb-dot`) and a close button; `role="note"`. Closed, it stays closed for that vault. While it shows, the sidebar's foot doesn't say "Not saved" again.
+**Standing notice** — `.sn-standing`: a demo vault or a copy says so in a white strip with a hairline above the list, in the layout (not floating), with an orange dot (`.sb-dot`) and a close button; `role="note"`. Closed, it stays closed for that vault. While it shows, the sidebar's foot doesn't say "Not saved" again.
 
 **Empty list** — `.sn-empty`: one line saying why. An empty search adds `.sn-empty-acts`, bordered `--win` buttons for the way out: search everywhere (when it searched one notebook) and clear the tag filters (when tags are on).
 
@@ -206,6 +206,10 @@ Where it goes: a column from a pane of 760px (`INSP_DOCK`, a container query on 
 ### Tree — `.sn-outline`
 
 The notebooks: `role="tree"` and `role="treeitem"` with `aria-level` and `aria-expanded`; one Tab stop, arrows move, Right and Left open and close, Enter opens a notebook's list. Rows `.tree-item-self`, children `.tree-item-children` with an indent guide.
+
+### Sidebar — `.sn-side`
+
+After Harbor: 256px wide (`--side-w`, the user's own width once they drag it), 8px gutters. At the top the search field, then New note as the one filled button (`--cta`, `--shadow-1`) with Today beside it as a plain one. Navigation rows (`.sb-nav`) and tree rows are quiet: `--muted` at 400, `--fg` under the pointer, and the current place on `--sel-nav` in `--ink` at 500; nav rows are `--ctl-l` (32px) high, tree rows `--ctl-m` (28px). A section's heading (`.sn-tree-section`) is a small label: `--fs-sm`, 600, uppercase, 0.05em tracking, `--faint`.
 
 ### Menu — `.menu`
 

@@ -1,7 +1,7 @@
 /* ==========================================================
    Standalone chrome
    ========================================================== */
-.sn-side { width: var(--side-w, 240px);
+.sn-side { width: var(--side-w, 256px);
 }
 #app.side-closed .sn-side, #app.side-closed .sn-resizer.is-side { display: none; }
 @media (min-width: 821px) { #app.side-closed .sn-editor { max-width: calc(100vw - 440px); } }
@@ -226,7 +226,7 @@ button.sn-insp-toc-item { display: block; width: 100%; min-height: var(--ctl-s);
 }
 @media (min-width: 821px) {
   .sn-side-scrim { display: none; }
-  .sn-editor { max-width: calc(100vw - var(--side-w, 240px) - 440px); } /* always leave the board ~440px */
+  .sn-editor { max-width: calc(100vw - var(--side-w, 256px) - 440px); } /* always leave the board ~440px */
   #app.editor-wide .sn-editor { max-width: none; }
 }
 

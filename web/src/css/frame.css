@@ -26,9 +26,9 @@ button.clickable-icon.wb-icon { padding: 0; }
 
 
 /* ---------- Sidebar: an outline beside the frame */
-.sn-side { flex: 0 0 var(--side-w, 240px); min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); grid-column: 1; grid-row: 1 / 3; background: var(--bg); }
+.sn-side { flex: 0 0 var(--side-w, 256px); min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); grid-column: 1; grid-row: 1 / 3; background: var(--bg); }
 .sn-outline { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
-@media (hover: hover) { .sn-outline .tree-item-self.sn-tree-row:hover { background: var(--hover-bg); } }
+@media (hover: hover) { .sn-outline .tree-item-self.sn-tree-row:hover { background: var(--hover-bg); color: var(--fg); } }
 .tree-item-children { margin-inline-start: 11px; padding-inline-start: var(--sp-4); border-color: transparent; }
 
 /* ---------- Board window */
