@@ -2,7 +2,7 @@
 
 One line per release, newest first: what changed for you.
 
-## Unreleased
+## 0.51.0
 
 - Supstack is now a notes app: tasks, the agenda, Capture, reminders, the quick capture shortcut and the Android task widget are gone, as task management has moved to a separate app. Checklists in notes stay (`- [ ]` and `- [x]`, a click or Ctrl+Enter ticks them), and a vault's `.supstack/tasks.jsonl` from earlier versions is left as it is and still synced by git. Org-style `:tags:` at the end of a heading or a line are no longer drawn as chips: they are the note's text, and only `#tags` are tags.
 - The macOS app is built for Apple Silicon only: Intel Macs stay on 0.50, the last version that runs on them.
