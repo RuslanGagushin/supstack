@@ -29,7 +29,7 @@ describe("opening a note", () => {
     noErrors();
   });
 
-  test("nothing over the title: a notebook, a daily note and a note all open with the title first (restyle RS-39); the panel counts its tasks as a bar and words (RS-43)", async () => {
+  test("nothing over the title: a notebook, a daily note and a note all open with the title first (restyle RS-39); the panel counts its checklist as a bar and words (RS-43)", async () => {
     const notes = { "cards/Book.md": "", "cards/Child.md": "---\nparents: [\"[[Book]]\"]\n---\n- [x] a\n- [ ] b\n- [ ] c\n- [ ] d\n", "daily notes/2026-11-13.md": "Today\n" };
     await openVault({ lang: "ru", openNotes: "read", demo: false, notes, viewport: { width: 1440, height: 900 } });
     for (const p of ["cards/Book.md", "cards/Child.md", "daily notes/2026-11-13.md"]) {
@@ -287,7 +287,7 @@ describe("live preview", () => {
     assert.match(await raw("cards/L.md"), /- \[ \] two\n- \[ \] three\n\nAfter\n\nLast$/);
   });
 
-  test("a rendered box ticks its own task", async () => {
+  test("a rendered box ticks its own line", async () => {
     await page().click("#editor .task-box >> nth=1");
     assert.match(await value(), /- \[ \] one\n- \[x\] two/);
     await page().keyboard.press("Control+s");
@@ -297,7 +297,7 @@ describe("live preview", () => {
 
   test("only [ ] and [x] are boxes, the other states are text; Ctrl+Enter ticks a box or unticks it, a plain line becomes one; no state menu", async () => {
     await ev(() => { const t = $(".sn-editor-text.is-live"); t.cmView.dispatch({ changes: { from: 0, to: t.value.length, insert: "- [/] b\n- [<] c\n- [-] f\n- [>] g\n- [x] d\nplain" } }); t.blur(); });
-    assert.deepEqual(await ev(() => $$("#editor .task-box").map((b) => b.className.replace("task-box s-", ""))), ["done"], "[/] [<] [-] [>] are the agenda's states: text in a note");
+    assert.deepEqual(await ev(() => $$("#editor .task-box").map((b) => b.className.replace("task-box s-", ""))), ["done"], "[/] [<] [-] [>] are text in a note");
     assert.ok(await ev(() => !!$("#editor .cm-sn-task.s-done")), "a ticked box's text is muted");
     await caretAt((await value()).length);
     await page().keyboard.press("Control+Enter");
@@ -312,19 +312,6 @@ describe("live preview", () => {
     assert.equal(await page().locator(".prompt .suggestion-item").count(), 0);
     await ev(() => $$("#editor .task-box")[0].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
     await page().waitForFunction(() => $(".sn-editor-text.is-live").value.includes("- [ ] d\n"), null, { timeout: 5000 });
-    noErrors();
-  });
-
-  test("Ctrl+C n turns the caret's line into a task of the agenda, linked to the note", async () => {
-    await ev(() => { const t = $(".sn-editor-text.is-live"); t.cmView.dispatch({ changes: { from: 0, to: t.value.length, insert: "Intro\n- [ ] Call the museum\nOutro" } }); });
-    await caretAt("Intro\n- [ ] Call".length);
-    await page().keyboard.press("Control+c");
-    await page().keyboard.press("n");
-    await page().waitForFunction(() => orgAll().some((e) => e.title === "Call the museum"), null, { timeout: 5000 });
-    await settle();
-    const e = await ev(() => orgAll().find((x) => x.title === "Call the museum"));
-    assert.equal(e.path, await ev(() => editor.path));
-    assert.doesNotMatch(await value(), /Call the museum/);
     noErrors();
   });
 
@@ -433,7 +420,7 @@ describe("the note's panel", () => {
     await ev(() => openEditor("cards/Aqueducts.md", { focus: false }));
     await settle();
     p = await panel();
-    assert.deepEqual(p.secs, ["props", "links", "info"], "no tasks and no headings: those sections are left out");
+    assert.deepEqual(p.secs, ["props", "links", "info"], "no checklist and no headings: those sections are left out");
     assert.match(await ev(() => $("#editor .sn-insp [data-sec=links]").textContent), /This week/, "the notes that link here");
     await page().click("#editor .sn-insp-btn");
     p = await panel();

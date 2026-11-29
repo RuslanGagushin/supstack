@@ -34,11 +34,9 @@ await shot(await open("dark"), "board-dark.png");
 // a note opens for reading; the same note being edited shows the toolbar and the Markdown
 await shot(await open(), "editor.png", () => openEditor("cards/This week.md", { focus: false, wide: true }));
 await shot(await open(), "editor-editing.png", () => openEditor("cards/This week.md", { focus: false, wide: true, edit: true }));
-await shot(await open(), "agenda.png", () => openTasksView());
 // a notebook with all three parts of a list: its own text, a notebook inside it (Aqueducts) and a note (Colosseum)
 await shot(await open(), "notes-layout.png", () => setTarget("cards/Roman Empire.md"));
 await shot(await open("light", devices["Pixel 7"]), "phone-board.png");
 await shot(await open("light", devices["Pixel 7"]), "phone-editor.png", () => openEditor("cards/Aqueducts.md"));
-await shot(await open("light", devices["Pixel 7"]), "phone-agenda.png", () => openTasksView());
 await shot(await open("dark"), "editor-dark.png", () => openEditor("cards/This week.md", { focus: false, wide: true }));
 await browser.close();

@@ -4,7 +4,7 @@
 
    Entry point: scripts/page.mjs bundles it (esbuild) into the page. The modules come in three layers,
    each using only the ones before it (tests/architecture.test.mjs checks this):
-     core/      pure logic: parsing, the hierarchy graph, the board model, Org TODOs, tables, texts — no DOM, no app state
+     core/      pure logic: parsing, the hierarchy graph, the board model, checklists, tables, texts — no DOM, no app state
      services/  app state, the vault, saving and undo, files, Git sync, updates — no DOM; they tell the page through services/events.js
      ui/        everything on screen: rendering, menus, keys, the editor */
 import "./core/strings.js";
@@ -14,11 +14,10 @@ import "./core/dates.js";
 import "./core/frontmatter.js";
 import "./core/graph.js";
 import "./core/board-model.js";
-import "./core/org.js";
+import "./core/checklist.js";
 import "./core/tables.js";
 import "./core/embed.js";
 import "./core/search.js";
-import "./core/reminders.js";
 import "./services/storage.js";
 import "./services/events.js";
 import "./services/fs.js";
@@ -29,11 +28,9 @@ import "./services/vault.js";
 import "./services/attachments.js";
 import "./services/save.js";
 import "./services/daily-notes.js";
-import "./services/tasks.js";
 import "./services/sync.js";
 import "./services/updates.js";
 import "./services/index-cache.js";
-import "./services/reminders.js";
 import "./ui/dom.js";
 import "./ui/ui.js";
 import "./ui/markdown.js";
@@ -52,9 +49,8 @@ import "./ui/shell.js";
 import "./ui/welcome.js";
 import "./ui/sync-panel.js";
 import "./ui/completion.js";
-import "./ui/org-commands.js";
-import "./ui/org-editing.js";
-import "./ui/agenda.js";
+import "./ui/folding.js";
+import "./ui/checklist-keys.js";
 import "./ui/files.js";
 import "./ui/native-shell.js";
 import "./ui/about.js";

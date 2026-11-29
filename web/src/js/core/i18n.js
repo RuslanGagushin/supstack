@@ -3,7 +3,7 @@
    Every table is { en: {key: text}, ru: {key: text} }; a text may hold {vars} and may be a list
    of plural forms ([one, few, many] in Russian, [one, other] in English), picked by vars.n.
    ========================================================= */
-import { CSTR, FSTR, FVSTR, NSTR, STR, SYNC_STR, TSTR, USTR, WSTR } from "./strings.js";
+import { FSTR, FVSTR, NSTR, STR, SYNC_STR, USTR, WSTR } from "./strings.js";
 
 export let LANG = "en";
 export const setLang = (l) => { LANG = l === "ru" ? "ru" : "en"; };
@@ -26,8 +26,6 @@ function scoped(table) {
   };
 }
 export const t = scoped(STR); // the board, tree, editor and settings
-export const tt = scoped(TSTR); // TODOs and the agenda
-export const ct = scoped(CSTR); // the date picker
 export const ft = scoped(FSTR); // folding in the editor
 export const wt = scoped(WSTR); // writing: completion, attachments, daily notes, outline
 export const fvt = scoped(FVSTR); // the Files view

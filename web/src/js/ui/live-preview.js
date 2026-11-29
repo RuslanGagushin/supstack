@@ -1,6 +1,6 @@
 import { hueOf } from "../core/util.js";
 import { CODE_RE, extractLinkpath } from "../core/frontmatter.js";
-import { BOX_LINE_RE, taskState } from "../core/org.js";
+import { BOX_LINE_RE, boxState } from "../core/checklist.js";
 import { findTables, tableSpans } from "../core/tables.js";
 import { editor, graph } from "../services/state.js";
 import { resolveFileLink, resolveLink } from "../services/vault.js";
@@ -13,11 +13,11 @@ import { liveCellOpen, liveTableAt, liveTableButtons, liveTableOp, tableMenu } f
 import { tableCellDown, tableCellDrag, tableHover, tableHoverEnd, tableSelMenuAt } from "./table-select.js";
 import { updateEdToolbar } from "./editor-toolbar.js";
 import { openAttachment } from "./files.js";
-import { taskBox } from "./task-icons.js";
+import { checkBox } from "./checkbox.js";
 
 /* ---------- Live preview: the note body is one CodeMirror document, and away from the caret its Markdown
    renders in place. Formatting marks (**, *, ~~, ==, `, [[ ]], [](…), #, >) hide unless the caret is in that piece of text; headings,
-   links, tags, highlights, task boxes, bullets and priorities show as they read. Callouts, code blocks and embeds render as blocks that turn
+   links, tags, highlights, checkboxes and bullets show as they read. Callouts, code blocks and embeds render as blocks that turn
    back into Markdown when the caret goes in; tables stay rendered and are edited a cell at a time. editor.live = { path, body } holds the
    body the editor opened with; liveText() is what it holds now. */
 export function liveTa() { return $(".sn-editor-text.is-live"); }
@@ -120,7 +120,7 @@ function liveClickOffset(el, e, src) {
 }
 export function wireLive(box, path) {
   wireRendered(box, path);
-  // a task box clicked inside a rendered block (a callout) is numbered against the whole note before setTaskState runs
+  // a box clicked inside a rendered block (a callout) is numbered against the whole note before setBoxState runs
   const renumber = (e) => {
     const cb = e.target.closest(".task-box[data-task]"), w = cb?.closest(".lp-block"), view = liveTa()?.cmView;
     if (!w || !view) return;
@@ -149,11 +149,6 @@ class LpText extends CM.WidgetType {
   constructor(text, cls) { super(); this.text = text; this.cls = cls; }
   eq(o) { return o.text === this.text && o.cls === this.cls; }
   toDOM() { return h("span", { cls: this.cls, text: this.text }); }
-}
-class LpTags extends CM.WidgetType {
-  constructor(tags) { super(); this.tags = tags; }
-  eq(o) { return o.tags.join(":") === this.tags.join(":"); }
-  toDOM() { return h("span", { cls: "tags org-tags" }, this.tags.map((x) => h("span", { cls: "sn-chip is-s hue-" + hueOf(x), text: x }))); }
 }
 /** A #tag away from the caret: the reading view's chip (the grey plate, a dot in its hue, no #), so a tag looks the same in
  *  both views. A click opens the tag's notes (the mousedown handler below), as in the reading view. */
@@ -196,9 +191,9 @@ class LpBox extends CM.WidgetType {
   constructor(ch) { super(); this.ch = ch; }
   eq(o) { return o.ch === this.ch; }
   toDOM(view) {
-    const el = taskBox(this.ch);
+    const el = checkBox(this.ch);
     el.addEventListener("mousedown", (e) => e.preventDefault());
-    el.addEventListener("click", (e) => { e.preventDefault(); lpSetState(view, view.posAtDOM(el), (cur) => (taskState(cur)?.open ? "x" : " ")); });
+    el.addEventListener("click", (e) => { e.preventDefault(); lpSetState(view, view.posAtDOM(el), (cur) => (boxState(cur)?.open ? "x" : " ")); });
     return el;
   }
   ignoreEvent() { return true; }
@@ -310,7 +305,7 @@ function lpInline(view) {
         const tasks = [...path].filter((k) => k === "t").length;
         line(n.from, "cm-sn-li", { style: `--tasks: ${tasks}; --items: ${path.length - tasks}` });
         const bm = /^([ \t]+)\[([ xX])\](?=[ \t]|$)/.exec(state.sliceDoc(n.to, Math.min(lineTo, n.to + 12)));
-        const st = bm && taskState(bm[2]);
+        const st = bm && boxState(bm[2]);
         if (st) {
           // the line carries its box as data-task, the attribute themes and snippets for Obsidian use (" ", "x")
           line(n.from, "cm-sn-taskline", { "data-task": st.ch });
@@ -379,12 +374,6 @@ function lpInline(view) {
           line(l.from, "cm-sn-li", { style: `--tasks: ${tasks}; --items: ${path.length - tasks}` });
           if (!lpNearLine(state, l.from)) add(l.from, l.from + ind, CM.Decoration.replace({ widget: new LpIndent(path) }));
         }
-      }
-      // Org tags at the end of a heading or list item (:work:urgent:) show as tag pills away from the caret
-      const tm = /^\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s).*?(\s):((?:[\p{L}\p{N}_@#%-]+:)+)\s*$/u.exec(text);
-      if (tm) {
-        const b = l.to, a = b - (text.length - text.lastIndexOf(":" + tm[2]));
-        if (!inSkip(a, b)) { if (lpNearLine(state, a)) mark(a, b, "cm-sn-fmt"); else add(a, b, CM.Decoration.replace({ widget: new LpTags(tm[2].split(":").filter(Boolean)) })); }
       }
     }
   }

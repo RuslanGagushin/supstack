@@ -1,5 +1,5 @@
-// Accessibility (spec §6): the tree and the list as assistive technology sees them, the keyboard through the tree, the list
-// and the agenda, and a focus that can always be seen.
+// Accessibility (spec §6): the tree and the list as assistive technology sees them, the keyboard through the tree and the
+// list, and a focus that can always be seen.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { openVault, ev, settle } from "./harness.mjs";
@@ -16,7 +16,7 @@ const ringShown = () => ev(() => {
   const a = document.activeElement;
   if (!a || a === document.body || a.isContentEditable) return true; // a text field shows its caret
   const ring = (el) => { const s = getComputedStyle(el); return (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== "none"; };
-  if (ring(a) || [...a.children].some((c) => c.matches(".sn-tree-row, .ag-row.is-selected") && ring(c)) || [...a.querySelectorAll(".ag-row.is-selected")].some(ring)) return true;
+  if (ring(a) || [...a.children].some((c) => c.matches(".sn-tree-row") && ring(c))) return true;
   for (let e = a.parentElement, k = 0; e && k < 3; e = e.parentElement, k++) if (e.matches(".sn-search, .sn-composer") && ring(e)) return true;
   return false;
 });
@@ -160,7 +160,7 @@ describe("the keyboard (A11Y-2)", () => {
     noErrors();
   });
 
-  test("the list: the arrows go from note to note; the agenda: n and p, with the chosen row ringed", async () => {
+  test("the list: the arrows go from note to note", async () => {
     await openVault();
     await ev(() => { closeEditor(true); setTarget(null); });
     await settle();
@@ -174,26 +174,12 @@ describe("the keyboard (A11Y-2)", () => {
     await page().keyboard.press("ArrowUp");
     assert.equal(await ev(() => document.activeElement.getAttribute("aria-label")), first);
 
-    await ev(() => openTasksView());
-    await settle();
-    await page().focus(".ag-body");
-    await page().keyboard.press("Shift+Tab");
-    await page().keyboard.press("Tab");
-    assert.equal(await ev(() => document.activeElement.matches(".ag-body")), true);
-    await page().keyboard.press("n");
-    const a = await ev(() => document.querySelector(".ag-row.is-selected")?.dataset.i);
-    await page().keyboard.press("n");
-    await page().keyboard.press("p");
-    assert.equal(await ev(() => document.querySelector(".ag-row.is-selected")?.dataset.i), a);
-    assert.equal(await ev(() => document.querySelector(".ag-row.is-selected").getAttribute("aria-selected")), "true");
-    assert.equal(await ringShown(), true, "the chosen row is ringed while the agenda has the focus");
     noErrors();
   });
 
-  for (const where of ["notes", "agenda"]) {
+  for (const where of ["notes"]) {
     test(`every Tab stop shows the focus: ${where}`, async () => {
       await openVault();
-      if (where === "agenda") await ev(() => openTasksView());
       await settle();
       await ev(() => document.activeElement?.blur());
       const missing = new Set();
@@ -207,21 +193,17 @@ describe("the keyboard (A11Y-2)", () => {
   }
 });
 
-// Every kind of date the app draws, for the chips' colours (spec A11Y-3): overdue, due soon, scheduled, done, events,
-// inactive timestamps and repeats, and a few notes and tags around them.
+// A note with most of what the app draws (a checklist, links, a highlight, code, a callout, tags), for the colours (spec A11Y-3).
 const NOW = "2026-11-13T10:00:00";
 const DATES = {
-  "cards/Work.md": "---\ntags: [work]\n---\n# Work\n\n- [ ] Write report #urgent\n  DEADLINE: <2026-11-10 Tue>\n- [ ] [#A] Ship it\n  DEADLINE: <2026-11-16 Mon>\n- [/] Call Bob\n  SCHEDULED: <2026-11-13 Fri 15:00>\n- [x] Old thing\n  SCHEDULED: <2026-11-01 Sun>\n  CLOSED: [2026-11-01 Sun 09:00]\n- [ ] Run\n  SCHEDULED: <2026-11-14 Sat +1w>\n## Meeting <2026-11-13 Fri 14:00-15:00>\n\nNoted [2026-11-12 Thu] with a [[Notes|link]], ==a highlight== and `code`.\n\n> [!note] A callout\n> with text\n",
+  "cards/Work.md": "---\ntags: [work]\n---\n# Work\n\n- [ ] Write report #urgent\n- [x] Old thing\n## Meeting\n\nNoted [2026-11-12 Thu] with a [[Notes|link]], ==a highlight== and `code`.\n\n> [!note] A callout\n> with text\n",
   "cards/Notes.md": "---\ntags: [travel]\n---\nSome notes about [[Work]].\n",
 };
 const VIEWS = {
   note: () => openEditor("cards/Work.md", { focus: false }),
   reading: () => toggleReading(),
   list: () => closeEditor(true),
-  agenda: () => openTasksView(),
-  week: () => { AG.span = "week"; renderBoard(); },
-  month: () => { AG.span = "month"; renderBoard(); },
-  files: () => { goBack(); openFilesView(); },
+  files: () => openFilesView(),
   settings: () => { goBack(); settingsModal(); },
 };
 

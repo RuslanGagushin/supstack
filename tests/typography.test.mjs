@@ -7,8 +7,7 @@ import * as H from "./harness.mjs";
 const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.stack || e).join("\n"));
 /**
  * The font sizes of the text on screen, with where each is used. The note's own title and headings are left out:
- * they follow the note's type (30px title, then 24, 22, 17), not the interface's six sizes; so is the agenda's title,
- * set at the page's size like a note's (restyle RS-79).
+ * they follow the note's type (30px title, then 24, 22, 17), not the interface's six sizes.
  */
 const sizes = () => ev(() => {
   const out = {};
@@ -17,7 +16,7 @@ const sizes = () => ev(() => {
     if (!own) continue;
     const r = el.getBoundingClientRect(), c = getComputedStyle(el);
     if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || c.visibility === "hidden" || parseFloat(c.opacity) < 0.05) continue;
-    if (el.matches(".sn-inline-title, .ag-head.is-page .ag-title b") || el.closest(".markdown-rendered :is(h1, h2, h3, h4, h5, h6), .cm-sn-h")) continue;
+    if (el.matches(".sn-inline-title") || el.closest(".markdown-rendered :is(h1, h2, h3, h4, h5, h6), .cm-sn-h")) continue;
     const fs = parseFloat(c.fontSize);
     if (!fs) continue;
     if (fs === 28 && el.closest(".sn-list-title")) continue; // a phone's list title, at the page's size
@@ -31,10 +30,7 @@ describe("six sizes of type (UI-20, UI-21)", () => {
   const screens = [
     ["the list and a note being read", { viewport: { width: 1280, height: 900 } }, () => openEditor("cards/This week.md", { focus: false, wide: false })],
     ["a note being edited", { viewport: { width: 1280, height: 900 } }, () => openEditor("cards/This week.md", { focus: false, edit: true, wide: false })],
-    ["the agenda", { viewport: { width: 1280, height: 1200 } }, () => { closeEditor(true); openTasksView(true, "agenda"); }],
-    ["the task list", { viewport: { width: 1280, height: 900 } }, () => { closeEditor(true); openTasksView(true, "todo"); }],
     ["a phone's list", { viewport: { width: 412, height: 915 }, touch: true }, () => closeEditor(true)],
-    ["a phone's agenda", { viewport: { width: 412, height: 915 }, touch: true }, () => { closeEditor(true); openTasksView(true, "agenda"); }],
   ];
   for (const [name, o, act] of screens) {
     test(`${name}: only 12, 13, 14, 16, 20 and 24px; 11px only for keys`, async () => {

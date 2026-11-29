@@ -1,12 +1,12 @@
 /* =========================================================
-   The note's panel (inspector): everything about the open note beside its text — its properties, tasks, outline,
+   The note's panel (inspector): everything about the open note beside its text — its properties, checklist, outline,
    the notes that link to it and its facts. On a desktop it is a column at the right of the note, shown or hidden
    by a button in the note's header (kept per device). When the note's pane is too narrow for a column it lies over
    the text, and on a phone it is a sheet from the bottom; both only while asked for.
    ========================================================= */
 import { t, wt } from "../core/i18n.js";
 import { editor, saveUI, UI, vault } from "../services/state.js";
-import { cardTaskProgress } from "../services/tasks.js";
+import { checklistProgress } from "../services/vault.js";
 import { $, h, ic, iconBtn } from "./dom.js";
 import { formatDate } from "./cards.js";
 import { fillProps, mentionsBox } from "./editor-toolbar.js";
@@ -115,8 +115,8 @@ export function renderInspector() {
   else fillProps(props.body, path, n, { selector: "#editor .sn-insp [data-sec=props] .sn-insp-sec-body" });
   want.push(props.el);
 
-  // The checklist: how many of the note's boxes are ticked (the agenda's tasks are kept apart, in tasks.jsonl)
-  const prog = cardTaskProgress(path);
+  // The checklist: how many of the note's boxes are ticked
+  const prog = checklistProgress(path);
   if (prog) {
     const s = section(aside, "tasks", "list-checks", t("factTasks"));
     s.count.textContent = `${prog.done}/${prog.n}`;

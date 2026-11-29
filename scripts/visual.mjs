@@ -24,10 +24,7 @@ const SCREENS = [
   { name: "board-light", theme: "light", opts: desktop },
   { name: "board-dark", theme: "dark", opts: desktop },
   { name: "note-light", theme: "light", opts: desktop, go: () => openEditor("cards/This week.md", { focus: false, wide: true }) },
-  { name: "agenda-light", theme: "light", opts: desktop, go: () => openTasksView() },
-  { name: "agenda-dark", theme: "dark", opts: desktop, go: () => openTasksView() },
   { name: "phone-board-light", theme: "light", opts: phone },
-  { name: "phone-agenda-light", theme: "light", opts: phone, go: () => openTasksView() },
   { name: "phone-note-dark", theme: "dark", opts: phone, go: () => openEditor("cards/Aqueducts.md") },
 ];
 

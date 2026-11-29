@@ -159,11 +159,11 @@ button.sn-table-ins-col { top: 0; }
 :is(button, a, [tabindex], .tree-item-self):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sn-card:focus-visible { outline: none; }
 /* panes that take the keys themselves: the selected row or card shows where you are, the pane gets no frame */
-/* a scrolling area reached with Tab shows a ring inside its edge; the agenda rings its chosen row instead (agenda.css), Files marks its chosen row */
+/* a scrolling area reached with Tab shows a ring inside its edge, Files marks its chosen row */
 :is(.sn-board, .sn-reading):focus-visible { outline: none; box-shadow: none; }
 /* only once Tab has been pressed: the app focuses these itself, and a frame then would only be noise (ui/keyboard.js sets sn-kb) */
 body.sn-kb :is(.sn-board, .sn-reading):focus-visible { box-shadow: var(--ring-inset); }
-:is(.fv-list, .ag-body):focus-visible { outline: none; box-shadow: none; }
+.fv-list:focus-visible { outline: none; box-shadow: none; }
 /* Reduced motion: nothing slides, turns or spins; what fades, changes colour or flashes stays, because it says something.
    Each moving thing has its own still version here, rather than one rule that stops every animation and transition:
    that froze the spinners mid-turn and erased the new note's highlight. Smooth scrolling from script asks scrollBehavior() (dom.js). */
@@ -173,7 +173,7 @@ body.sn-kb :is(.sn-board, .sn-reading):focus-visible { box-shadow: var(--ring-in
   /* the toast and the link preview fade in where they stand, without the few pixels' slide */
   @keyframes sn-in { from { opacity: 0; } }
   @keyframes hp-in { from { opacity: 0; } }
-  /* chevrons and the switch's knob change at once instead of turning or sliding (the agenda's in agenda.css, the tab bar in app.css) */
+  /* chevrons and the switch's knob change at once instead of turning or sliding (the fold chevron's in reading.css, the tab bar in app.css) */
   .sn-outline .sn-tree-toggle svg, .sn-props-head svg, .checkbox-container::after, .sn-insp-chev, .markdown-rendered .callout-fold, .sn-sec-caret svg { transition: none; }
   /* the new note's highlight (frame.css) only changes colour: it plays as it is */
 }

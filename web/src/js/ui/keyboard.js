@@ -13,7 +13,6 @@ import { toggleReading } from "./editor-toolbar.js";
 import { enterRow, leaveRow } from "./cards.js";
 import { commandPalette, hotkeysModal, setSide } from "./shell.js";
 import { openToday, setFocusMode } from "./completion.js";
-import { openTasksView } from "./agenda.js";
 import { openFilesView } from "./files.js";
 
 function spatialNext(from, dir) {
@@ -40,7 +39,7 @@ function spatialNext(from, dir) {
   }
   return best;
 }
-// the keyboard is being used to get around: Tab marks it, the pointer clears it (the list's and agenda's focus rings follow it)
+// the keyboard is being used to get around: Tab marks it, the pointer clears it (the list's focus rings follow it)
 // Tab, and the keys that open a context menu (its first item then takes focus, ui.js), mean the keyboard is in use
 document.addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) document.body.classList.add("sn-kb"); }, true);
 document.addEventListener("pointerdown", () => document.body.classList.remove("sn-kb"), true);
@@ -51,7 +50,6 @@ document.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (isMod(e) && k === "o") { e.preventDefault(); quickOpen(); return; }
   if (isMod(e) && e.shiftKey && k === "d") { e.preventDefault(); openToday(); return; }
-  if (isMod(e) && e.shiftKey && k === "k") { e.preventDefault(); board.view === "tasks" ? goBack() : openTasksView(); return; }
   if (isMod(e) && e.shiftKey && k === "f") { e.preventDefault(); setFocusMode(!UI.focus); return; }
   if (isMod(e) && e.shiftKey && (k === "t" || e.code === "KeyT")) { const ps = tagTargets(tgt); if (ps.length) { e.preventDefault(); promptAddTag(ps); } return; }
   if (isMod(e) && e.shiftKey && k === "e") { e.preventDefault(); board.view === "files" ? goBack() : openFilesView(); return; }

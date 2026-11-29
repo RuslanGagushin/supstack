@@ -7,19 +7,18 @@ import { baseName, HUES, hueOf } from "../core/util.js";
 import { dumpYaml, parentLinkpaths } from "../core/frontmatter.js";
 import { formatTable } from "../core/tables.js";
 import { editor, graph, PARENTS_FIELD, UI, vault } from "../services/state.js";
-import { cardIcon, resolveLink } from "../services/vault.js";
+import { cardIcon, checklistProgress, resolveLink } from "../services/vault.js";
 import { $, h, ic, isMod, setIcon } from "./dom.js";
 import { Menu } from "./ui.js";
 import { addTags, fmTagList, promptAddParent, promptIcon, removeParent, removeTag, templateFor } from "./actions.js";
 import { formatDate, parentChip } from "./cards.js";
 import { openTagView, setTarget } from "./board.js";
-import { cardTaskProgress } from "../services/tasks.js";
 import { closeEditor, openEditor, renderEditor, saveEditor } from "./editor.js";
 import { liveActivateEnd } from "./live-preview.js";
 import { editorTable, editorTableKey, editorTableOp, tableMenu } from "./table-editor.js";
 import { edSetHeading } from "./format-bar.js";
 import { acKey, acUpdate, linkMention, setFocusMode, tagInputSuggest, unlinkedMentions } from "./completion.js";
-import { orgEditorKey, orgLineIsEntry, orgToolbar } from "./org-editing.js";
+import { checklistKey } from "./checklist-keys.js";
 import { renderInspector } from "./inspector.js";
 
 let tagFocus = false;
@@ -146,9 +145,9 @@ export function mentionsBox(path, headTag) {
   return box;
 }
 /** The reading view's facts under the title, in place of Properties (restyle RS-41 to RS-43): where the note sits (its
-   notebooks, each opening its list, and a notebook it names that doesn't exist), its tags (each opens its list), its tasks
-   done and when it changed. A row with nothing to say is left out; the rest of the properties are in the editing view. */
-/** While reading, the note's facts sit in one quiet line under its title: notebooks · tags · tasks · when it changed.
+   notebooks, each opening its list, and a notebook it names that doesn't exist), its tags (each opens its list), its checklist's
+   progress and when it changed. A row with nothing to say is left out; the rest of the properties are in the editing view. */
+/** While reading, the note's facts sit in one quiet line under its title: notebooks · tags · checklist · when it changed.
  *  Each fact names itself in a tooltip, so the line needs no column of keys. */
 function infoLine(path, n) {
   const dl = h("div", { cls: "sn-facts", role: "list" });
@@ -159,7 +158,7 @@ function infoLine(path, n) {
     ...missing.map((u) => h("span", { cls: "sn-chip is-s is-missing", title: t("parentMissing") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: u }))));
   const tags = n.fmError ? [] : fmTagList(n.fm);
   if (tags.length) row(t("factTags"), ...tags.map((tg) => h("button", { cls: "sn-chip is-s sn-facts-tag hue-" + hueOf(tg), type: "button", text: tg, onClick: () => openTagView(tg) })));
-  const prog = cardTaskProgress(path);
+  const prog = checklistProgress(path);
   if (prog) {
     const bar = h("span", { cls: "sn-facts-bar", "aria-hidden": "true" }, h("span", {}));
     bar.firstChild.style.width = Math.round((prog.done / prog.n) * 100) + "%";
@@ -171,7 +170,7 @@ function infoLine(path, n) {
 export function editorKeys(e) {
   const ta = e.target;
   if (acKey(e)) return;
-  if (orgEditorKey(e, ta)) return;
+  if (checklistKey(e, ta)) return;
   const { selectionStart: s, selectionEnd: en, value } = ta;
   const lineStart = value.lastIndexOf("\n", s - 1) + 1;
   const replace = (from, to, text, caretFrom, caretTo) => {
@@ -320,8 +319,6 @@ export function renderEdToolbar() {
     const f = formatTable({ rows: [["", ""], ["", ""]], align: ["", ""] });
     edInsert(el, s0, el.selectionEnd, pre + f.text + "\n", s0 + pre.length + f.cell(0, 0)[0]);
   });
-  sep(); g = group();
-  orgToolbar(btn, g);
   bar.append(h("span", { cls: "grow" }));
   const ins = h("button", { type: "button", cls: "sn-tb-insert", title: wt("slashHint") }, ic("sn-tb-insert-icon", "plus"), h("span", { cls: "sn-tb-insert-label", text: LANG === "ru" ? "Вставить" : "Insert" }), h("kbd", { text: "/" }));
   ins.addEventListener("mousedown", (e) => e.preventDefault());
@@ -362,7 +359,7 @@ export function edLineState(ta) {
   const noBold = before.replace(/\*\*/g, "");
   return {
     heading: hm ? hm[1].length : 0,
-    list: /^\s*[-*+] (?!\[[ xX\/<>-]\] )/.test(line), num: /^\s*\d+[.)] /.test(line), task: /^\s*[-*+] \[[ xX\/<>-]\] /.test(line), quote: /^\s*> /.test(line),
+    list: /^\s*[-*+] (?!\[[ xX]\] )/.test(line), num: /^\s*\d+[.)] /.test(line), task: /^\s*[-*+] \[[ xX]\] /.test(line), quote: /^\s*> /.test(line),
     bold: odd(/\*\*/g), italic: ((noBold.match(/\*/g) || []).length % 2) === 1,
     strikethrough: odd(/~~/g), highlighter: odd(/==/g), code: ((before.replace(/```/g, "").match(/`/g) || []).length % 2) === 1,
   };
@@ -371,7 +368,7 @@ export function updateEdToolbar() {
   const ta = $(".sn-editor-text"), bar = $("#editor .sn-ed-toolbar");
   if (!ta || !bar) return;
   const st = edLineState(ta);
-  const map = { heading: st.heading > 0, bold: st.bold, italic: st.italic, strikethrough: st.strikethrough, highlighter: st.highlighter, code: st.code, list: st.list, "list-ordered": st.num, "list-checks": st.task, "text-quote": st.quote, "list-todo": orgLineIsEntry(ta) };
+  const map = { heading: st.heading > 0, bold: st.bold, italic: st.italic, strikethrough: st.strikethrough, highlighter: st.highlighter, code: st.code, list: st.list, "list-ordered": st.num, "list-checks": st.task, "text-quote": st.quote };
   for (const b of bar.querySelectorAll(".sn-tb-btn")) {
     const on = !!map[b.dataset.act];
     b.classList.toggle("is-active", on);

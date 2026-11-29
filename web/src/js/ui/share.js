@@ -1,23 +1,25 @@
 /* =========================================================
    "Share to Supstack" (spec TASK-6, Android): text or a link shared from another app arrives through the vault plugin;
-   this asks where it goes — a line in today's note, a task of the agenda, or a new note in a notebook — and saves it.
+   this asks where it goes — a line in today's note or a new note in a notebook — and saves it.
    ========================================================= */
-import { t, tt } from "../core/i18n.js";
+import { t } from "../core/i18n.js";
 import { baseName } from "../core/util.js";
-import { orgNowTs } from "../core/org.js";
 import { lsGet, lsSet } from "../services/storage.js";
 import { on } from "../services/events.js";
 import { IS_ANDROID, vinvoke } from "../services/native.js";
 import { graph, vault } from "../services/state.js";
 import { dailyNotePath } from "../services/daily-notes.js";
 import { txn, writeRaw } from "../services/save.js";
-import { addTask } from "../services/tasks.js";
 import { h, iconBtn } from "./dom.js";
 import { echo, openLayer } from "./ui.js";
 import { createCard } from "./actions.js";
 
 const URL_RE = /^https?:\/\/\S+$/i;
 let open = false;
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const p2 = (n) => String(n).padStart(2, "0");
+/** When it was shared, as the line in today's note says it: [2026-11-29 Sun 14:05]. */
+const sharedAt = (d = new Date()) => `[${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${DAYS[d.getDay()]} ${p2(d.getHours())}:${p2(d.getMinutes())}]`;
 
 /** What was shared: a title (the subject, or the first line, or the link's address) and the rest as text. */
 export function sharedParts({ text = "", subject = "" }) {
@@ -29,7 +31,7 @@ export function sharedParts({ text = "", subject = "" }) {
 /** Where shared text can go: today's note, the top level, then every notebook by name. */
 function destinations() {
   const books = [...vault.notes.keys()].filter((p) => graph.childrenOf(p).length).sort((a, b) => baseName(a).localeCompare(baseName(b)));
-  return [["daily", t("shareDaily")], ["task", t("shareTask")], ["root", t("shareRoot")], ...books.map((p) => ["book:" + p, t("shareIn", { name: baseName(p) })])];
+  return [["daily", t("shareDaily")], ["root", t("shareRoot")], ...books.map((p) => ["book:" + p, t("shareIn", { name: baseName(p) })])];
 }
 
 /** Ask where the shared text goes and save it there. */
@@ -43,21 +45,17 @@ export function shareDialog(shared) {
   const body = h("textarea", { cls: "sn-share-body", rows: "5" });
   body.value = b0;
   const choices = destinations();
-  const last = lsGet("sn-share-to", "daily");
+  const last0 = lsGet("sn-share-to", "daily"), last = choices.some(([v]) => v === last0) ? last0 : "daily";
   const to = h("select", { cls: "sn-share-to" }, choices.map(([v, l]) => h("option", { value: v, text: l, selected: v === last })));
   const save = async () => {
     const head = title.value.trim() || t("untitled");
     const text = body.value.replace(/\s+$/, "");
     lsSet("sn-share-to", to.value);
     close();
-    if (to.value === "task") {
-      // a task of the agenda, linked to no note; a shared link goes in its title as a link
-      const one = URL_RE.test(text) && !text.includes("\n");
-      await addTask({ state: " ", title: one && head !== text ? `[${head}](${text})` : head }, { label: tt("taskAdded", { title: head }).slice(0, 90) });
-    } else if (to.value === "daily") {
+    if (to.value === "daily") {
       // a line in today's note, a link as a link, the text indented under it
       const path = dailyNotePath();
-      const line = URL_RE.test(text) && !text.includes("\n") ? `- [${head}](${text}) ${orgNowTs()}` : `- ${head} ${orgNowTs()}`;
+      const line = URL_RE.test(text) && !text.includes("\n") ? `- [${head}](${text}) ${sharedAt()}` : `- ${head} ${sharedAt()}`;
       const extra = URL_RE.test(text) && !text.includes("\n") ? [] : text.split("\n").filter(() => text.trim()).map((l) => "  " + l);
       const raw = vault.notes.get(path)?.raw ?? "";
       const next = (raw && !raw.endsWith("\n") ? raw + "\n" : raw) + [line, ...extra].join("\n") + "\n";

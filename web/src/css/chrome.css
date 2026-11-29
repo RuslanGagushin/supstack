@@ -92,10 +92,6 @@
 .suggestion-note { font-size: var(--fs-sm); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 /* text and date prompts: the same popup with a title, a field, and for dates a preview and the calendar */
 .prompt.mod-ask { width: min(460px, calc(100vw - 32px)); }
-.prompt-preview { padding: var(--sp-8) var(--sp-16) 0; min-height: 1.4em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prompt-preview.is-bad { color: var(--todo); }
-.prompt-cal { padding: var(--sp-8) var(--sp-16) var(--sp-12); }
-.prompt-cal .org-cal { width: 100%; max-width: none; padding: 0; border: 0; box-shadow: none; background: transparent; }
 .suggestion-group { padding: var(--sp-8) var(--sp-12) var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--faint); }
 .suggestion-group:not(:first-child) { margin-top: var(--sp-6); border-top: 1px solid var(--line); }
 .suggestion-check { display: inline-flex; flex: 0 0 auto; color: var(--accent); }

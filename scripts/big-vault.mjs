@@ -1,5 +1,5 @@
 // A large made-up vault for measuring the app (spec PERF-1): notebooks nested up to four levels, notes in one or two
-// notebooks, tags, wikilinks, tasks with SCHEDULED / DEADLINE dates and daily notes. The same count and seed give the same vault.
+// notebooks, tags, wikilinks, checklists and daily notes. The same count and seed give the same vault.
 //
 //   node scripts/big-vault.mjs 10000 ../big-vault     writes the notes into that folder (it must be empty or missing)
 //
@@ -12,8 +12,7 @@ const WORDS = ("river stone bridge garden market letter window harbour forest la
   "harvest compass meadow archive tower kettle valley thread mirror canal pocket summit ribbon anchor whistle granite " +
   "harbor velvet beacon saddle quarry timber cobalt sparrow marble cinder fable lattice amber prism glacier willow").split(" ");
 const TAGS = ["work", "home", "reading", "idea", "travel", "health", "finance", "people", "project", "someday", "review", "draft"];
-const STATES = [" ", " ", " ", "/", "<", "x", "x", "-", ">"];
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const STATES = [" ", " ", " ", "x", "x"];
 
 /** Mulberry32: a small seeded generator, so a vault can be made again exactly. */
 function random(seed) {
@@ -39,7 +38,6 @@ export function bigVault(count = 10000, { seed = 1, now = Date.UTC(2026, 10, 12,
   const words = (n) => Array.from({ length: n }, () => pick(WORDS)).join(" ");
   const title = (i) => { const w = words(2); return w[0].toUpperCase() + w.slice(1) + " " + i; };
   const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const stamp = (offsetDays, time = "") => { const ms = now + offsetDays * 86400000; return `${ymd(ms)} ${DAYS[new Date(ms).getUTCDay()]}${time}`; };
 
   const out = {};
   const daily = Math.round(count * 0.05);
@@ -73,16 +71,11 @@ export function bigVault(count = 10000, { seed = 1, now = Date.UTC(2026, 10, 12,
       body.push(para);
     }
     if (rnd() < 0.35) {
-      body.push("## Tasks");
+      body.push("## Checklist");
       const lines = [];
       for (let t = int(1, 6); t > 0; t--) {
         const state = pick(STATES);
-        const pri = rnd() < 0.2 ? `[#${pick(["A", "B", "C"])}] ` : "";
-        lines.push(`- [${state}] ${pri}${cap(words(int(2, 6)))}`);
-        const r = rnd();
-        if (state === "x" && r < 0.5) lines.push(`  CLOSED: [${stamp(-int(0, 30), " 18:00")}]`);
-        else if (r < 0.25) lines.push(`  SCHEDULED: <${stamp(int(-10, 30), rnd() < 0.3 ? " 10:00" : "")}>`);
-        else if (r < 0.4) lines.push(`  DEADLINE: <${stamp(int(-5, 40))}>`);
+        lines.push(`- [${state}] ${cap(words(int(2, 6)))}`);
       }
       body.push(lines.join("\n"));
     }

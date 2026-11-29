@@ -427,18 +427,6 @@
           "markdownDescription": "Denies the take_shared command without any pre-configured scope."
         },
         {
-          "description": "Enables the take_task_widget_action command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-take-task-widget-action",
-          "markdownDescription": "Enables the take_task_widget_action command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the take_task_widget_action command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-take-task-widget-action",
-          "markdownDescription": "Denies the take_task_widget_action command without any pre-configured scope."
-        },
-        {
           "description": "Enables the unwatch command without any pre-configured scope.",
           "type": "string",
           "const": "allow-unwatch",
@@ -449,18 +437,6 @@
           "type": "string",
           "const": "deny-unwatch",
           "markdownDescription": "Denies the unwatch command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the update_task_widget command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-update-task-widget",
-          "markdownDescription": "Enables the update_task_widget command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the update_task_widget command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-update-task-widget",
-          "markdownDescription": "Denies the update_task_widget command without any pre-configured scope."
         },
         {
           "description": "Enables the watch command without any pre-configured scope.",
@@ -487,10 +463,10 @@
           "markdownDescription": "Denies the write command without any pre-configured scope."
         },
         {
-          "description": "Pick a vault folder, then list, read, write and delete files inside it, watch it for changes, and sync it with a git remote.\n#### This default permission set includes:\n\n- `allow-pick`\n- `allow-list`\n- `allow-read`\n- `allow-write`\n- `allow-remove`\n- `allow-remove-dir`\n- `allow-list-dir`\n- `allow-exists`\n- `allow-git-sync`\n- `allow-git-info`\n- `allow-git-save-settings`\n- `allow-watch`\n- `allow-unwatch`\n- `allow-take-shared`\n- `allow-update-task-widget`\n- `allow-take-task-widget-action`",
+          "description": "Pick a vault folder, then list, read, write and delete files inside it, watch it for changes, and sync it with a git remote.\n#### This default permission set includes:\n\n- `allow-pick`\n- `allow-list`\n- `allow-read`\n- `allow-write`\n- `allow-remove`\n- `allow-remove-dir`\n- `allow-list-dir`\n- `allow-exists`\n- `allow-git-sync`\n- `allow-git-info`\n- `allow-git-save-settings`\n- `allow-watch`\n- `allow-unwatch`\n- `allow-take-shared`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Pick a vault folder, then list, read, write and delete files inside it, watch it for changes, and sync it with a git remote.\n#### This default permission set includes:\n\n- `allow-pick`\n- `allow-list`\n- `allow-read`\n- `allow-write`\n- `allow-remove`\n- `allow-remove-dir`\n- `allow-list-dir`\n- `allow-exists`\n- `allow-git-sync`\n- `allow-git-info`\n- `allow-git-save-settings`\n- `allow-watch`\n- `allow-unwatch`\n- `allow-take-shared`\n- `allow-update-task-widget`\n- `allow-take-task-widget-action`"
+          "markdownDescription": "Pick a vault folder, then list, read, write and delete files inside it, watch it for changes, and sync it with a git remote.\n#### This default permission set includes:\n\n- `allow-pick`\n- `allow-list`\n- `allow-read`\n- `allow-write`\n- `allow-remove`\n- `allow-remove-dir`\n- `allow-list-dir`\n- `allow-exists`\n- `allow-git-sync`\n- `allow-git-info`\n- `allow-git-save-settings`\n- `allow-watch`\n- `allow-unwatch`\n- `allow-take-shared`"
         }
       ]
     }

@@ -54,7 +54,7 @@ describe("the shortcuts in Settings (UI-28)", () => {
       names: [...document.querySelectorAll(".mod-settings .setting-item-name")].map((x) => x.textContent),
       palette: [...document.querySelectorAll(".mod-settings .setting-item")].find((x) => x.textContent.startsWith("Command palette"))?.querySelectorAll(".suggestion-keys").length,
     }));
-    assert.deepEqual(r.heads, ["Everywhere", "The list of notes", "A note", "Tasks and the agenda"]);
+    assert.deepEqual(r.heads, ["Everywhere", "The list of notes", "A note"]);
     assert.equal(r.names.filter((x) => x === "Command palette").length, 1);
     assert.equal(r.palette, 2, "Ctrl P or Alt X, in one row");
     assert.equal(new Set(r.names).size, r.names.length, "no action twice");
@@ -67,7 +67,7 @@ describe("the command palette (UI-29)", () => {
     await page().keyboard.press("Control+p");
     await page().waitForSelector(".prompt .prompt-input");
     const r = await ev(() => ({ groups: [...document.querySelectorAll(".suggestion-group")].map((x) => x.textContent), titles: [...document.querySelectorAll(".prompt .suggestion-title")].map((x) => x.textContent) }));
-    assert.deepEqual(r.groups, ["Go to", "Tasks", "This note", "The list", "View", "App"]);
+    assert.deepEqual(r.groups, ["Go to", "This note", "The list", "View", "App"]);
     assert.deepEqual(r.titles.filter((x) => /^Sort/.test(x)), ["Sort…"]);
     await page().fill(".prompt-input", "sort");
     await page().keyboard.press("Enter");

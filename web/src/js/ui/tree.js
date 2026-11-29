@@ -17,7 +17,7 @@ import { tagCloud, tagsSection } from "./completion.js";
 
 const SEP = "\u0000";
 /**
- * The sidebar below Agenda and Capture, in parts: pins, Notebooks, saved views, Recent and Tags. Each part is drawn from a
+ * The sidebar below its head, in parts: pins, Notebooks, saved views, Recent and Tags. Each part is drawn from a
  * plain description of what it shows; a part whose description has not changed keeps its rows, so a save or a click on a
  * notebook (which run this) redraws only what moved. Which row is the open list is not in the descriptions: markTree sets
  * it on the rows that are there. In a big vault with every branch open, a call that changes nothing no longer rebuilds
@@ -43,7 +43,7 @@ export function renderTree() {
   const views = S.savedViews.map((v) => [v.id, v.name]);
   const recent = recentModel();
   const tags = tagCloud();
-  // the notebooks come first, right under Agenda and Files: they are where every note lives; the rest folds below them
+  // the notebooks come first, right under the sidebar's head: they are where every note lives; the rest folds below them
   const order = [
     ["pins", pinModel, () => (pinModel.length ? pinPart(pinModel) : [])],
     ["notebooks", nbModel, () => notebooksPart(nbModel)],

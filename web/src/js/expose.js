@@ -8,12 +8,9 @@ import * as m3 from "./core/dates.js";
 import * as m4 from "./core/frontmatter.js";
 import * as m5 from "./core/graph.js";
 import * as m6 from "./core/board-model.js";
-import * as m7 from "./core/org.js";
 import * as m8 from "./core/tables.js";
 import * as m50 from "./core/embed.js";
 import * as m51 from "./core/search.js";
-import * as m53 from "./core/reminders.js";
-import * as m54 from "./services/reminders.js";
 import * as m9 from "./services/storage.js";
 import * as m10 from "./services/events.js";
 import * as m11 from "./services/fs.js";
@@ -24,7 +21,6 @@ import * as m15 from "./services/vault.js";
 import * as m16 from "./services/attachments.js";
 import * as m17 from "./services/save.js";
 import * as m18 from "./services/daily-notes.js";
-import * as m19 from "./services/tasks.js";
 import * as m20 from "./services/sync.js";
 import * as m21 from "./services/updates.js";
 import * as m49 from "./services/index-cache.js";
@@ -45,27 +41,22 @@ import * as m36 from "./ui/shell.js";
 import * as m37 from "./ui/welcome.js";
 import * as m38 from "./ui/sync-panel.js";
 import * as m39 from "./ui/completion.js";
-import * as m40 from "./ui/org-commands.js";
-import * as m41 from "./ui/org-editing.js";
-import * as m42 from "./ui/agenda.js";
 import * as m43 from "./ui/files.js";
 import * as m44 from "./ui/native-shell.js";
 import * as m45 from "./ui/about.js";
 import * as m46 from "./ui/boot.js";
-import * as m47 from "./ui/task-icons.js";
 import * as m48 from "./ui/app-icon.js";
 import * as m55 from "./ui/share.js";
 import * as m56 from "./ui/layout.js";
 import * as m57 from "./ui/inspector.js";
 import * as m58 from "./ui/table-select.js";
-import * as m59 from "./core/tasks.js";
-import * as m60 from "./core/quick-add.js";
-import * as m61 from "./core/task-widget.js";
-import * as m62 from "./services/task-widget.js";
-import * as m63 from "./ui/task-widget.js";
+import * as m7 from "./core/checklist.js";
+import * as m40 from "./ui/folding.js";
+import * as m41 from "./ui/checklist-keys.js";
+import * as m47 from "./ui/checkbox.js";
 
 export function exposeGlobals() {
-  for (const ns of [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m27, m28, m29, m30, m31, m32, m33, m34, m35, m36, m37, m38, m39, m40, m41, m42, m43, m44, m45, m46, m47, m48, m49, m50, m51, m53, m54, m55, m56, m57, m58, m59, m60, m61, m62, m63]) {
+  for (const ns of [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m20, m21, m22, m23, m24, m25, m27, m28, m29, m30, m31, m32, m33, m34, m35, m36, m37, m38, m39, m40, m41, m43, m44, m45, m46, m47, m48, m49, m50, m51, m55, m56, m57, m58]) {
     for (const k of Object.keys(ns)) {
       try { Object.defineProperty(globalThis, k, { get: () => ns[k], configurable: true }); } catch { /* a browser global of that name (top, name…) stays */ }
     }

@@ -1,8 +1,8 @@
 # Supstack design system
 
-How the app's interface is put together: the variables every style draws from, the components built on them, and the rules the tests hold the styles to. The variables live in [`web/src/css/base.css`](../web/src/css/base.css); the components in the other six stylesheets, loaded in this order: `base`, `board`, `chrome`, `frame`, `writing`, `agenda`, `app`.
+How the app's interface is put together: the variables every style draws from, the components built on them, and the rules the tests hold the styles to. The variables live in [`web/src/css/base.css`](../web/src/css/base.css); the components in the other six stylesheets, loaded in this order: `base`, `board`, `chrome`, `frame`, `writing`, `reading`, `app`.
 
-**The look** (since the 0.33 restyle): one white page in three columns, the sidebar on a light grey, hairlines between them and around cards rather than shadows; bold titles, with a small label in the accent only where the page needs to say what it is (the list, the agenda); rectangular plates rather than pills; the accent for the interface's own state; colour for content — each tag and note in its hue, deadlines orange, what is overdue red, what is closed green (0.34). Shadows are kept for what floats over the page: menus, popups, the toast, dialogs, the sidebar as a drawer, a raised segment. Red (`--todo`) is kept for what destroys, errors and an invalid field.
+**The look** (since the 0.33 restyle): one white page in three columns, the sidebar on a light grey, hairlines between them and around cards rather than shadows; bold titles, with a small label in the accent only where the page needs to say what it is (the list); rectangular plates rather than pills; the accent for the interface's own state; colour for content — each tag and note in its hue, deadlines orange, what is overdue red, what is closed green (0.34). Shadows are kept for what floats over the page: menus, popups, the toast, dialogs, the sidebar as a drawer, a raised segment. Red (`--todo`) is kept for what destroys, errors and an invalid field.
 
 **The one rule:** a new value is a variable in `base.css` first. Colours, sizes, spacing, radii, shadows, layers, durations and weights are never written as numbers in a component's rule. `npm test` fails when one is (see [What the tests check](#what-the-tests-check)).
 
@@ -15,7 +15,7 @@ One palette, defined twice: on `body` for the light theme and on `body.theme-dar
 | Variable | Light | Dark | Use |
 |---|---|---|---|
 | `--bg` | `#f8f8f7` | `#17181a` | the sidebar, the open note's row, the overdue block, the welcome screen |
-| `--win` | `#ffffff` | `#1c1d1f` | the page: the list, the note, the agenda; cards, menus, dialogs, fields |
+| `--win` | `#ffffff` | `#1c1d1f` | the page: the list, the note; cards, menus, dialogs, fields |
 | `--panel` | `#f1f1ef` | `#2a2c30` | plates: chips, segment tracks, hovered rows |
 | `--hover-bg` | `#f4f4f2` | `#25272a` | a control under the pointer |
 | `--sel` | `#ececea` | `#303236` | the selected row; a control being pressed; text selection |
@@ -27,7 +27,7 @@ One palette, defined twice: on `body` for the light theme and on `body.theme-dar
 | `--faint` | `#686b72` | `#8e9198` | optional detail; 4.5:1 on `--bg` and `--win` **only**, never on `--panel`, `--sel` or `--hover-bg` |
 | `--tag` | `#45484e` | `#c4c6cb` | text on a chip |
 | `--accent` | `#4d64ff` | `#7c8eff` | links, focus, the chosen item, progress |
-| `--accent-soft` | `#ebeeff` | `#1f2547` | an accent plate: an included filter, the selected agenda row |
+| `--accent-soft` | `#ebeeff` | `#1f2547` | an accent plate: an included filter |
 | `--cta`, `--cta-hover` | `#4d64ff`, `#3245bb` | `#4d64ff`, `#3245bb` | the primary button and its hover (darker in both themes, so its white text keeps 4.5:1) |
 | `--accent-ink` | `#3245bb` | `#7c8eff` | the accent as text on an `--accent-soft` plate: an included filter, a chosen quick date |
 | `--danger-fill` | `#c42f27` | `#c42f27` | the fill of a button that destroys, under `--on-accent` text (`--todo` is too light for it in the dark theme) |
@@ -57,7 +57,7 @@ Three colours are worked out from the palette: `--accent-hover` (a primary contr
 | `--fs-text` | 16px | the interface's larger text (the command palette's field, the phone's date strip) |
 | `--fs-lg` | 20px | section titles |
 | `--fs-xl` | 24px | the list's title, the welcome title |
-| `--fs-title`, `--lh-title`, `--ls-title` | 30px (28px up to 820px wide), 1.15, −0.025em | a page's title: a note's, the agenda's days and month, a phone's list. Outside the six sizes, like a note's headings |
+| `--fs-title`, `--lh-title`, `--ls-title` | 30px (28px up to 820px wide), 1.15, −0.025em | a page's title: a note's, a phone's list. Outside the six sizes, like a note's headings |
 | `--ls-head` | −0.02em | the list's title and a note's headings |
 | `--h1-size` … `--h6-size` | 24, 22, 17, then 14px | a note's own headings |
 | `--fw-regular`, `--fw-medium`, `--fw-semibold`, `--fw-bold` | 400, 500, 600, 700 | weights |
@@ -165,7 +165,7 @@ Tags, task dates, filters, notebooks. One plate: `--panel`, `--tag` text, `--fs-
 | | `.is-danger` | due, excluded: `--panel-strong`, ink, semibold |
 | | `.is-warn` | soon: ink on the plain plate |
 | | `.is-outline` | inherited (a task's tag from its heading or its note) |
-| Hue | `.hue-*` | a tag: the grey plate with a 6px dot in the tag's hue before its name (`util.js hueOf`), the same in the list, the agenda, a note's text and the sidebar's tags; the plate and the text never take the hue |
+| Hue | `.hue-*` | a tag: the grey plate with a 6px dot in the tag's hue before its name (`util.js hueOf`), the same in the list, a note's text and the sidebar's tags; the plate and the text never take the hue |
 | | `.is-struck` | excluded filter, with `.is-danger` |
 | Kind | `.is-link` | a `span` chip that opens something (a tag in a list row) |
 | | `.is-missing` | a parent not in the vault: dashed, not a link |
@@ -174,14 +174,13 @@ A chip that is a `button` or an `a` gets hover by itself. `#tags` in a note's te
 
 ```js
 h("span", { cls: "sn-chip is-s is-link", text: tag, onClick: () => openTagView(tag) })
-dateChip("dead", "Tomorrow", "soon")   // task-icons.js: a deadline chip, tone soon → .is-warn
 ```
 
 A modifier repeats the base's `:is(.sn-chip, .markdown-rendered a.tag)`; the base has to outweigh the generic `button` rule, and a modifier written as `.sn-chip.is-x` would lose to it.
 
 ### List row and card — `.sn-card`
 
-A note in the list is `.sn-card.sn-row` with `role="option"` in a `role="listbox"`; the open note is `aria-selected`, picked notes `.is-picked`. Its icon and title first (a note with no icon of its own gets a quiet `file-text`, so every title starts in one column), then the text, then one line with the date, "2/8 tasks" and the tags (spec UI-22). The text is `util.js previewText`: the note's words without headings and empty labels (`**Author:**`, `Read::`), so a template previews as nothing; with **Show previews** off in the order's menu (`board.compact`, kept with the list's order) no row has one. A note is a white card with a hairline (an inset shadow, so the row keeps its size); the open one sits on `--sel` with `--line-strong`.
+A note in the list is `.sn-card.sn-row` with `role="option"` in a `role="listbox"`; the open note is `aria-selected`, picked notes `.is-picked`. Its icon and title first (a note with no icon of its own gets a quiet `file-text`, so every title starts in one column), then the text, then one line with the date, "2/8" and the tags (spec UI-22). The text is `util.js previewText`: the note's words without headings and empty labels (`**Author:**`, `Read::`), so a template previews as nothing; with **Show previews** off in the order's menu (`board.compact`, kept with the list's order) no row has one. A note is a white card with a hairline (an inset shadow, so the row keeps its size); the open one sits on `--sel` with `--line-strong`.
 
 A notebook in the list is a tile, `.sn-row.is-folder`: its icon, its name on up to two lines (broken between words, never inside one; a longer name ends in an ellipsis, the whole name is its tooltip) and how many notes it holds, on `--hover-bg`. The tiles share a grid with the notes (`.sn-rows`), three to a row in a list of 360px; a tile is never narrower than its longest word (`board.js fitTiles` sets `--tile-min`, 96–200px, measured again once the page's font has loaded; a tile's sides are 10px, so three fit a 360px list), so a long word gives fewer tiles to a row rather than a broken one; a faint `.sn-list-label` ("Notes", `aria-hidden`) heads the notes under them. ↑ and ↓ walk the list in order; → goes into a notebook and ← back out; Enter opens.
 
@@ -195,7 +194,7 @@ The list's head, `.sn-list-head`: a faint kind (`.sn-list-kind`: Vault at the to
 
 ### A page's head
 
-A note opens with its title at `--fs-title` and nothing over it: whether it is a notebook or a daily note shows in the tree. The agenda's days and month still open with what they are, in the accent with an icon (`.ag-kind`: Agenda · Week 46). Nothing about the note sits under its title, reading or editing (`#editor-props` is not shown): its notebooks, tags, tasks done and when it changed are in the note's panel, whose Properties (`.sn-prop`) keep a column of keys.
+A note opens with its title at `--fs-title` and nothing over it: whether it is a notebook or a daily note shows in the tree. Nothing about the note sits under its title, reading or editing (`#editor-props` is not shown): its notebooks, tags, checklist and when it changed are in the note's panel, whose Properties (`.sn-prop`) keep a column of keys.
 
 ### The note's panel — `.sn-insp`
 
@@ -249,13 +248,13 @@ In a note's text: `> [!type]` draws a frame with the type's icon and title; the 
 
 ## Screenshots
 
-[`docs/screenshots/`](screenshots/) shows the system on the demo vault; `npm run screenshots` takes them again in headless Chrome ([`scripts/screenshots.mjs`](../scripts/screenshots.mjs)), and `npm run visual` compares six key screens with their references.
+[`docs/screenshots/`](screenshots/) shows the system on the demo vault; `npm run screenshots` takes them again in headless Chrome ([`scripts/screenshots.mjs`](../scripts/screenshots.mjs)), and `npm run visual` compares five key screens with their references.
 
 | | |
 |---|---|
 | ![The board, light](screenshots/board-light.png) | ![The board, dark](screenshots/board-dark.png) |
 | ![A note being read](screenshots/editor.png) | ![A note being edited](screenshots/editor-editing.png) |
-| ![Inside a notebook](screenshots/notes-layout.png) | ![The agenda](screenshots/agenda.png) |
+| ![Inside a notebook](screenshots/notes-layout.png) | ![A note, dark](screenshots/editor-dark.png) |
 
 ## What the tests check
 

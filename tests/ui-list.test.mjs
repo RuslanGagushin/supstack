@@ -18,7 +18,7 @@ describe("board", () => {
 
   test("pressing a button, an icon button or a row shows: one step darker than hovering (spec DS-8)", async () => {
     const sel = await ev(() => { const s = document.createElement("span"); s.style.color = "var(--sel)"; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
-    for (const target of [".sb-nav button.sn-btn", ".sn-editor-head .clickable-icon", "#board .sn-rows .sn-card.sn-row"]) {
+    for (const target of [".sb-today", ".sn-editor-head .clickable-icon", "#board .sn-rows .sn-card.sn-row"]) {
       const box = await page().locator(target).first().boundingBox();
       await page().mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 12));
       const hover = await ev((t) => getComputedStyle(document.querySelector(t)).backgroundColor, target);
@@ -68,8 +68,8 @@ describe("board", () => {
     assert.equal(await ev(() => board.target), "cards/History.md");
     await page().keyboard.press("Alt+ArrowLeft");
     assert.equal(await ev(() => board.target), "cards/Roman Empire.md");
-    // nor above the agenda or Files: their titles say where they are
-    for (const open of [() => openTasksView(), () => openFilesView()]) {
+    // nor above Files: its title says where it is
+    for (const open of [() => openFilesView()]) {
       await ev(open);
       assert.equal(await ev(() => document.querySelectorAll("#board .sn-topbar .sn-crumb").length), 0);
     }
@@ -87,11 +87,11 @@ describe("board", () => {
     noErrors();
   });
 
-  test("a note opens beside the list; from the agenda it opens as a page", async () => {
+  test("a note opens beside the list; from Files it opens as a page", async () => {
     await ev(() => setTarget("cards/Roman Empire.md"));
     await ev(() => openEditor("cards/Colosseum.md"));
     assert.equal(await ev(() => editor.wide), false);
-    await ev(() => { closeEditor(); openTasksView(); openEditor("cards/Colosseum.md"); });
+    await ev(() => { closeEditor(); openFilesView(); openEditor("cards/Colosseum.md"); });
     assert.equal(await ev(() => editor.wide), true);
     noErrors();
   });
@@ -467,7 +467,7 @@ describe("sidebar", () => {
     noErrors();
   });
 
-  test("text and date prompts are popups too, and the date popup shows its calendar", async () => {
+  test("text prompts are popups too", async () => {
     await openVault();
     const name = ev(() => promptModal("Name"));
     await page().waitForSelector(".prompt.mod-ask .prompt-input");
@@ -475,37 +475,7 @@ describe("sidebar", () => {
     await page().keyboard.type("Hello");
     await page().keyboard.press("Enter");
     assert.equal(await name, "Hello");
-    const date = ev(() => orgAskDate("Schedule", null).then((r) => r && r.dn));
-    await page().waitForSelector(".prompt.mod-ask .org-cal");
-    await page().keyboard.type("+1");
-    assert.match(await page().textContent(".prompt-preview"), /^→ <\d{4}-\d\d-\d\d/);
-    await page().keyboard.press("Enter");
-    assert.equal(await date, await ev(() => onow().dn + 1));
     assert.equal(await page().$(".prompt"), null);
-    noErrors();
-  });
-
-  test("a new date opens on today, picked and marked; the time is typed as text, the end shows once there is a start, and Enter accepts", async () => {
-    await openVault();
-    const r = ev(() => orgAskDate("Schedule", null));
-    await page().waitForSelector(".prompt.mod-ask .org-cal");
-    const state = () => ev(() => ({
-      sel: $(".cal-day.is-selected")?.classList.contains("is-today") ?? false, today: $$(".cal-day.is-today").length,
-      ok: !$(".cal-ok").disabled, end: !$(".cal-end").hidden, input: $(".prompt-input").value,
-    }));
-    assert.deepEqual(await state(), { sel: true, today: 1, ok: true, end: false, input: "" }, "today is picked, so OK works at once");
-    const type = async (sel, text) => { await page().fill(sel, text); await page().press(sel, "Tab"); };
-    await type(".cal-t.is-start", "2pm");
-    assert.match(await page().inputValue(".prompt-input"), / 14:00$/);
-    assert.equal((await state()).end, true, "with a start, the end can be set");
-    await type(".cal-t.is-end", "1530");
-    assert.match(await page().inputValue(".prompt-input"), / 14:00-15:30$/);
-    await type(".cal-t.is-start", "25:99");
-    assert.equal(await ev(() => $(".cal-t.is-start").getAttribute("aria-invalid") === "true"), true, "a time it can't read is marked");
-    assert.match(await page().inputValue(".prompt-input"), / 14:00-15:30$/, "and changes nothing");
-    await page().fill(".cal-t.is-start", "930");
-    await page().press(".cal-t.is-start", "Enter");
-    assert.deepEqual(await r.then((x) => [x.dn, x.time, x.end]), [await ev(() => onow().dn), 9 * 60 + 30, 15 * 60 + 30], "Enter in the time field takes the time and accepts");
     noErrors();
   });
 });

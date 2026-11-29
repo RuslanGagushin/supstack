@@ -14,14 +14,12 @@ import { dnd } from "./dnd.js";
 import { expandTo, renderTree } from "./tree.js";
 import { closeEditor, openEditor, refreshNotebookPath } from "./editor.js";
 import { setSide, sideToggle } from "./shell.js";
-import { openTasksView, renderTasksView } from "./agenda.js";
 import { fvRenderList, openFilesView, renderFilesView } from "./files.js";
 
 export let lastFocused = null; // the card that had focus last (arrow keys go on from it)
 export const setLastFocused = (path) => { lastFocused = path; };
 let sentinelObs = null;
 export function navEntry() {
-  if (board.view === "tasks") return { tasks: true, target: board.target };
   if (board.view === "files") return { files: true, target: board.target };
   return board.tagView ? { tag: board.tagView } : board.target;
 }
@@ -68,8 +66,7 @@ export function setTarget(path, push = true) {
 export function goBack() {
   if (!board.history.length) return;
   const p = board.history.pop();
-  if (p && typeof p === "object" && p.tasks) { board.target = p.target ?? null; openTasksView(false); }
-  else if (p && typeof p === "object" && p.files) { board.target = p.target ?? null; openFilesView(false); }
+  if (p && typeof p === "object" && p.files) { board.target = p.target ?? null; openFilesView(false); }
   else if (p && typeof p === "object") openTagView(p.tag, false);
   else { if (board.view && p === board.target) { board.view = null; persistBoard(); renderBoard(true); renderTree(); return; } setTarget(p, false); }
 }
@@ -93,7 +90,6 @@ export function renderBoard(resetScroll = false) {
   if (!root || !vault.fs) return;
   $("#files-btn")?.classList.toggle("is-active", board.view === "files");
   $("#app")?.classList.toggle("notes-layout", isNotesLayout());
-  if (board.view === "tasks") { renderTasksView(root); return; }
   if (board.view === "files") { renderFilesView(root); return; }
   const oldScroll = root.querySelector(".sn-scroll");
   const scrollTop = resetScroll ? 0 : oldScroll?.scrollTop || 0;
@@ -150,7 +146,7 @@ export function renderBoard(resetScroll = false) {
   if (resetScroll) openDefaultNote(model);
   refreshNotebookPath();
 }
-/** The board as a list of notes with the open note beside it (not the agenda or the files, which have their own lists). */
+/** The board as a list of notes with the open note beside it (not the files, which have their own list). */
 export const isNotesLayout = () => !board.view;
 /** When moving to another list, show the notebook's own text beside its children if it has any.
     Otherwise keep the open note if it is in the new list, or open the first non-notebook note.
@@ -304,7 +300,6 @@ export function cardSig(path) {
 }
 /** Update the board after a note change: replace only the rows that changed, keep scroll and focus. */
 export function patchBoard() {
-  if (board.view === "tasks") { renderBoard(); return; }
   if (board.view === "files") { if ($(".fv-list")) fvRenderList(); else renderBoard(); return; }
   const root = $("#board");
   if (!root || !root.querySelector(".sn-scroll") || board.flashPath) return renderBoard();

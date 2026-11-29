@@ -17,7 +17,7 @@ after(async () => (await browser)?.close());
  * A fresh page with a vault in memory.
  * - demo: start from the demo vault (default) or from an empty one
  * - notes: { path: raw text or { text, mtime } }, files: { path: { data, type, mtime } } (attachments)
- * - time: freeze the clock at this date (agenda and date tests)
+ * - time: freeze the clock at this date (date tests)
  * - touch: a touch screen, so (pointer: coarse) matches as on a phone
  * - openNotes: how a note opens (Settings › Open notes); "edit" here, so the editing tests can type at once — the app opens for reading
  */
@@ -85,8 +85,6 @@ export async function openNativeApp({ notes = { "Home.md": "# Home\n\n- TODO Wri
       list_dir: () => [], remove_dir: () => null, git_info: () => ({ repo: false }), git_save_settings: () => null,
       // Android's "Share": a test puts { text, subject } in window.__shared, the page takes it once
       take_shared: () => { const r = window.__shared || null; window.__shared = null; return r; },
-      update_task_widget: ({ snapshot }) => { window.__taskWidget = JSON.parse(snapshot); },
-      take_task_widget_action: () => { const r = window.__widgetAction || null; window.__widgetAction = null; return r; },
     };
     // events from the app: window.__tauriEmit(name, payload) sends one to what the page listens to
     const listeners = new Map();

@@ -1,6 +1,6 @@
 // Unit tests for web/src/js/core/: the pure logic runs in Node directly, without the page or a browser.
 // (The page tests in the other files drive the same code through the real page.)
-import { test, describe, mock, before, after } from "node:test";
+import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
@@ -8,21 +8,18 @@ import { runInThisContext } from "node:vm";
 // core/frontmatter.js reads YAML with the page's js-yaml (a global, as on the page)
 runInThisContext(readFileSync(new URL("../web/src/vendor/js-yaml.js", import.meta.url), "utf8"));
 
-const { t, ct, pluralIndex, setLang, LANG } = await import("../web/src/js/core/i18n.js");
+const { t, pluralIndex, setLang, LANG } = await import("../web/src/js/core/i18n.js");
 const { baseName, dirName, norm, esc, plainText } = await import("../web/src/js/core/util.js");
 const { formatMoment } = await import("../web/src/js/core/dates.js");
 const fm = await import("../web/src/js/core/frontmatter.js");
 const { HierarchyGraph, reorderBlock } = await import("../web/src/js/core/graph.js");
 const { computeModel, filterActive } = await import("../web/src/js/core/board-model.js");
-const org = await import("../web/src/js/core/org.js");
+const checklist = await import("../web/src/js/core/checklist.js");
 const tables = await import("../web/src/js/core/tables.js");
 
 const withLang = (l, fn) => { const was = LANG; setLang(l); try { return fn(); } finally { setLang(was); } };
 
 describe("i18n and helpers", () => {
-  test("a table of names comes back as it is (the date picker's repeat units)", () => {
-    assert.equal(ct("every").w, "Every week");
-  });
   test("t: language, English fallback, the key itself, {vars} and plural forms", () => {
     assert.equal(t("back"), "Back");
     assert.equal(withLang("ru", () => t("back")), "Назад");
@@ -156,52 +153,16 @@ describe("board model", () => {
   });
 });
 
-describe("tasks", () => {
-  before(() => mock.timers.enable({ apis: ["Date"], now: new Date(2026, 9, 29, 10, 0) }));
-  after(() => mock.timers.reset());
-  const apply = (src, fn) => { const L = src.split("\n"); const msg = fn(L); return { text: L.join("\n"), msg }; };
-
-  test("timestamps", () => {
-    assert.deepEqual(org.orgTsParse("<2026-10-29 Thu 9:05>"), { active: true, dn: org.odn(2026, 10, 29), time: 545, end: null, rep: null, warn: null });
-    assert.equal(org.orgTsParse("no date"), null);
-    const ts = org.orgTsParse("<2026-10-22 Thu +1w>");
-    assert.ok(org.orgOccursOn(ts, org.odn(2026, 10, 29)));
-    assert.ok(!org.orgOccursOn(ts, org.odn(2026, 10, 30)));
-    assert.equal(org.orgTsStr(org.orgTsParse("<2026-10-29 Thu 10:00-11:30>")), "<2026-10-29 Thu 10:00-11:30>");
+describe("checklists", () => {
+  test("a box is open or ticked; X reads as x; any other character is not a box", () => {
+    assert.equal(checklist.boxState(" ").open, true);
+    assert.equal(checklist.boxState("X").id, "done");
+    assert.equal(checklist.boxState("/"), null);
   });
-
-  test("the date reader", () => {
-    assert.equal(org.orgReadDate("++2", org.odn(2026, 12, 1)).dn, org.odn(2026, 12, 3));
-    assert.equal(org.orgReadDate("tomorrow 2pm").time, 840);
-    assert.equal(org.orgReadDate("tomorrow").dn, org.odn(2026, 10, 30));
-  });
-
-  test("states and headings", () => {
-    assert.equal(org.taskState("X").id, "done");
-    assert.equal(org.orgNextState("/"), "x");
-    assert.equal(org.orgLine("## [ ] heading").box, null, "a heading is never a task");
-    assert.deepEqual(org.orgHead("[#A] Call :x:"), { pri: "A", title: "Call", tags: ["x"] });
-  });
-
-  test("closing, reopening and repeating", () => {
-    const done = apply("- [ ] Task\n  SCHEDULED: <2026-10-29 Thu>", (L) => org.orgSetState(L, 0, "x"));
-    assert.equal(done.text, "- [x] Task\n  CLOSED: [2026-10-29 Thu 10:00] SCHEDULED: <2026-10-29 Thu>");
-    assert.equal(apply(done.text, (L) => org.orgSetState(L, 0, " ")).text, "- [ ] Task\n  SCHEDULED: <2026-10-29 Thu>");
-    assert.equal(apply("- [ ] Run\n  SCHEDULED: <2026-10-22 Thu +1w>", (L) => org.orgSetState(L, 0, "x")).text, "- [ ] Run\n  SCHEDULED: <2026-10-29 Thu +1w>");
-  });
-
-  test("a note's entries and the agenda's day", () => {
-    const note = { path: "Work.md", raw: "## Work :work:\n- [ ] [#A] Report\n  SCHEDULED: <2026-10-29 Thu 10:00>\n- [/] Call #home\n  DEADLINE: <2026-10-31 Sat>\n- Dentist <2026-10-29 Thu 14:00>\n- [x] box\n- [-] gone", fm: {} };
-    const es = org.orgParse(note);
-    assert.deepEqual(es.map((e) => [e.kind, e.kw, e.pri, e.title, e.alltags, e.done]), [
-      ["item", "todo", "A", "Report", ["work"], false],
-      ["item", "doing", null, "Call #home", ["work", "home"], false], // tags are inherited from the heading above
-      ["event", null, null, "Dentist", ["work"], false],
-      ["item", "done", null, "box", ["work"], true],
-      ["item", "cancel", null, "gone", ["work"], true],
-    ]);
-    const T = org.onow().dn;
-    assert.deepEqual(org.orgDayEntries(T, es, T).map((x) => [x.label, x.e.title]), [["In 2 days:", "Call #home"], ["Scheduled:", "Report"], ["", "Dentist"]], "a deadline shows up days early; untimed first");
+  test("a note's boxes: outside its frontmatter and code blocks, not in a heading", () => {
+    const raw = "---\ntags: [x]\n---\n## [ ] heading\n- [ ] milk\n- [x] bread\n  - [X] nested\n1. [ ] numbered\n- [/] not a box\n```\n- [ ] in code\n```\n";
+    assert.deepEqual(checklist.noteChecklist(raw), { n: 4, done: 2 });
+    assert.deepEqual(checklist.noteChecklist("plain text"), { n: 0, done: 0 });
   });
 });
 
@@ -254,9 +215,9 @@ describe("plain text previews", () => {
     assert.equal(plainText("Fixed issue #42"), "Fixed issue #42");
     assert.equal(plainText("C# is a language"), "C# is a language");
   });
-  test("plainText drops the markup of tasks: every box, priorities, planning lines and :tags: (SRCH-4)", () => {
-    const md = "- [/] [#A] Book the tour :travel:\n  DEADLINE: <2026-11-13 Fri> SCHEDULED: <2026-11-11 Wed>\n  Call first.\n- [<] [#C] Order the book\n- [>] Plan the trip\n- [-] Renew the pass\n- [x] Set up\n  CLOSED: [2026-11-10 Tue 18:20]\n1. [ ] Numbered\n- Time 10:30: not a tag";
-    assert.equal(plainText(md, 1000), "Book the tour Call first. Order the book · Plan the trip · Renew the pass · Set up · Numbered · Time 10:30: not a tag");
+  test("plainText drops a checklist's boxes; any other markup in brackets or colons is the note's text (SRCH-4)", () => {
+    const md = "- [x] Set up\n1. [ ] Numbered\n- [/] Book the tour :travel:\n- Time 10:30: fine";
+    assert.equal(plainText(md, 1000), "Set up · Numbered · [/] Book the tour :travel: Time 10:30: fine");
   });
   test("plainText keeps list items and paragraphs apart, but not after a sentence or a label (#21)", () => {
     assert.equal(plainText("Ideas that don't belong anywhere yet.\n\n1. A notebook per project\n2. Weekly review note\n"), "Ideas that don't belong anywhere yet. A notebook per project · Weekly review note");
@@ -325,59 +286,5 @@ describe("search (SRCH-1, SRCH-2, SRCH-3)", () => {
     assert.equal(matchRank(["rome", "day"], "Rome", "Day 1\n"), 2);
     assert.equal(matchRank(["rome"], "Trip", "Plans\n"), 1);
     assert.equal(headingsText("# One\ntext #tag\n### Three ##\n    # code"), "One\nThree ##\n");
-  });
-});
-
-describe("the Russian interface's words (#30)", () => {
-  test("the agenda is «Повестка», never «Агенда»", async () => {
-    const src = (await import("node:fs")).readFileSync(new URL("../web/src/js/core/strings.js", import.meta.url), "utf8");
-    assert.doesNotMatch(src, /[Аа]генд/);
-    assert.match(src, /tabAgenda: "Повестка"/);
-  });
-});
-
-describe("quick add: one line → a task (core/quick-add.js)", async () => {
-  const { parseQuickAdd, quickAddQuery } = await import("../web/src/js/core/quick-add.js");
-  const notes = [{ name: "Project X", path: "cards/Project X.md" }, { name: "Project", path: "cards/Project.md" }];
-  const read = (s) => org.orgReadDate(s);
-
-  test("the date, the #tags and the @note come out of the title", () => {
-    const p = parseQuickAdd("Call Anna fri 14:00 #work @Project X", { notes });
-    assert.equal(p.title, "Call Anna");
-    assert.deepEqual([p.date.text, p.date.r.dn, p.date.r.time], ["fri 14:00", read("fri").dn, 840]);
-    assert.deepEqual(p.tags.map((x) => x.name), ["work"]);
-    assert.deepEqual([p.note.name, p.note.path], ["Project X", "cards/Project X.md"], "the longest name that fits");
-  });
-
-  test("Russian dates, with в/at gluing the words and dropped before them", () => {
-    let p = parseQuickAdd("Купить хлеб завтра в 10:00 #дом");
-    assert.deepEqual([p.title, p.date.text, p.date.r.dn, p.date.r.time], ["Купить хлеб", "завтра в 10:00", read("завтра").dn, 600]);
-    p = parseQuickAdd("Позвонить в пятницу");
-    assert.deepEqual([p.title, p.date.r.dn], ["Позвонить", read("fri").dn]);
-    p = parseQuickAdd("Meet at 2pm on monday");
-    assert.deepEqual([p.title, p.date.r.dn, p.date.r.time], ["Meet", read("mon").dn, 840]);
-    assert.deepEqual(parseQuickAdd("Report 5 ноября").date.r.dn, read("5 ноя").dn);
-    assert.deepEqual(parseQuickAdd("Pay 2026-12-01 +1m").date.r.rep, { type: "+", n: 1, u: "m" });
-  });
-
-  test("words that only look like dates stay in the title", () => {
-    for (const s of ["Buy 5 apples", "Read about C# today-ish", "Call Tom", "срочно ответить", "may be later"]) assert.equal(parseQuickAdd(s).date, null, s);
-    assert.equal(parseQuickAdd("C# notes").tags.length, 0, "# only after a space");
-    assert.equal(parseQuickAdd("#5 issue").tags.length, 0, "digits alone are not a tag");
-    const p = parseQuickAdd("Plan the friday party", { keepDate: ["friday"] });
-    assert.deepEqual([p.title, p.date], ["Plan the friday party", null], "the date chip's × keeps the words");
-  });
-
-  test("an @ no note is called is kept apart, with no path", () => {
-    const p = parseQuickAdd("Review @Nowhere, then mail", { notes });
-    assert.deepEqual([p.title, p.note.name, p.note.path], ["Review, then mail", "Nowhere", null]);
-  });
-
-  test("what is being typed after @ or #", () => {
-    assert.deepEqual(quickAddQuery("Call @Proj", 10), { kind: "note", start: 5, query: "Proj" });
-    assert.deepEqual(quickAddQuery("Call @Project X", 15), { kind: "note", start: 5, query: "Project X" }, "a note's name may have spaces");
-    assert.deepEqual(quickAddQuery("x #wo", 5), { kind: "tag", start: 2, query: "wo" });
-    assert.equal(quickAddQuery("x # a", 5), null);
-    assert.equal(quickAddQuery("mail@home", 9), null, "@ inside a word");
   });
 });

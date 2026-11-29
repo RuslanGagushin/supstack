@@ -1,4 +1,4 @@
-// Card actions: create, parents, drag and drop, icon, rename, delete, undo, tasks, daily notes, settings.
+// Card actions: create, parents, drag and drop, icon, rename, delete, undo, checklists, daily notes, settings.
 import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { openVault, ev, raw, fsText } from "./harness.mjs";
@@ -184,19 +184,29 @@ describe("delete and undo", () => {
   });
 });
 
-describe("tasks, daily notes and settings", () => {
+describe("checklists, daily notes and settings", () => {
   beforeEach(() => openVault({ demo: false, notes: NOTES }));
 
-  test("toggleTask ticks the n-th checkbox, skipping code blocks", async () => {
-    await ev(() => toggleTask("cards/Garden.md", 2, true));
+  test("toggleBox ticks the n-th checkbox, skipping code blocks", async () => {
+    await ev(() => toggleBox("cards/Garden.md", 2, true));
     assert.match(await raw("cards/Garden.md"), /- \[ \] water\n- \[x\] plant\n```\n- \[ \] not a task\n```\n- \[x\] weed\n/);
-    await ev(() => toggleTask("cards/Garden.md", 1, false));
+    await ev(() => toggleBox("cards/Garden.md", 1, false));
     assert.match(await raw("cards/Garden.md"), /- \[ \] plant/);
   });
 
-  test("task progress on a card counts checkboxes", async () => {
-    assert.deepEqual(await ev(() => cardTaskProgress("cards/Garden.md")), { done: 1, n: 3 });
-    assert.equal(await ev(() => cardTaskProgress("cards/Shed.md")), null);
+  test("checklist progress on a card counts checkboxes", async () => {
+    assert.deepEqual(await ev(() => checklistProgress("cards/Garden.md")), { done: 1, n: 3 });
+    assert.equal(await ev(() => checklistProgress("cards/Shed.md")), null);
+  });
+
+  test("a tasks file from before 0.51 stays as it was, and a note's task markup is its text", async () => {
+    const TASKS = '{"id":"t1","state":" ","title":"Old task","sched":"<2026-10-29 Thu>"}\n';
+    const NOTE = "- [/] [#A] Book the tour\n  SCHEDULED: <2026-11-05 Thu>\n- [ ] milk\n";
+    await openVault({ demo: false, notes: { "cards/Old.md": NOTE, ".supstack/tasks.jsonl": TASKS } });
+    await ev(() => toggleBox("cards/Old.md", 0));
+    assert.equal(await raw("cards/Old.md"), NOTE.replace("- [ ] milk", "- [x] milk"), "only [ ] and [x] are boxes");
+    assert.equal(await fsText(".supstack/tasks.jsonl"), TASKS);
+    assert.deepEqual(await ev(() => checklistProgress("cards/Old.md")), { done: 1, n: 1 });
   });
 
   test("today's note is daily notes/YYYY-MM-DD.md, and a card", async () => {
