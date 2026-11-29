@@ -25,8 +25,9 @@ concurrency:
 
 jobs:
   windows:
-    # a Release X.Y.Z commit on main is built by its tag's run; building it for main too would only do it twice
-    if: ${{ !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release ')) }}
+    # a "Release X.Y.Z" commit on main is built by its tag's run; building it for main too would only do it twice.
+    # The version's first digit is matched, so "Release skill: …" and the like still build.
+    if: ${{ !(github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release 0.') || startsWith(github.event.head_commit.message, 'Release 1.'))) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -68,8 +69,9 @@ jobs:
           if-no-files-found: error
 
   macos:
-    # a Release X.Y.Z commit on main is built by its tag's run; building it for main too would only do it twice
-    if: ${{ !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release ')) }}
+    # a "Release X.Y.Z" commit on main is built by its tag's run; building it for main too would only do it twice.
+    # The version's first digit is matched, so "Release skill: …" and the like still build.
+    if: ${{ !(github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release 0.') || startsWith(github.event.head_commit.message, 'Release 1.'))) }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
@@ -111,8 +113,9 @@ jobs:
           if-no-files-found: error
 
   android:
-    # a Release X.Y.Z commit on main is built by its tag's run; building it for main too would only do it twice
-    if: ${{ !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release ')) }}
+    # a "Release X.Y.Z" commit on main is built by its tag's run; building it for main too would only do it twice.
+    # The version's first digit is matched, so "Release skill: …" and the like still build.
+    if: ${{ !(github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release 0.') || startsWith(github.event.head_commit.message, 'Release 1.'))) }}
     runs-on: ubuntu-24.04
     env:
       NDK_VERSION: 27.2.12479018
