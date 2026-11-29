@@ -11,8 +11,8 @@ describe("the big vault (PERF-1)", () => {
     assert.notDeepEqual(bigVault(300, { seed: 2 }), bigVault(300));
   });
 
-  test("it opens in the page with notebooks four levels deep, tasks, tags and links", async () => {
-    await openVault({ demo: false, notes: { ...bigVault(1000), ".supstack/tasks.jsonl": "" } }); // its tasks stay in its notes, as the generator wrote them
+  test("it opens in the page with notebooks four levels deep, checklists, tags and links", async () => {
+    await openVault({ demo: false, notes: { ...bigVault(1000) } });
     const r = await ev(() => {
       const depth = (p, seen = new Set()) => { if (seen.has(p)) return 0; seen.add(p); const ps = graph.parentsOf(p); return ps.length ? 1 + Math.max(...ps.map((x) => depth(x, seen))) : 0; };
       const notes = [...vault.notes.values()];
@@ -21,7 +21,6 @@ describe("the big vault (PERF-1)", () => {
         notebooks: notes.filter((n) => graph.childrenOf(n.path).length).length,
         deepest: Math.max(...notes.map((n) => depth(n.path))),
         tasks: notes.filter((n) => /^- \[.\] /m.test(n.body)).length,
-        dated: notes.filter((n) => /(SCHEDULED|DEADLINE): </.test(n.body)).length,
         tagged: notes.filter((n) => n.tags.length).length,
         linked: notes.filter((n) => graph.backlinksOf(n.path).length).length,
         daily: notes.filter((n) => n.path.startsWith("daily notes/")).length,
@@ -31,7 +30,7 @@ describe("the big vault (PERF-1)", () => {
     assert.equal(r.notes, 1000);
     assert.ok(r.notebooks >= 40, `notebooks: ${r.notebooks}`);
     assert.equal(r.deepest, 4, "notes sit up to four notebooks deep");
-    assert.ok(r.tasks > 300 && r.dated > 100, JSON.stringify(r));
+    assert.ok(r.tasks > 300, JSON.stringify(r));
     assert.ok(r.tagged > 400 && r.linked > 200, JSON.stringify(r));
     assert.equal(r.daily, 50);
     assert.equal(r.unresolved, 0, "every parent exists");
@@ -47,7 +46,7 @@ export const LIMITS = { open: 5000, reopen: 5000, poll: 300, search: 1500, searc
 
 describe("timings on 10 000 notes (PERF-2)", () => {
   test("opening, an idle poll, a two-word search and the first list stay under their limits", async () => {
-    await openNativeApp({ notes: { ...bigVault(10000), ".supstack/tasks.jsonl": "" }, expose: true });
+    await openNativeApp({ notes: { ...bigVault(10000) }, expose: true });
     await ev(() => new Promise((r) => { const t = setInterval(() => { if (vault.notes.size >= 10000) { clearInterval(t); r(); } }, 50); }));
     const ms = await ev(async () => {
       const t = async (fn) => { const a = performance.now(); await fn(); return Math.round(performance.now() - a); };
@@ -99,7 +98,7 @@ describe("polling for outside changes (PERF-4)", () => {
 describe("the index cache (PERF-5, PERF-6)", () => {
   const N = 1000;
   const open = async () => {
-    await openNativeApp({ notes: { ...bigVault(N), ".supstack/tasks.jsonl": "" }, expose: true });
+    await openNativeApp({ notes: { ...bigVault(N) }, expose: true });
     await ev((n) => new Promise((r) => { const t = setInterval(() => { if (vault.notes.size >= n) { clearInterval(t); r(); } }, 20); }), N);
   };
   /** Write the cache, open the vault again, and say what was parsed, taken from the cache and read from the disk. */
@@ -170,7 +169,7 @@ describe("the index cache (PERF-5, PERF-6)", () => {
 describe("watching the folder on desktop (PERF-3)", () => {
   const N = 1000;
   const open = async () => {
-    await openNativeApp({ notes: { ...bigVault(N), ".supstack/tasks.jsonl": "" }, expose: true, watch: true });
+    await openNativeApp({ notes: { ...bigVault(N) }, expose: true, watch: true });
     await ev((n) => new Promise((r) => { const t = setInterval(() => { if (vault.notes.size >= n && vault.watching) { clearInterval(t); r(); } }, 20); }), N);
   };
   const calls = () => ev(() => window.__invokes.map(([c, a]) => [c.split("|")[1], a?.path ?? null]));
@@ -193,7 +192,7 @@ describe("watching the folder on desktop (PERF-3)", () => {
     await ev(() => { window.__invokes.length = 0; return pollChanges(); });
     assert.deepEqual(await calls(), []);
     await ev(() => pollChanges({ force: true }));
-    assert.deepEqual(await calls(), [["list", null], ["read", ".supstack/tasks.jsonl"]], "a sync may bring other devices' tasks: their file is read too");
+    assert.deepEqual(await calls(), [["list", null]]);
   });
 
   test("new files, deleted files and a deleted folder are picked up; the app's own saves are not read back", async () => {

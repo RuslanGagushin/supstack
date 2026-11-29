@@ -9,8 +9,8 @@ const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.st
 const visible = (sel) => ev((sel) => [...document.querySelectorAll(sel)].some((e) => getComputedStyle(e).display !== "none" && !e.hidden && e.getBoundingClientRect().height > 0), sel);
 
 describe("the sidebar's head (UI-25, UI-27)", () => {
-  test("as Harbor's: the app and its close button, then Go to note… and Create, whose menu makes a note, opens today's or captures a task; the vault and its menu at the foot", async () => {
-    for (const [lang, names, items] of [["ru", ["Перейти к заметке…", "Создать"], ["Новая заметка", "Сегодня", "Записать"]], ["en", ["Go to note…", "Create"], ["New note", "Today", "Capture"]]]) {
+  test("as Harbor's: the app and its close button, then Go to note… and Create, whose menu makes a note or opens today's; the vault and its menu at the foot", async () => {
+    for (const [lang, names, items] of [["ru", ["Перейти к заметке…", "Создать"], ["Новая заметка", "Сегодня"]], ["en", ["Go to note…", "Create"], ["New note", "Today"]]]) {
       await openVault({ lang });
       const r = await ev(() => [...document.querySelectorAll(".sb-head button")].filter((b) => b.getBoundingClientRect().width)
         .map((b) => (b.classList.contains("sb-collapse") ? "close" : (b.querySelector(".wb-label") || b).textContent.trim())));
@@ -62,7 +62,7 @@ describe("the shortcuts in Settings (UI-28)", () => {
       names: [...document.querySelectorAll(".mod-settings .setting-item-name")].map((x) => x.textContent),
       palette: [...document.querySelectorAll(".mod-settings .setting-item")].find((x) => x.textContent.startsWith("Command palette"))?.querySelectorAll(".suggestion-keys").length,
     }));
-    assert.deepEqual(r.heads, ["Everywhere", "The list of notes", "A note", "Tasks and the agenda"]);
+    assert.deepEqual(r.heads, ["Everywhere", "The list of notes", "A note"]);
     assert.equal(r.names.filter((x) => x === "Command palette").length, 1);
     assert.equal(r.palette, 2, "Ctrl P or Alt X, in one row");
     assert.equal(new Set(r.names).size, r.names.length, "no action twice");
@@ -75,7 +75,7 @@ describe("the command palette (UI-29)", () => {
     await page().keyboard.press("Control+p");
     await page().waitForSelector(".prompt .prompt-input");
     const r = await ev(() => ({ groups: [...document.querySelectorAll(".suggestion-group")].map((x) => x.textContent), titles: [...document.querySelectorAll(".prompt .suggestion-title")].map((x) => x.textContent) }));
-    assert.deepEqual(r.groups, ["Go to", "Tasks", "This note", "The list", "View", "App"]);
+    assert.deepEqual(r.groups, ["Go to", "This note", "The list", "View", "App"]);
     assert.deepEqual(r.titles.filter((x) => /^Sort/.test(x)), ["Sort…"]);
     await page().fill(".prompt-input", "sort");
     await page().keyboard.press("Enter");

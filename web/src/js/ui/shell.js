@@ -1,18 +1,16 @@
 /* =========================================================
    App shell
    ========================================================= */
-import { ft, fvt, LANG, setLang, st, t, tt, ut, wt } from "../core/i18n.js";
+import { ft, fvt, LANG, setLang, st, t, ut, wt } from "../core/i18n.js";
 import { on } from "../services/events.js";
-import { board, editor, graph, S, saveUI, setGraph, tree, UI, undoStack, vault } from "../services/state.js";
+import { board, editor, graph, S, saveUI, setGraph, tree, UI, vault } from "../services/state.js";
 import { buildGraph, persistBoard, readVault, saveSettings } from "../services/vault.js";
 import { undo } from "../services/save.js";
-import { movableTasks, moveTasksFromNotes, taskStore } from "../services/tasks.js";
-import { resetTaskWidget } from "../services/task-widget.js";
 import { runSync, stopSync, sync, syncAvailable, syncBoot } from "../services/sync.js";
 import { upd } from "../services/updates.js";
 import { lsGet, lsSet } from "../services/storage.js";
-import { $, h, ic, iconBtn, keyName, keyText, scrollBehavior } from "./dom.js";
-import { confirmModal, defaultEcho, echo, Menu, notice, openLayer, promptModal, suggestModal } from "./ui.js";
+import { $, h, ic, iconBtn, keyName, keyText } from "./dom.js";
+import { defaultEcho, echo, Menu, notice, openLayer, promptModal, suggestModal } from "./ui.js";
 import { createCard, promptAddTag, quickOpen, saveCurrentView, tagTargets, togglePin } from "./actions.js";
 import { goBack, patchBoard, renderBoard, setTarget, toggleSearch } from "./board.js";
 import { expandTo, notesButton, renderTree, renderTreeSoft, revealInTree } from "./tree.js";
@@ -22,11 +20,8 @@ import { pickVault, showWelcome } from "./welcome.js";
 import { APP_ICON } from "./app-icon.js";
 import { syncButton, syncSettingsBody, syncSettingsModal } from "./sync-panel.js";
 import { openToday, outlineMenu, setFocusMode } from "./completion.js";
-import { orgFoldNote } from "./org-editing.js";
-import { AG, archiveClosedTasks, openTasksView, orgCapture, renderTasksButton, tasksButton } from "./agenda.js";
-import { CAPTURE_KEY_DEFAULT, captureKey, captureShortcutAvailable, setCaptureKey } from "./native-shell.js";
+import { foldNote } from "./folding.js";
 import { applyLayout, foldDrawer, sideIsDrawer, sideSetByHand } from "./layout.js";
-import { onow } from "../core/org.js";
 import { filesButton, openFilesView } from "./files.js";
 import { aboutBody } from "./about.js";
 import { inspectorShown, toggleInspector } from "./inspector.js";
@@ -68,7 +63,6 @@ export function refresh(o = {}) {
     setGraph(buildGraph());
     patchBoard();
     renderTreeSoft();
-    renderTasksButton();
     if (editor.path) {
       if (!vault.notes.has(editor.path)) renderEditor();
       else if (!o.keepEditor && !editor.dirty) syncEditorFromDisk();
@@ -89,16 +83,8 @@ function commandList() {
   if (board.target) add(t("toParent"), "arrow-up", () => { const ps = graph.parentsOf(board.target).filter((p) => graph.has(p)); setTarget(ps[0] ?? null); }, "Alt+↑");
   add(t("back"), "arrow-left", goBack, "Alt+←");
   add(fvt("files"), "files", () => openFilesView(), "Ctrl+Shift+E");
-  section(t("cmdGroupTasks"));
-  add(tt("tasksHint"), "calendar-check", () => openTasksView(true, "agenda"), "Ctrl+Shift+K");
-  add(`${tt("tasks")}: ${tt("vTodo")}`, "list-todo", () => openTasksView(true, "todo"));
-  add(`${tt("tasks")}: ${tt("vSearch")}`, "search", () => openTasksView(true, "search"));
-  add(tt("capTitle") + "…", "inbox", () => orgCapture());
-  add(tt("archiveClosed"), "archive", archiveClosedTasks);
-  if (movableTasks().tasks) add(tt("moveTasksCmd"), "list-checks", () => offerTaskMove(true));
   if (editor.path) section(t("cmdGroupNote"));
-  if (editor.path) add(tt("taskForNote"), "list-plus", () => orgCapture({ tpl: "t", link: editor.path }));
-  if (editor.path) { add(ft("foldAll"), "chevrons-down-up", () => orgFoldNote(true)); add(ft("unfoldAll"), "chevrons-up-down", () => orgFoldNote(false)); }
+  if (editor.path) { add(ft("foldAll"), "chevrons-down-up", () => foldNote(true)); add(ft("unfoldAll"), "chevrons-up-down", () => foldNote(false)); }
   if (editor.path) {
     // the note's header has only Edit / Done and ⋮: what was a button there is a command here too
     add(wt("outline"), "table-of-contents", () => outlineMenu($("#editor .sn-editor-more") || $("#editor .sn-editor-head") || document.body));
@@ -167,7 +153,7 @@ function renderAll() {
   document.documentElement.style.setProperty("--editor-w", UI.editorW + "px");
   document.documentElement.style.setProperty("--list-w", (UI.listW || 360) + "px");
   // The sidebar, laid out as Harbor's: the app and the sidebar's close button; Go to note…; Create (a note, today's
-  // note, a task); Notes, Agenda and Files; then the tree's sections (tree.js); at the foot sync, and the vault with
+  // note); Notes and Files; then the tree's sections (tree.js); at the foot sync, and the vault with
   // its menu (settings, shortcuts, commands, the theme, other vaults), where Harbor has the account.
   const theme = (v) => { UI.theme = v; saveUI(); applyTheme(); };
   const vaultMenu = (e) => {
@@ -185,11 +171,11 @@ function renderAll() {
     m.sep();
     if (vault.fs.kind === "disk") m.add(t("reload"), "refresh-cw", async () => { await loadVault(vault.fs); notice(t("vaultReloaded")); });
     m.add(t("openOther"), "folder-open", () => pickVault());
-    m.add(t("closeVault"), "log-out", async () => { closeEditor(); await resetTaskWidget(); await stopSync(); vault.fs = null; showWelcome(); }, { warning: true });
+    m.add(t("closeVault"), "log-out", async () => { closeEditor(); await stopSync(); vault.fs = null; showWelcome(); }, { warning: true });
     m.showAbove(e.currentTarget, { match: true });
   };
   const newCard = async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); };
-  // there is no top bar: search, Create, the agenda, Files, sync, settings and the vault live in the sidebar,
+  // there is no top bar: search, Create, Files, sync, settings and the vault live in the sidebar,
   // and each view's own bar opens the sidebar when it is closed (sideToggle)
   const brand = h("div", { cls: "sb-brand" },
     h("span", { cls: "sb-brand-name" }, h("img", { cls: "sb-brand-icon", src: APP_ICON, alt: "", width: "20", height: "20" }), h("span", { text: "Supstack" })),
@@ -198,18 +184,17 @@ function renderAll() {
   const search = h("button", { cls: "sb-search", type: "button", title: t("goToNote") + " · " + keyText("Ctrl+O") }, ic("", "search"), h("span", { cls: "wb-label", text: t("goToNote") }),
     h("kbd", { cls: "sb-key", "aria-hidden": "true", text: keyText("Ctrl+O") }));
   search.addEventListener("click", () => quickOpen());
-  // Create, as Harbor's: one blue button whose menu, as wide as it, makes a note, opens today's note or captures a task
+  // Create, as Harbor's: one blue button whose menu, as wide as it, makes a note or opens today's note
   const create = h("button", { cls: "sn-btn sb-new", type: "button", "aria-haspopup": "menu" }, ic("", "plus"), h("span", { cls: "wb-label", text: t("create") }), ic("sb-new-caret", "chevron-down"));
   create.addEventListener("click", (e) => {
     const m = new Menu();
     m.add(t("newShort"), "file-text", newCard, { hint: t("createNoteHint") });
     m.add(t("todayShort"), "calendar-days", () => openToday(), { hint: t("createTodayHint") });
-    m.add(tt("capture"), "inbox", () => orgCapture(), { hint: t("createTaskHint") });
     m.showBelow(e.currentTarget, { match: true });
   });
   const sideHead = h("div", { cls: "sb-head" }, brand, search, create);
-  // Notes (the whole vault, with its count), the agenda and Files: the places, as Harbor's Notes, Tasks and Files
-  const sideNav = h("nav", { cls: "sb-nav", "aria-label": t("tabbar") }, notesButton(), tasksButton(), filesButton());
+  // Notes (the whole vault, with its count) and Files: the places, as Harbor's Notes and Files
+  const sideNav = h("nav", { cls: "sb-nav", "aria-label": t("tabbar") }, notesButton(), filesButton());
   // a demo or a copy says so under the vault's name, where Harbor has the account's address
   const standing = defaultEcho();
   const note = vault.fs.kind === "demo" ? t("demoShort") : vault.fs.kind === "copy" ? t("copyShort") : "";
@@ -241,19 +226,14 @@ function renderAll() {
   renderBoard(true);
   applyLayout();
 }
-/** The phone's bottom bar (shown only on touch screens, see app.css): the board, the agenda (a second tap goes to today),
-   finding a card by name, and capture. It slides away while a list scrolls down and comes back when it scrolls up. */
+/** The phone's bottom bar (shown only on touch screens, see app.css): the board, finding a card by name, and a new note.
+   It slides away while a list scrolls down and comes back when it scrolls up. */
 function tabBar() {
   const tab = (id, icon, label, run) => h("button", { cls: "sn-tab", type: "button", dataset: { tab: id }, "aria-label": label, onClick: run }, ic("", icon), h("span", { text: label }));
   const bar = h("nav", { cls: "sn-tabbar", "aria-label": t("tabbar") },
     tab("board", "notebook", t("tabBoard"), () => { closeEditor(); setTarget(null); }),
-    tab("agenda", "calendar-check", t("tabAgenda"), () => {
-      if (board.view !== "tasks") { closeEditor(); openTasksView(); return; }
-      AG.view = "agenda"; AG.anchor = onow().dn; renderBoard();
-      setTimeout(() => $(".ag-day.today")?.scrollIntoView({ block: "start", behavior: scrollBehavior() }), 0);
-    }),
     tab("search", "search", t("tabSearch"), () => quickOpen()),
-    tab("capture", "inbox", t("tabCapture"), () => orgCapture()));
+    tab("new", "plus", t("newShort"), async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); }));
   const last = new WeakMap();
   document.addEventListener("scroll", (e) => {
     const el = e.target === document ? document.scrollingElement : e.target;
@@ -313,11 +293,6 @@ export function settingsModal(tab) {
       storedIn(),
     ]],
     ["keys", t("hotkeys"), "keyboard", "options", () => [
-      // the desktop app's system-wide shortcut for quick capture: on or off, and which keys
-      ...(captureShortcutAvailable ? [
-        item(t("captureKeyOn"), t("captureKeyDesc"), toggle(!!captureKey(), async (on) => { if (!on) UI.captureKeyLast = captureKey(); await setCaptureKey(on ? (UI.captureKeyLast || CAPTURE_KEY_DEFAULT) : ""); close(); settingsModal("keys"); })),
-        captureKey() ? item(t("captureKeyName"), t("captureKeyFormat"), text(captureKey(), CAPTURE_KEY_DEFAULT, async (v) => { if (await setCaptureKey(v.trim())) { UI.captureKeyLast = v.trim(); saveUI(); } close(); settingsModal("keys"); })) : null,
-      ] : []),
       ...hotkeyGroups().flatMap(([name, rows]) => [heading(name), ...rows.map(([k, d]) => item(keyText(d), null, k))]),
     ]],
     syncAvailable() && ["sync", "Git", "git-branch", "app", () => syncSettingsBody(item, toggle, heading)],
@@ -399,9 +374,7 @@ function hotkeyGroups() {
       [kb("Shift", "Enter"), t("k_shiftEnter")], [kb("Ctrl", "Enter"), t("k_modEnter")], [kb("Space"), t("k_space")], [kb("Shift", "click"), t("k_shiftClick")], [kb("Ctrl", "A"), t("k_selectAll")],
       [kb("Delete"), t("k_delete")], [kb("a…z"), t("k_type")], [kb("Ctrl", "Alt"), t("k_drag")]]],
     [t("keysGroupNote"), [[kb("Ctrl", "E"), t("k_reading")], [or(kb("[["), kb("Ctrl", "L")), t("k_link")], [kb("/"), wt("slashHint")], [kb("#"), wt("tagsSection")],
-      [kb("Ctrl", "Shift", "T"), t("menuAddTag").replace("…", "")], [kb("Ctrl", "Shift", "F"), wt("focus")]]],
-    [t("keysGroupTasks"), [[kb("Ctrl", "Shift", "K"), tt("tasksHint")], [kb("Ctrl", "Enter"), LANG === "ru" ? "Задача: следующее состояние (в редакторе)" : "Next task state (in the editor)"],
-      [kb("Ctrl", "C", "…"), tt("keysEditor")], [kb(LANG === "ru" ? "повестка" : "agenda"), tt("keysAgenda")]]],
+      [kb("Ctrl", "Shift", "T"), t("menuAddTag").replace("…", "")], [kb("Ctrl", "Shift", "F"), wt("focus")], [kb("Ctrl", "Enter"), t("k_box")]]],
   ];
 }
 /** The keyboard shortcuts are a section of the settings. */
@@ -419,35 +392,5 @@ export async function loadVault(fs) {
     $("#board")?.focus();
     syncBoot();
   } finally { showLoading(false); }
-  await offerTaskMove();
-}
-/**
- * Tasks are kept in .supstack/tasks.jsonl (from 0.38): a vault without that file whose notes have tasks with dates,
- * priorities or states other than open and done moves them there. A vault on disk asks first, once (the command list offers it
- * again), and keeps a copy of each note it changes; a demo or a copy of a vault in memory just moves them.
- * `asked`: from the command list.
- */
-async function offerTaskMove(asked = false) {
-  // a vault that already has its tasks file chose where its tasks are: only the command list moves more
-  if (!asked && taskStore.exists) return;
-  const m = movableTasks();
-  if (!m.tasks) { if (asked) echo(tt("moveNone")); return; }
-  if (vault.fs.kind !== "disk") {
-    await moveTasksFromNotes({ backup: false, quiet: !asked });
-    if (!asked) undoStack.length = 0; // the vault opens with its tasks where they belong, not with a step to undo
-    return;
-  }
-  const key = "sn-tasks-moved:" + (typeof vault.fs.root === "string" ? vault.fs.root : vault.fs.name);
-  if (!asked && lsGet(key, null)) return;
-  const fs = vault.fs;
-  // the vault is open meanwhile: opening it does not wait for the answer
-  const answer = confirmModal(tt("moveTitle"), tt("moveText", { n: m.tasks, notes: m.notes }), tt("moveOk")).then(async (ok) => {
-    if (vault.fs !== fs) return; // another vault opened while the question was up
-    lsSet(key, ok ? "moved" : "declined");
-    if (!ok) { if (!asked) echo(tt("moveLater")); return; }
-    const r = await moveTasksFromNotes({ backup: true });
-    if (r.backup) echo(tt("movedBackup", { n: r.tasks, notes: r.notes, dir: r.backup }));
-  });
-  if (asked) await answer;
 }
 on("changed", () => refresh());

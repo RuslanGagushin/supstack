@@ -1,4 +1,4 @@
-// A note's contents: rendered Markdown, tables (shown and edited), planning lines under tasks, and pasted or dropped files.
+// A note's contents: rendered Markdown, checklists, tables (shown and edited), and pasted or dropped files.
 import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { openVault, ev, raw, settle } from "./harness.mjs";
@@ -11,7 +11,7 @@ describe("rendering", () => {
   beforeEach(() => openVault({ demo: false, notes: { "cards/Target.md": "x", "cards/A.md": "" }, files: { "img/p.svg": H.SVG } }));
   const render = (md) => ev((md) => { const el = renderMarkdown(md, "cards/A.md"); document.body.append(el); return el.innerHTML; }, md);
 
-  test("wiki links, tags, highlights, callouts, tasks and embeds", async () => {
+  test("wiki links, tags, highlights, callouts, checklists and embeds", async () => {
     const html = await render("[[Target|go]] [[Missing]] #tag ==hi==\n\n> [!warning] Careful\n> body\n\n- [ ] task\n\n![[p.svg]]");
     assert.match(html, /<a (data-href="Target" class="internal-link"|class="internal-link" data-href="Target")>go<\/a>/);
     assert.match(html, /internal-link is-unresolved/);
@@ -19,7 +19,7 @@ describe("rendering", () => {
     assert.match(html, /<mark>hi<\/mark>/);
     assert.match(html, /callout/);
     assert.match(html, /<li class="task-list-item is-state-todo[^"]*" data-task=" "><button type="button" class="task-box s-todo"/);
-    assert.match(html, /class="task-box s-todo"[^>]*><svg class="task-svg"[^>]*><circle /, "a round box, as in the agenda");
+    assert.match(html, /class="task-box s-todo"[^>]*><svg class="task-svg"[^>]*><circle /, "a round box");
     await H.page.waitForFunction(() => [...document.querySelectorAll("img")].some((i) => i.src.startsWith("blob:") && i.naturalWidth === 40));
   });
 
@@ -452,9 +452,9 @@ describe("selecting in a table", () => {
 });
 
 describe("dates in a note", () => {
-  // a note's boxes are a checklist: a date, a planning word or a priority in its text is the agenda's business (tasks.jsonl), not the note's
+  // a note's boxes are a checklist: a date, a planning word or a priority in its text is just text
   const NOTE = "- [ ] [#A] Book the tour\n  DEADLINE: <2026-11-07 Sat> SCHEDULED: <2026-11-05 Thu>\n\nLunch <2026-11-06 Fri 13:00-14:00>\n";
-  beforeEach(async () => { await openVault({ demo: false, time: "2026-11-06T09:00:00", openNotes: "read", notes: { "cards/P.md": NOTE, ".supstack/tasks.jsonl": "" } }); });
+  beforeEach(async () => { await openVault({ demo: false, time: "2026-11-06T09:00:00", openNotes: "read", notes: { "cards/P.md": NOTE } }); });
 
   test("are its text, reading and editing: no date chips, planning pills or priority badge", async () => {
     for (const edit of [false, true]) {
@@ -468,9 +468,6 @@ describe("dates in a note", () => {
     noErrors();
   });
 
-  test("orgTsLabel drops the brackets and joins a range with a dash", async () => {
-    assert.deepEqual(await ev(() => ["<2026-11-05 Thu 10:00>", "[2026-11-03 Tue]", "<2026-11-05 Thu>--<2026-11-07 Sat>"].map(orgTsLabel)), ["2026-11-05 Thu 10:00", "2026-11-03 Tue", "2026-11-05 Thu – 2026-11-07 Sat"]);
-  });
 });
 
 describe("pasted and dropped files", () => {

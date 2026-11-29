@@ -1,14 +1,14 @@
 /* =========================================================
-   Markdown rendering (with wikilinks, embeds, tags, ==marks==, callouts, tasks)
+   Markdown rendering (with wikilinks, embeds, tags, ==marks==, callouts, checklists)
    ========================================================= */
-import { t, tt } from "../core/i18n.js";
+import { t } from "../core/i18n.js";
 import { esc, hueOf } from "../core/util.js";
 import { CODE_RE, extractLinkpath, splitNote } from "../core/frontmatter.js";
 import { IS_NATIVE } from "../services/native.js";
 import { editor, graph, vault } from "../services/state.js";
 import { resolveAttachment, resolveFileLink, resolveLink } from "../services/vault.js";
 import { attachmentUrl, IMG_EXT, PDF_EXT } from "../services/attachments.js";
-import { BOX_LINE_RE, taskState } from "../core/org.js";
+import { BOX_LINE_RE, boxState } from "../core/checklist.js";
 import { EMBED_DEPTH, embedAllowed, embedSection } from "../core/embed.js";
 import { txn, writeRaw } from "../services/save.js";
 import { h, ic, isMod } from "./dom.js";
@@ -16,8 +16,8 @@ import { createCard } from "./actions.js";
 import { openTagView, setTarget } from "./board.js";
 import { openEditor, saveEditor } from "./editor.js";
 import { refresh } from "./shell.js";
-import { orgDecorate } from "./org-editing.js";
-import { taskBox } from "./task-icons.js";
+import { decorateReading } from "./folding.js";
+import { checkBox } from "./checkbox.js";
 import { openAttachment } from "./files.js";
 
 /* PDF embeds (![[doc.pdf#page=3&height=400]]): the platform's own viewer where the webview has one,
@@ -243,7 +243,7 @@ export function renderMarkdown(md, sourcePath, opts = {}) {
   }
   for (const tb of el.querySelectorAll("table")) { const wrap = h("div", { cls: "sn-table-wrap" }); tb.replaceWith(wrap); wrap.append(tb); tableWide.observe(wrap); tableWide.observe(tb); }
   // Boxes: a list item's [ ] or [x] (a checklist's: open or done) becomes its icon, numbered in the order BOX_LINE_RE finds
-  // the boxes in the text. [/] [<] [-] [>] are the agenda's states, not a note's: they stay text
+  // the boxes in the text. Any other character in the brackets stays text
   let ti = 0;
   for (const li of el.querySelectorAll("li")) {
     const host = li.firstElementChild?.tagName === "P" && !li.firstChild.textContent.trim() ? li.firstElementChild : li;
@@ -255,9 +255,9 @@ export function renderMarkdown(md, sourcePath, opts = {}) {
       const m = /^\s*\[([ xX])\](?=\s|$)/.exec(first.data);
       if (m) { ch = m[1]; first.data = first.data.slice(m[0].length); }
     }
-    const st = ch != null && taskState(ch);
+    const st = ch != null && boxState(ch);
     if (!st) continue;
-    host.prepend(taskBox(st.ch, { dataset: { task: String(ti++) } }));
+    host.prepend(checkBox(st.ch, { dataset: { task: String(ti++) } }));
     li.classList.add("task-list-item", "is-state-" + st.id);
     li.dataset.task = st.ch; // the box's character, as Obsidian themes and snippets expect (li[data-task="x"])
     if (!st.open) li.classList.add("is-checked");
@@ -289,7 +289,7 @@ export function renderMarkdown(md, sourcePath, opts = {}) {
     const path = resolveAttachment(name, sourcePath);
     if (path) attachmentUrl(path).then((u) => { img.src = u; }).catch(() => {});
   }
-  try { orgDecorate(el, sourcePath); } catch (err) { console.warn(err); }
+  try { decorateReading(el, sourcePath); } catch (err) { console.warn(err); }
   decorateCodeBlocks(el);
   embedNotes(el, sourcePath, opts);
   return el;
@@ -353,13 +353,13 @@ export function wireRendered(el, sourcePath) {
   });
   el.addEventListener("click", (e) => {
     const tb = e.target.closest(".task-box[data-task]");
-    if (tb) { e.preventDefault(); e.stopPropagation(); toggleTask(sourcePath, +tb.dataset.task); }
+    if (tb) { e.preventDefault(); e.stopPropagation(); toggleBox(sourcePath, +tb.dataset.task); }
   });
 }
 /** A click on a box: tick it, or untick a ticked one. */
-export const toggleTask = (path, index) => setTaskState(path, index, (cur) => (taskState(cur)?.open ? "x" : " "));
+export const toggleBox = (path, index) => setBoxState(path, index, (cur) => (boxState(cur)?.open ? "x" : " "));
 /** Put the note's index-th box (in BOX_LINE_RE's order) into state `ch` (or `ch(current)`), as one undoable edit. */
-export async function setTaskState(path, index, ch) {
+export async function setBoxState(path, index, ch) {
   if (!vault.notes.has(path)) return;
   if (editor.path === path && editor.dirty) await saveEditor();
   const raw = vault.notes.get(path)?.raw;
@@ -372,9 +372,9 @@ export async function setTaskState(path, index, ch) {
   if (!m) return;
   const to = typeof ch === "function" ? ch(m[2]) : ch;
   const lines = raw.split("\n"), li = (fm + body.slice(0, m.index)).split("\n").length - 1;
-  // a box in a note is a checklist's: only its character changes (no CLOSED:, no repeating — those are the agenda's tasks)
+  // only the box's character changes
   lines[li] = lines[li].replace(/\[[ xX]\]/, `[${to}]`);
-  const msg = taskState(to)?.open ? tt("boxOff") : tt("boxOn");
+  const msg = boxState(to)?.open ? t("boxOff") : t("boxOn");
   await txn(msg, () => writeRaw(path, lines.join("\n")));
   refresh();
 }

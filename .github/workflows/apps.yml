@@ -2,6 +2,8 @@
 # Works both in a repository with app/ + standalone/ folders and in a repository that holds only the app folder.
 #  - Run it by hand: Actions → "Build apps" → Run workflow. The files appear under the run's "Artifacts".
 #  - Push a tag like v0.1.0 and the same files are also attached to a GitHub Release.
+#  - Every push to main builds them too. That is what fills the Rust cache: a tag's run can read the caches of the
+#    default branch but not those of other tags, so without these runs every release compiled every crate from scratch.
 # Desktop updates: with the TAURI_SIGNING_PRIVATE_KEY secret (and TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 # if the key has one) the Windows and macOS builds are signed for the updater, and the release gets
 # a latest.json that the installed apps check. Without it the apps build as before but can't
@@ -11,6 +13,7 @@ name: Build apps
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ["v*"]
 
 permissions:
@@ -22,6 +25,9 @@ concurrency:
 
 jobs:
   windows:
+    # a "Release X.Y.Z" commit on main is built by its tag's run; building it for main too would only do it twice.
+    # The version's first digit is matched, so "Release skill: …" and the like still build.
+    if: ${{ !(github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release 0.') || startsWith(github.event.head_commit.message, 'Release 1.'))) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -35,6 +41,8 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: ${{ env.APP }}/src-tauri -> target
+          # only main's runs keep a cache: a tag's could be read by no other run, and would push main's out of the space
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install page dependencies
         if: hashFiles('standalone/package-lock.json') != ''
         working-directory: standalone
@@ -61,6 +69,9 @@ jobs:
           if-no-files-found: error
 
   macos:
+    # a "Release X.Y.Z" commit on main is built by its tag's run; building it for main too would only do it twice.
+    # The version's first digit is matched, so "Release skill: …" and the like still build.
+    if: ${{ !(github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release 0.') || startsWith(github.event.head_commit.message, 'Release 1.'))) }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
@@ -72,34 +83,39 @@ jobs:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: aarch64-apple-darwin
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: ${{ env.APP }}/src-tauri -> target
+          # only main's runs keep a cache: a tag's could be read by no other run, and would push main's out of the space
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: hashFiles('standalone/package-lock.json') != ''
         working-directory: standalone
         run: npm ci
       - working-directory: ${{ env.APP }}
         run: npm ci
-      - name: Build universal app (Apple Silicon + Intel)
+      - name: Build the app (Apple Silicon only)
         working-directory: ${{ env.APP }}
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then npm run tauri build -- --target universal-apple-darwin --config src-tauri/tauri.updater.conf.json
-          else echo "::warning::No TAURI_SIGNING_PRIVATE_KEY secret: no signed update for the installed apps."; npm run tauri build -- --target universal-apple-darwin; fi
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then npm run tauri build -- --target aarch64-apple-darwin --config src-tauri/tauri.updater.conf.json
+          else echo "::warning::No TAURI_SIGNING_PRIVATE_KEY secret: no signed update for the installed apps."; npm run tauri build -- --target aarch64-apple-darwin; fi
       - uses: actions/upload-artifact@v6
         with:
           name: Supstack-macOS
           # the .app.tar.gz and its .sig are what the updater downloads
           path: |
-            ${{ env.APP }}/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
-            ${{ env.APP }}/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
-            ${{ env.APP }}/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
+            ${{ env.APP }}/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+            ${{ env.APP }}/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz
+            ${{ env.APP }}/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
           if-no-files-found: error
 
   android:
+    # a "Release X.Y.Z" commit on main is built by its tag's run; building it for main too would only do it twice.
+    # The version's first digit is matched, so "Release skill: …" and the like still build.
+    if: ${{ !(github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release 0.') || startsWith(github.event.head_commit.message, 'Release 1.'))) }}
     runs-on: ubuntu-24.04
     env:
       NDK_VERSION: 27.2.12479018
@@ -115,6 +131,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Gradle and its plugins from the cache, not from Maven Central on every run: its rate limit (429 Too Many
+      # Requests) failed the build. The open-source basic provider; only main's runs save, as for the Rust cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - uses: android-actions/setup-android@v4
       - name: Install Android SDK parts
         run: |
@@ -126,6 +148,8 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: ${{ env.APP }}/src-tauri -> target
+          # only main's runs keep a cache: a tag's could be read by no other run, and would push main's out of the space
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: hashFiles('standalone/package-lock.json') != ''
         working-directory: standalone
         run: npm ci
@@ -162,6 +186,9 @@ jobs:
           fi
       - name: Build release APK
         working-directory: ${{ env.APP }}
+        # a download Maven Central refuses for a moment (429) is tried again, with a longer wait each time
+        env:
+          GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=8 -Dorg.gradle.internal.repository.initial.backoff=2000
         # openssl-src (libgit2's TLS) calls aarch64-linux-android-ranlib, which lives in the NDK's bin folder
         run: |
           export PATH="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"

@@ -97,7 +97,7 @@ button.clickable-icon.wb-icon { padding: 0; }
 .sn-composer:focus-within { box-shadow: var(--ring); }
 .sn-empty, .sn-footnote { color: var(--faint); }
 
-/* Search row, like the agenda filter bar */
+/* Search row */
 .sn-filterbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-6); border-bottom: 0; }
 .sn-search { min-width: 180px; display: flex; align-items: center; gap: var(--sp-6); padding: 0 var(--sp-8); border: 1px solid var(--line); flex: 1 1 200px; max-width: 360px; }
 .sn-search:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
@@ -237,8 +237,8 @@ button.clickable-icon.wb-icon { padding: 0; }
 .setting-item-control .sn-btn.is-primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .prompt { position: fixed; z-index: calc(var(--z-modal) + 1); top: 80px; left: 50%; transform: translateX(-50%); width: min(700px, calc(100vw - 32px)); max-height: calc(100vh - 160px); display: flex; flex-direction: column; overflow: hidden; background: var(--win); border: 1px solid var(--line); box-shadow: var(--shadow-4); border-radius: var(--r-l); }
 .prompt-instructions { display: flex; flex-wrap: wrap; gap: var(--sp-12); padding: var(--sp-8) var(--sp-16); border-top: 1px solid var(--line); color: var(--faint); font-size: var(--fs-sm); }
-/* keyboard hints are for keyboards: a device without hover (a phone, a tablet) doesn't show them (spec UI-11) — the line
-   under the agenda, the palette's foot and the keys in its rows, the capture form's keys. Settings › Keyboard shortcuts stays. */
+/* keyboard hints are for keyboards: a device without hover (a phone, a tablet) doesn't show them (spec UI-11) — the palette's
+   foot and the keys in its rows. Settings › Keyboard shortcuts stays. */
 @media (hover: none) {
   .prompt-instructions, .suggestion-item .suggestion-keys { display: none; }
 }

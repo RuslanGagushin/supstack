@@ -6,13 +6,11 @@ import { openVault, ev, settle } from "./harness.mjs";
 import * as H from "./harness.mjs";
 
 const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.stack || e).join("\n"));
-// a note's boxes are a checklist (open or done); the agenda's tasks are in .supstack/tasks.jsonl
-const BOXES = "- [ ] Book the tour :travel:\n  Call the visitor centre first.\n- [x] Pay the deposit\n  Paid by card.\n";
-const KEEP = { ".supstack/tasks.jsonl": "" };
+const BOXES = "- [ ] Book the tour\n  Call the visitor centre first.\n- [x] Pay the deposit\n  Paid by card.\n";
 
 describe("a box's lines in the reading view (UI-5)", () => {
   test("the line under a box starts where the box's text starts", async () => {
-    await openVault({ demo: false, openNotes: "read", notes: { "cards/Trip.md": BOXES, ...KEEP } });
+    await openVault({ demo: false, openNotes: "read", notes: { "cards/Trip.md": BOXES } });
     await ev(() => openEditor("cards/Trip.md", { focus: false, wide: false }));
     await settle();
     const rows = await ev(() => [...document.querySelectorAll("#editor .sn-reading li.org-entry")].map((li) => {
@@ -46,7 +44,7 @@ describe("reading and editing put every line in one place", () => {
     return out;
   }, WORDS);
   test("switching to editing moves no line, box, bullet or tag by more than 2px", async () => {
-    await openVault({ demo: false, viewport: { width: 1440, height: 900 }, notes: { "cards/Trip.md": NOTE, ...KEEP } });
+    await openVault({ demo: false, viewport: { width: 1440, height: 900 }, notes: { "cards/Trip.md": NOTE } });
     await ev(() => openEditor("cards/Trip.md", { focus: false, wide: true }));
     await settle();
     const read = await where();
@@ -67,7 +65,7 @@ describe("a task's title that wraps in the reading view (UI-5)", () => {
   const LONG = "the long pressure pipes that carried the water across every valley on the way to the town";
   const NOTE = `- [ ] Plain: ${LONG}\n- [ ] Folds: ${LONG}\n  - [ ] Subtask: ${LONG}\n`;
   test("its next lines start where its text starts; boxes of a list stand in one column, and a subtask's is a step right of its parent's", async () => {
-    await openVault({ demo: false, openNotes: "read", viewport: { width: 412, height: 900 }, touch: true, notes: { "cards/Pipes.md": NOTE, ...KEEP } });
+    await openVault({ demo: false, openNotes: "read", viewport: { width: 412, height: 900 }, touch: true, notes: { "cards/Pipes.md": NOTE } });
     await ev(() => openEditor("cards/Pipes.md", { focus: false }));
     await settle();
     const rows = await ev(() => [...document.querySelectorAll("#editor .sn-reading li.task-list-item")].map((li) => {

@@ -24,12 +24,8 @@ export function plainText(md, max = 300) {
     .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
     .replace(/^[ \t]*\|?[ \t]*:?-{3,}[-:| \t]*$/gm, " ")
     .replace(/^[ \t]*(?:>[ \t]*)+(?:\[![^\]\n]*\][+-]?)?/gm, "")
-    // org planning lines under tasks (SCHEDULED: <…> DEADLINE: <…> CLOSED: […]) are not text
-    .replace(/^[ \t]*(?:(?:SCHEDULED|DEADLINE|CLOSED):[ \t]*[<[][^>\]\n]*[>\]][ \t]*)+$/gm, " ")
-    // list markers with any of the six task boxes, then a task's priority and its :tags: at the end of the line
-    .replace(/^[ \t]*(?:#{1,6}[ \t]+|[-*+][ \t]+(?:\[[ xX\/<>-]\][ \t]+)?|\d+[.)][ \t]+(?:\[[ xX\/<>-]\][ \t]+)?)/gm, BLOCK)
-    .replace(new RegExp(`^(${BLOCK}?)\\[#[A-Za-z]\\][ \\t]*`, "gm"), "$1")
-    .replace(/[ \t]+:(?:[\p{L}\p{N}_@#%]+:)+[ \t]*$/gmu, "")
+    // heading and list markers, and a checklist's box
+    .replace(/^[ \t]*(?:#{1,6}[ \t]+|[-*+][ \t]+(?:\[[ xX]\][ \t]+)?|\d+[.)][ \t]+(?:\[[ xX]\][ \t]+)?)/gm, BLOCK)
     // #tags that end a line, or make up the whole of it, show as chips beside the text; one inside a sentence stays,
     // and so does "#42": a tag has a letter in it
     .replace(/(?:^|[ \t]+)(?:#(?=[\p{N}_/-]*\p{L})[\p{L}\p{N}_/-]+[ \t]*)+$/gmu, "")

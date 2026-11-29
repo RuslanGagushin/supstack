@@ -1,12 +1,11 @@
 /* =========================================================
    Card rendering: a note as a row of the list, its parent chip and menu
    ========================================================= */
-import { LANG, t, tt } from "../core/i18n.js";
+import { LANG, t } from "../core/i18n.js";
 import { baseName, norm, plainText, previewText, hueOf } from "../core/util.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { cardIcon, linkText, cardHue } from "../services/vault.js";
+import { cardIcon, checklistProgress, linkText, cardHue } from "../services/vault.js";
 import { filterActive } from "../core/board-model.js";
-import { cardTaskProgress } from "../services/tasks.js";
 import { attachmentUrl, firstImage } from "../services/attachments.js";
 import { $, $$, h, ic, isMod } from "./dom.js";
 import { Menu, notice, promptModal } from "./ui.js";
@@ -125,15 +124,15 @@ export function renderRow(path, via, folder = false) {
   const searching = !!board.tagView || filterActive(board.filter);
   const text = h("div", { cls: "sn-row-text" });
 
-  // the title first, then its text, then one line with where it is, when it changed, its tasks and its tags (spec UI-22)
+  // the title first, then its text, then one line with where it is, when it changed, its checklist and its tags (spec UI-22)
   const meta = h("div", { cls: "sn-row-meta", id: "sn-row-meta-" + (++rowIds) });
   const parents = graph.parentsOf(path).filter((p) => graph.has(p));
   const where = via && parents.includes(via) ? via : parents.find((p) => p !== board.target) ?? null;
   if (searching && where && where !== board.target) meta.append(h("span", { cls: "sn-row-parent", text: baseName(where), onClick: (e) => { e.stopPropagation(); setTarget(where); } }));
   const mtime = n?.mtime || 0;
   meta.append(h("span", { cls: "sn-row-date", text: formatDate(mtime), title: t("modifiedAt", { date: new Date(mtime).toLocaleString(LANG) }) }));
-  const prog = cardTaskProgress(path);
-  if (prog) meta.append(h("span", { cls: "sn-task-prog" + (prog.done === prog.n ? " is-complete" : ""), title: tt("progress", prog), text: t("rowTasks", prog) }));
+  const prog = checklistProgress(path);
+  if (prog) meta.append(h("span", { cls: "sn-task-prog" + (prog.done === prog.n ? " is-complete" : ""), title: t("progress", prog), text: t("rowTasks", prog) }));
 
   const head = h("div", { cls: "sn-row-head" });
   // every title starts in one column: a note without an icon of its own gets a quiet page in its place

@@ -82,21 +82,16 @@ describe("palettes, settings, language and themes", () => {
     assert.match(await page().textContent(".sn-list-title"), /Все заметки/);
     assert.match(await page().getAttribute("#files-btn", "aria-label"), /Файлы/);
     assert.match(await page().textContent(".sb-new"), /Создать/);
-    await page().click(".sb-new");
-    assert.match(await page().textContent(".menu"), /Записать/);
     noErrors();
   });
 });
 
 describe("no top bar", () => {
-  test("Notes, the agenda and Files, Create, the vault and its settings are in the sidebar; a view's own bar opens the sidebar when it is closed", async () => {
+  test("Notes and Files, Create, the vault and its settings are in the sidebar; a view's own bar opens the sidebar when it is closed", async () => {
     await openVault({ viewport: { width: 1280, height: 800 } });
     assert.equal(await ev(() => !!$(".wb-top")), false, "no top bar");
-    assert.deepEqual(await ev(() => ["#notes-btn", "#tasks-btn", "#files-btn"].map((s) => !!$(s)?.closest(".sn-side .sb-nav"))), [true, true, true], "the places, as Harbor's");
-    await page().click(".sb-new");
-    await page().click('.menu .menu-item:has-text("Capture")');
-    assert.equal(await ev(() => !!$(".ag-cap")), true, "Create › Capture opens the capture form");
-    await page().keyboard.press("Escape");
+    assert.equal(await ev(() => !!$("#tasks-btn, #capture-btn")), false, "no agenda and no capture");
+    assert.deepEqual(await ev(() => ["#notes-btn", "#files-btn"].map((s) => !!$(s)?.closest(".sn-side .sb-nav"))), [true, true], "the places, as Harbor's");
     await page().click(".sb-foot .sb-account");
     assert.equal(await ev(() => [...document.querySelectorAll(".menu .menu-item")].some((x) => x.textContent === t("settings"))), true, "settings in the vault's menu, at the sidebar's foot");
     await page().keyboard.press("Escape");

@@ -392,9 +392,9 @@ fn stamp() -> String {
     format!("{y:04}-{m:02}-{d:02} {:02}.{:02}.{:02}", t / 3600, t % 3600 / 60, t % 60)
 }
 
-/// The vault's task files (web/src/js/core/tasks.js): one task as JSON a line, sorted by id. Git's line merge can't
-/// tell two tasks apart, so when both sides changed one of these files it is merged task by task instead of keeping a
-/// conflict copy, which the app would never read.
+/// The task files that versions before 0.51 kept in the vault (.supstack/tasks.jsonl and its archive): one task as JSON
+/// a line, sorted by id. The app no longer reads or writes them, but they stay in the vault and in git, and are still
+/// merged task by task when both sides changed one, so a vault that has them never loses a task to a conflict copy.
 fn is_task_file(path: &str) -> bool {
     path.starts_with(".supstack/") && path.ends_with(".jsonl")
 }
@@ -710,7 +710,8 @@ mod mirror {
     /// The vault's settings (web/src/js/services/vault.js SETTINGS_PATH): the one hidden file that is synced,
     /// as it is on desktop, where the vault folder is the repository.
     pub(crate) const SETTINGS: &str = ".supstack/settings.json";
-    /// The hidden files that are synced: the settings, and the tasks (web/src/js/core/tasks.js TASKS_PATH, ARCHIVE_PATH).
+    /// The hidden files that are synced: the settings, and the task files of versions before 0.51. Those are still
+    /// mirrored: left out, a phone that had them would take them for deleted and push the deletion to git.
     pub(crate) const HIDDEN: [&str; 3] = [SETTINGS, ".supstack/tasks.jsonl", ".supstack/tasks-archive.jsonl"];
 
     /// The picked folder, as the mirror uses it.

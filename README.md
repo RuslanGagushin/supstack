@@ -4,9 +4,9 @@
 
 # Supstack
 
-**Your Markdown notes in notebooks — with tasks, an agenda and git sync.**
+**Your Markdown notes in notebooks — with git sync.**
 
-Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list of notes and the open note beside it, with tasks in six states, an agenda, and git sync between your devices. Every note is a plain `.md` file, so your notes stay yours.
+Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list of notes and the open note beside it, and git sync between your devices. Every note is a plain `.md` file, so your notes stay yours.
 
 [![Latest release](https://img.shields.io/github/v/release/RuslanGagushin/supstack?sort=semver&label=release&color=3b82f6)](https://github.com/RuslanGagushin/supstack/releases/latest)
 [![Build apps](https://img.shields.io/github/actions/workflow/status/RuslanGagushin/supstack/apps.yml?label=build&logo=githubactions&logoColor=white)](https://github.com/RuslanGagushin/supstack/actions/workflows/apps.yml)
@@ -32,8 +32,7 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 ## Why Supstack
 
 - 🗂️ **Notebooks, not folders.** Notes nest in notebooks of any depth, and one note can sit in several notebooks at once.
-- ✅ **Real task management beside your notes.** Six task states, priorities, `SCHEDULED` / `DEADLINE` dates with repeaters and an agenda, in a plain JSON Lines file; each task links to any note or notebook.
-- ✍️ **Live preview editor.** CodeMirror 6 renders Markdown as you type: callouts, tables, code blocks, task boxes.
+- ✍️ **Live preview editor.** CodeMirror 6 renders Markdown as you type: callouts, tables, code blocks, checklists.
 - 🔄 **Git sync built in.** Commit, merge and push from the app; conflicting edits are kept side by side, never lost.
 - 📂 **Your files, untouched.** Supstack adds only the frontmatter it needs, so Obsidian, any editor, Git and Syncthing keep working on the same folder.
 - 💻📱 **Native and small.** Windows, macOS and Android apps built with [Tauri 2](https://v2.tauri.app); the Windows installer is about 10 MB.
@@ -41,7 +40,7 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 | Platform | Download | Vault access |
 |---|---|---|
 | Windows 10/11 | `.msi` or `-setup.exe` (about 10 MB, uses the built-in WebView2) | any folder, read and written in place |
-| macOS 11+ | universal `.dmg` (Apple Silicon and Intel) | any folder, read and written in place |
+| macOS 11+ | `.dmg` for Apple Silicon (M1 and later; Intel Macs: version 0.50 is the last) | any folder, read and written in place |
 | Android 7+ | `.apk` (64-bit ARM) | any folder you pick with the system picker, kept across restarts |
 
 ---
@@ -57,18 +56,13 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
     <td width="50%"><img src="docs/screenshots/board-dark.png" alt="The list of notes in the dark theme"><br><sub><b>Dark theme.</b> The same view, with light and dark themes following the system.</sub></td>
     <td width="50%"><img src="docs/screenshots/notes-layout.png" alt="Inside a notebook: its description, the notebooks in it and its notes"><br><sub><b>Inside a notebook.</b> Its own text under the title and open beside the list, then the notebooks in it, then its notes.</sub></td>
   </tr>
-  <tr>
-    <td colspan="2"><img src="docs/screenshots/agenda.png" alt="The week agenda with scheduled, overdue and closed tasks"><br><sub><b>Agenda.</b> Tasks from the whole vault by day, with overdue items and a time grid.</sub></td>
-  </tr>
 </table>
 
 <p align="center">
   <img src="docs/screenshots/phone-board.png" alt="Supstack on a phone: the list of notes" width="260">
   &nbsp;&nbsp;
   <img src="docs/screenshots/phone-editor.png" alt="Supstack on a phone: a full-screen note with a back arrow" width="260">
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/phone-agenda.png" alt="Supstack on a phone: the week's agenda with its strip of days" width="260">
-  <br><sub><b>On Android.</b> A single-column layout with a bottom bar, full-screen notes and a weekly agenda with a strip of days.</sub>
+  <br><sub><b>On Android.</b> A single-column layout with a bottom bar and full-screen notes.</sub>
 </p>
 
 > Screenshots are taken from the built-in demo vault with `npm run screenshots`.
@@ -87,38 +81,21 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 - **Select mode:** select several notes to move, add to another notebook or delete them together. **Undo** reverts the last change.
 
 ### Editor
-- **Live preview editing:** the note is one editor (CodeMirror 6) that shows its Markdown rendered: headings, bold, italic, highlights, code, links, tags, task boxes, bullets and priorities read as they will look, and their Markdown shows only where the caret is. Callouts and code blocks render as blocks and open into their Markdown when you click or arrow into them; tables stay rendered and are edited a cell at a time. Click a link to follow it (Ctrl/Cmd+click opens the note in the editor), click a checklist box to tick it, select text for a floating format bar (bold, italic, highlight, code, link, heading, lists, quote). Undo and redo cover every edit. Your files stay plain Markdown.
+- **Live preview editing:** the note is one editor (CodeMirror 6) that shows its Markdown rendered: headings, bold, italic, highlights, code, links, tags, checkboxes and bullets read as they will look, and their Markdown shows only where the caret is. Callouts and code blocks render as blocks and open into their Markdown when you click or arrow into them; tables stay rendered and are edited a cell at a time. Click a link to follow it (Ctrl/Cmd+click opens the note in the editor), click a checklist box to tick it, select text for a floating format bar (bold, italic, highlight, code, link, heading, lists, quote). Undo and redo cover every edit. Your files stay plain Markdown.
 - **Foldable callouts and table editing:** `> [!info]+` makes a callout that starts open and `> [!info]-` one that starts folded; click its title to fold or unfold it. Click a table cell to edit it in place; Tab and Shift+Tab go to the next and previous cell, Enter goes to the cell below (Tab or Enter at the end adds a row, Enter on an empty last row leaves the table), Shift+Enter breaks a line in a cell, and Alt+arrows move the row or column. The table's Markdown keeps its columns lined up. Right-click a cell (or use the toolbar's table button) to add, move, delete, align or sort rows and columns; the + buttons under and beside a table add a row or a column, Ctrl/Cmd+Enter adds one below, and the dots on a border between two rows or columns insert one there. As in Obsidian, the handle on a row's left or a column's top selects it (Shift+click for several) and drags it somewhere else; drag across cells or press Shift+arrows to select a block of them. A bar over the selection inserts, moves, aligns, sorts, clears or deletes; Delete clears cells or removes selected rows and columns, Alt+arrows move them, typing starts a cell over, and copy and paste work with spreadsheets (cells from Excel or Google Sheets, or a Markdown table, go in from the selected cell and the table grows to hold them).
-- **Notes open to read.** The reading view shows a task's priority as a letter and its dates as the agenda says them (*Tomorrow*, *In 3 days*, *12 Nov*; a deadline red when due, amber in its warning days). *Edit*, a double click or `Ctrl+E` switches to editing, where the dates are shown as written; the note stays in place as you switch. **Settings › Appearance › Open notes** makes notes open for editing instead.
-- **The note's panel.** Beside the open note on a desktop: its properties (editable while reading too), its tasks by state with the nearest date, an outline of its headings, the notes that link to it, and its word count, dates and file. The button in the note's header hides and shows it; on a phone the same panel is a sheet that ⓘ opens from the bottom, and the note starts right under its title.
+- **Notes open to read.** *Edit*, a double click or `Ctrl+E` switches to editing; the note stays in place as you switch. **Settings › Appearance › Open notes** makes notes open for editing instead.
+- **The note's panel.** Beside the open note on a desktop: its properties (editable while reading too), how much of its checklist is ticked, an outline of its headings, the notes that link to it, and its word count, dates and file. The button in the note's header hides and shows it; on a phone the same panel is a sheet that ⓘ opens from the bottom, and the note starts right under its title.
 - A source mode for the whole file, **full-width** and **focus** modes, and a toolbar for formatting, images and files.
 - `[[` or `Ctrl+L` links to another note; `/` opens the insert menu.
-- **Embedded notes:** `![[Note]]` shows another note's text in place, and `![[Note#Heading]]` just that section, while reading and while editing; its name above it opens it. Embeds inside embeds go three levels deep, and one that would go round in a circle stays a link. Tasks in an embed are shown; tick them in their own note.
+- **Embedded notes:** `![[Note]]` shows another note's text in place, and `![[Note#Heading]]` just that section, while reading and while editing; its name above it opens it. Embeds inside embeds go three levels deep, and one that would go round in a circle stays a link. Boxes in an embed are shown; tick them in their own note.
 - Turn a selection into a **new note inside** the one you are in.
 
-### Tasks and the agenda
-- **Tasks live apart from the notes**, in `.supstack/tasks.jsonl`: one task a line, as JSON, so the file stays readable and git merges it. A task can belong to a note, a notebook (which is a note too) or to none: it links to the note by an `id:` the note gets in its frontmatter the first time a task links to it, so renaming or moving the note keeps the link. **Deleting a note keeps its tasks**; the agenda says *Note deleted*, and the link works again if the note comes back.
-- A task has one of six states, drawn as its own icon in the agenda:
+### Checklists
+- **Boxes in a note are a checklist:** `- [ ]` and `- [x]`, open or done. A click on a box ticks or unticks it, while reading and while editing; `Ctrl+Enter` ticks the box on the caret's line, or gives the line one. A note's checklist shows as its progress in the list of notes and in the note's panel.
+- **No tasks or agenda since 0.51:** Supstack is a notes app; task management lives in a separate app. A vault keeps its `.supstack/tasks.jsonl` from earlier versions as it is: Supstack doesn't read or change it, and Git sync still carries it between devices. Org markup left in a note (`[/]`, `SCHEDULED:`, priorities, `:tags:` at a line's end) is shown as the note's text.
 
-  | Box | State | |
-  |---|---|---|
-  | `[ ]` | to do | open |
-  | `[/]` | in progress | open |
-  | `[<]` | waiting / scheduling | open |
-  | `[x]` | done | closed |
-  | `[-]` | cancelled | closed |
-  | `[>]` | forwarded (moved elsewhere) | closed |
-
-  A click on the box ticks an open task or reopens a closed one; right-click it (or press `T`) to pick any state, `t` steps `[ ]` → `[/]` → `[x]`.
-- Tasks take **priorities**, tags and **`SCHEDULED` / `DEADLINE`** dates with Org's repeaters (`+1w`, `++1m`, `.+3d`): closing a repeating task moves it to its next date. A task gets its closing time when it closes. The agenda's row menu (right-click) also renames a task (`F2`), links it to another note (`L`), opens its note (`Enter`) and deletes it (`Delete`); **Archive closed tasks** moves those closed before today to `.supstack/tasks-archive.jsonl`.
-- **Boxes in a note are a checklist**: `- [ ]` and `- [x]`, open or done, no dates. They count towards the note's progress and are not tasks of the agenda. `Ctrl+Enter` ticks the box on the caret's line (or makes the line one), and `Ctrl+C n` (or the toolbar's task button) turns the line into a task of the agenda linked to the note.
-- **From an earlier version:** a vault whose notes still have tasks with dates, priorities or states other than open and done, or lines with dates (events), offers once to move them to `tasks.jsonl`, each linked to its note. Each note is copied to `.supstack/backup/<time>/` first; plain boxes stay where they are. The command list (`Ctrl+P`) offers it again later.
-- The **agenda** (calendar icon, or `Ctrl+Shift+K`) shows the tasks and events by day, a week or a month at a time (`d`, `w`, `M`; the month shows how many entries each day has, and a click opens the day), with a calendar to jump to a date. A task closed on a day stays on that day, struck through. Its task list shows every open task or the ones in one state, and *Search* finds tasks by their words.
-- **Capture** (the sidebar's *Capture*, `c` in the agenda) is one line, as a quick add: a date is read from the words (`fri 14:00`, `завтра в 10:00`, `24 nov`), `#tag` tags the task and `@Note` links it to a note picked from a list that narrows as the name is typed; the `+` adds a priority or a deadline.
-- **One task, one line a day.** A task shows on its plan's day and on its deadline's day; once overdue it is listed under *Overdue* above the week rather than again on its past day, and a deadline's early warning (*In 3 days*) shows only when nothing else lists the task today. Today has an hour grid from its first to its last entry with a time, and a day with nothing on is one quiet line.
-- **Reminders:** a task whose `SCHEDULED` or `DEADLINE` date has a time (`<2026-11-12 Thu 10:00>`) gives a system notification at that time, each time a repeating one comes round. Android schedules them ahead, so they come with the app closed; on Windows and macOS they come while the app is running. They follow every change: a task done, cancelled, moved or deleted before its time doesn't notify. The app asks to notify only once the vault has a task with a time, and works as before if you say no.
-- **Quick capture from anywhere** (Windows and macOS): `Ctrl+Alt+N` (`Cmd+Option+N` on a Mac) works in any app and brings Supstack forward with the capture form. **Settings › Keyboard shortcuts** changes the keys or turns it off.
-- **Share to Supstack** (Android): share text or a link from any app and pick where it goes: a line in today's note (a link stays a link), a task in the agenda, or a new note at the top level or in a notebook. The app remembers the last choice.
+### Sharing
+- **Share to Supstack** (Android): share text or a link from any app and pick where it goes: a line in today's note (a link stays a link), or a new note at the top level or in a notebook. The app remembers the last choice.
 
 ### Search and filters
 - `Ctrl+F` searches the notebook you are in, through every level, or the whole vault; filter by tag with `+tag` / `-tag` in the query, or with the Tags button. Notes with the words in their title come first, then those with them in a heading, then the rest. Results show which notebook each note sits in, with the line where the words are.
@@ -126,14 +103,14 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 
 ### Sync
 - **Git sync:** the vault folder is a git repository. **Sync now** (or the automatic sync, after edits and every few minutes) commits your changes, merges the remote branch and pushes. Set the remote URL (HTTPS) and a personal access token in **Settings › Git**; once sync is set up, the *Git* row in the sidebar shows its state and opens it.
-- If a note changed on two devices, your text stays in place and the other version is saved next to it as `Note (conflict …).md`, so nothing is lost. The tasks file is merged task by task instead: a task changed on one device takes that change, one changed on both takes the later one, and new tasks from both are kept.
+- If a note changed on two devices, your text stays in place and the other version is saved next to it as `Note (conflict …).md`, so nothing is lost. The task files of earlier versions (`.supstack/tasks.jsonl`) are merged task by task instead, so none of them is lost either.
 - The access token is never in the vault, so it is never committed or copied with the folder: on Windows and macOS it is kept in the system's keychain (Credential Manager, Keychain), on Android in the app's private storage. A `.gitignore` is created on the first sync for `.trash` and temporary files.
 - On Android the repository lives in the app's private storage and is copied to and from the folder you picked on every sync, so the vault takes up space twice there.
 
 ### Look and keyboard
-- No top bar: a full-height sidebar holds *Go to note…*, a blue *New note* button and *Today*, the agenda, Files and Git sync, the notebooks, and the vault and settings at the bottom; it folds away and each view's own bar brings it back. Inter type, the open note on a white sheet on warm grey.
+- No top bar: a full-height sidebar holds *Go to note…*, a blue *New note* button and *Today*, the notebooks, and Files, Git sync, the vault and settings at the bottom; it folds away and each view's own bar brings it back. Inter type, the open note on a white sheet on warm grey.
 - Light and dark themes; English and Russian interface.
-- Emacs-flavoured details: a minibuffer with key hints, and most actions have shortcuts. Org-style `C-c` chords work in the editor, for example `C-c t` to tick a box and `C-c n` to turn the line into a task; the agenda has Org's keys (`t`, `s`, `e`, `+`/`-`, `:`).
+- Emacs-flavoured details: a minibuffer with key hints, and most actions have shortcuts.
 - On phones the list fills the screen and a note opens over it with *‹ its notebook* to go back, the sidebar becomes a drawer, and the Android **Back** button closes the editor, menus and dialogs before leaving the app.
 - **Settings** has a section per group: Appearance (language, theme, the list's default sort and size), Keyboard shortcuts, Git (in the app) and About, which shows the version and checks for updates.
 
@@ -169,7 +146,7 @@ Want to look around first? **Try the demo vault** loads sample notebooks in memo
 | Pasted, dropped and uploaded files | `attachments/` |
 | Which notebooks a note sits in | the `parents` frontmatter property in each note |
 | Vault settings: pins, saved views, list options | `.supstack/settings.json` in the vault (versions up to 0.15 kept them under `.obsidian/plugins/`; they move on first open) |
-| App settings, fold state, agenda view | stored per installation, not in the vault |
+| App settings, fold state | stored per installation, not in the vault |
 | Index cache: each note's text, frontmatter, tags and links, so reopening a vault reads only the notes that changed | stored per installation (IndexedDB), not in the vault; dropped and rebuilt when it doesn't match |
 
 **The three folders are the same in every vault**, so there is nothing to set up: Supstack creates them as needed, and a folder that already exists with other letter case (`Cards/`) is used as it is. Each time a vault is opened, notes outside them are moved into `cards/`, keeping their subfolders, so links to them keep working; files that are not notes stay where they are.
@@ -182,9 +159,9 @@ Want to look around first? **Try the demo vault** loads sample notebooks in memo
 
 ```
 web/src/                    the Supstack page's sources: page.html, css/, js/ (ES modules) and vendor/ (libraries, fonts)
-  js/core/                  pure logic: frontmatter, hierarchy graph, list model, tasks and dates, tables, texts
+  js/core/                  pure logic: frontmatter, hierarchy graph, list model, checklists, dates, tables, texts
   js/services/              app state, the vault, saving and undo, attachments, Git sync, updates (no DOM)
-  js/ui/                    everything on screen: list of notes, tree, editor, agenda, files, menus, settings
+  js/ui/                    everything on screen: list of notes, tree, editor, files, menus, settings
   js/main.js                the entry point: loads the layers in order and starts the page
 scripts/page.mjs            builds them into one file, web/supstack.html (not committed)
 scripts/web.mjs             builds the page and copies it to dist/index.html before every app build
@@ -335,7 +312,7 @@ Supstack stands on the shoulders of these open-source projects:
 - [Lucide](https://lucide.dev) — icons
 - [Inter](https://rsms.me/inter/) — the typeface
 
-The task model and agenda are inspired by [Org mode](https://orgmode.org).
+Heading folding and the editor's minibuffer are inspired by [Org mode](https://orgmode.org) and Emacs.
 
 ## License
 

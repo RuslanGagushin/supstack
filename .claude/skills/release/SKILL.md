@@ -9,6 +9,10 @@ A release is a version bump commit plus a `vX.Y.Z` tag. Pushing the tag runs `.g
 ("Build apps"), which builds the apps, signs the desktop updates, writes `latest.json` and publishes the
 GitHub release with generated notes. Nothing is built or uploaded by hand.
 
+"Build apps" also runs on every push to `main`: those runs are what keep the Rust and Gradle caches that a tag's
+run reads (a tag can read `main`'s caches, never another tag's). The `Release X.Y.Z` commit itself is not built for
+`main`, only for its tag. macOS is built for Apple Silicon only.
+
 ## 1. Check the tree
 
 - On `main`, working tree clean apart from what the user wants in the release (`git status -sb`).
@@ -16,6 +20,8 @@ GitHub release with generated notes. Nothing is built or uploaded by hand.
 - `npm test` passes (needs the installed Chrome). Don't release on red tests.
 - The three steps of `RELEASING.md` are done (checks incl. `npm run visual`, the two-minute look on phone and desktop, a `CHANGELOG.md` line).
 - Last version: `git tag --sort=-creatordate | head -1`. What's new: `git log --oneline <last tag>..HEAD`.
+- The last "Build apps" run on `main` has finished (`gh run list --workflow apps.yml --branch main --limit 1`):
+  the tag's run takes its caches. Tagging while it still runs works, just with the older caches.
 
 ## 2. Pick the version
 
@@ -59,13 +65,20 @@ git push origin vX.Y.Z
 
 ## 5. Follow the build
 
-- `gh run list --limit 3` shows "Build apps" and "Tests" for the tag. A build takes about 15 minutes.
-  Don't poll in a loop: check once later, or `gh run watch <id>` in the background.
-- On failure: `gh run view <id> --log-failed`, fix on `main`, then move the tag:
-  `git tag -f vX.Y.Z && git push -f origin vX.Y.Z` (only while the release isn't public yet), or release a patch.
-- When it's done, `gh release view vX.Y.Z` should list: the `.dmg`, `Supstack.app.tar.gz` + `.sig`,
+- `gh run list --branch vX.Y.Z` shows the tag's "Build apps" and "Tests" (`--limit 3` alone would also list the
+  runs on `main`). With the caches a build takes about 5 minutes (Windows ~3.5, macOS ~2, Android ~6); more when
+  the dependencies changed. Don't poll in a loop: check once later, or `gh run watch <id>` in the background.
+- On failure: `gh run view <id> --log-failed`.
+  - A download refused by the network (Gradle's `Received status code 429 from server: Too Many Requests` from Maven
+    Central, a timeout fetching a crate) is not the code: wait until the other jobs finish, then
+    `gh run rerun <id> --failed`. The tag stays.
+  - Anything else: fix on `main`, then move the tag:
+    `git tag -f vX.Y.Z && git push -f origin vX.Y.Z` (only while the release isn't public yet), or release a patch.
+- When it's done, `gh release view vX.Y.Z` should list: the `.dmg` (aarch64), `Supstack.app.tar.gz` + `.sig`,
   the `.msi`, the `-setup.exe` + `.sig`, `app-universal-release.apk` and `latest.json`.
   A missing `.sig` / `latest.json` means the `TAURI_SIGNING_PRIVATE_KEY` secret is gone: the apps won't self-update.
+- `latest.json` lists `windows-x86_64` and `darwin-aarch64`, and no `darwin-x86_64`: Intel Macs are not offered an
+  Apple Silicon build and stay on 0.50, the last universal one.
 
 ## 6. Report
 

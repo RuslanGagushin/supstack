@@ -17,7 +17,7 @@ import { tagCloud, tagsSection } from "./completion.js";
 
 const SEP = "\u0000";
 /**
- * The sidebar below Notes, the agenda and Files, in parts, in Harbor's order: Recent, pins, Notebooks, saved views and Tags. Each part is drawn from a
+ * The sidebar below Notes and Files, in parts, in Harbor's order: Recent, pins, Notebooks, saved views and Tags. Each part is drawn from a
  * plain description of what it shows; a part whose description has not changed keeps its rows, so a save or a click on a
  * notebook (which run this) redraws only what moved. Which row is the open list is not in the descriptions: markTree sets
  * it on the rows that are there. In a big vault with every branch open, a call that changes nothing no longer rebuilds

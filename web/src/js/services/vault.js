@@ -7,6 +7,7 @@ import { baseName, dirName, hueOf, HUES } from "../core/util.js";
 import { fmInner, noteLinks, noteTags, parentLinkpaths, parseYaml, splitNote } from "../core/frontmatter.js";
 import { HierarchyGraph } from "../core/graph.js";
 import { computeModel } from "../core/board-model.js";
+import { noteChecklist } from "../core/checklist.js";
 import { headingsText, WordIndex } from "../core/search.js";
 import { lsGet, lsSet } from "./storage.js";
 import { emit } from "./events.js";
@@ -15,9 +16,16 @@ import { ATTACHMENTS, CARDS, DAILY, inFolder, vaultFolder } from "./folders.js";
 import { dropAttachment } from "./attachments.js";
 import { stopSync, syncHook } from "./sync.js";
 import { flushIndexCache, loadIndexCache, scheduleIndexFlush } from "./index-cache.js";
-import { loadTasks, reloadTasks } from "./tasks.js";
-import { resetTaskWidget } from "./task-widget.js";
 
+/** How many of the note's boxes are ticked (core/checklist.js), for its card and its panel; null without boxes. */
+const checklists = new Map();
+export function checklistProgress(path) {
+  const n = vault.notes.get(path);
+  if (!n) return null;
+  let c = checklists.get(path);
+  if (!c || c.raw !== n.raw) checklists.set(path, (c = { raw: n.raw, prog: noteChecklist(n.raw) }));
+  return c.prog.n ? c.prog : null;
+}
 export function isMd(p) { return /\.md$/i.test(p); }
 export function isCard(path) {
   if (!isMd(path)) return false;
@@ -49,7 +57,7 @@ export function addAttachment(path) {
 /** Link resolution: exact path, then by name (same folder first, then the shortest path). */
 export function resolveLink(linkpath, source = "") {
   if (!linkpath) return null;
-  source ??= ""; // a task with no note renders its links from nowhere (null), not from the vault's top folder
+  source ??= "";
   let lp = linkpath.trim().replace(/\\/g, "/");
   if (!lp) return null;
   const lower = lp.toLowerCase();
@@ -161,7 +169,6 @@ function reportUnreadable(paths) {
 /** Read a vault: every note, the attachments' sizes and dates, the settings, and the board and tree as they were left.
  *  ui/shell.js loadVault shows it. */
 export async function readVault(fs) {
-  await resetTaskWidget(fs, { pending: true });
   await stopSync();
   vault.fs?.unwatch?.();
   vault.watching = false;
@@ -208,7 +215,6 @@ export async function readVault(fs) {
   reportUnreadable(failed.sort());
   indexNames();
   await loadSettings();
-  await loadTasks(fs);
   const moved = await gatherNotes();
   const saved = lsGet(boardKey(), null);
   Object.assign(board, {
@@ -217,6 +223,7 @@ export async function readVault(fs) {
   });
   if (saved) {
     for (const k of ["target", "sort", "compact", "tagView", "view"]) if (saved[k] !== undefined) board[k] = saved[k];
+    if (board.view === "tasks") board.view = null; // the agenda of versions before 0.51
     if (saved.filter) board.filter = { query: saved.filter.query || "", tags: saved.filter.tags || [], scope: saved.filter.scope === "all" ? "all" : "here" };
     board.searchOpen = !!(board.filter.query || board.filter.tags.length);
     tree.expanded = new Set(saved.treeExpanded || []);
@@ -225,7 +232,7 @@ export async function readVault(fs) {
   undoStack.length = 0;
   setGraph(buildGraph());
   flushIndexCache(vault.notes, vault.sizes);
-  lastFullPoll = lastTasksRead = Date.now(); // reading it was a full look
+  lastFullPoll = Date.now(); // reading it was a full look
   watchVault(fs);
   warmSearchIndex(fs);
   emit("opened");
@@ -305,7 +312,6 @@ export async function saveSettings() {
 /* Watch for changes made elsewhere (other apps, sync) */
 let polling = false;
 let lastFullPoll = 0;
-let lastTasksRead = 0;
 /** How often the whole vault is listed while the app watches the folder. */
 export const WATCHED_POLL_MS = 60000;
 /**
@@ -322,8 +328,6 @@ export async function pollChanges({ force = false } = {}) {
     lastFullPoll = Date.now();
     const seen = new Set(list.map((f) => f.path));
     await pickUp(list, [...vault.allPaths].filter((p) => !seen.has(p)));
-    // the tasks file is hidden, so no listing names it: read again after a sync, else once a minute
-    if (force || Date.now() - lastTasksRead >= WATCHED_POLL_MS) { lastTasksRead = Date.now(); await reloadTasks(); }
   } catch (e) { console.warn("poll failed", e); } finally { polling = false; }
 }
 /** Take in files that are new or changed (listing entries with a handle) and the paths that are gone. */
