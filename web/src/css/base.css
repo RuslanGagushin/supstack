@@ -14,6 +14,7 @@ body.theme-dark {
   --hue-green-bg:#1c3326; --hue-green-fg:#8fd4a8; --hue-blue-bg:#102d43; --hue-blue-fg:#90c4f1; --hue-orange-bg:#3a2a1a; --hue-orange-fg:#f0b47a;
   --hue-pink-bg:#3d1f2b; --hue-pink-fg:#f2a3c0; --hue-yellow-bg:#38311a; --hue-yellow-fg:#e8cd6e; --hue-purple-bg:#2b2445; --hue-purple-fg:#c6b2f5;
   --due-bg:#3f1f1e; --due-fg:#ff9d94; --due-soft:#261b1b;
+  --pri-a:#ff7066; --pri-b:#ff9a14; --pri-c:#6fa8ff; --time-fg:#4cc26a;
   --l2:#e3a46f; --l3:#c39cf0; --l7:#e2c162; --l8:#78c6d4;
   --todo:#ff7c70; --danger-fill:#c42f27; --accent-ink:#7c8eff; --img-edge:#ffffff1a;
   color-scheme: dark;
@@ -33,6 +34,8 @@ body {
   --hue-green-bg:#e4f4ea; --hue-green-fg:#1b6a41; --hue-blue-bg:#e4f1fe; --hue-blue-fg:#01598f; --hue-orange-bg:#fdeee0; --hue-orange-fg:#94460a;
   --hue-pink-bg:#fde8ef; --hue-pink-fg:#a12a55; --hue-yellow-bg:#fff3cc; --hue-yellow-fg:#7a5600; --hue-purple-bg:#f0eafd; --hue-purple-fg:#5a3db0;
   --due-bg:#fde8e6; --due-fg:#a8251e; --due-soft:#fef5f4;
+  /* the agenda's task circles by priority (A, B, C) and its times, as on the Android widget (task_widget.xml) */
+  --pri-a:#d1453b; --pri-b:#c76e00; --pri-c:#246fe0; --time-fg:#058527;
   --l2:#9a5524; --l3:#7a3fb0; --l7:#946500; --l8:#1d7385; --todo:#c42f27;
   /* text and marks on --accent, --cta and --todo fills; --paper is the white of a page (a PDF, the switch knob), the same in both themes */
   --on-accent: #fff; --paper: #fff;

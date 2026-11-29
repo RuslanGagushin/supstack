@@ -320,8 +320,6 @@ export function renderTasksView(root) {
   }
   // the category ("Week:", from the note) only tells something when the rows come from more than one
   body.classList.toggle("one-cat", new Set(AGROWS.map((x) => x.e.category)).size <= 1);
-  // a list where nothing has a time (the task list, a search) has no column for it
-  body.classList.toggle("no-time", !AGROWS.some((x) => x.time != null));
   body.addEventListener("keydown", orgAgendaKey);
   body.addEventListener("click", (e) => {
     const row = e.target.closest(".ag-row");
@@ -387,10 +385,14 @@ function orgRow(x) {
   const dueChip = () => (ahead == null ? null : dateChip("dead", tt("deadline") + " " + relDay(ahead), ahead === T ? "due" : ahead === T + 1 ? "soon" : ""));
   const row = h("div", { cls: `ag-row k-${kindCls}` + (x.overdue ? " overdue" : "") + (e.done ? " is-done" : "") + (x.time != null ? " has-time" : ""), role: "option", dataset: { i: String(i), id: e.id, path: e.path || "" } });
   const main = h("span", { cls: "ag-main" });
-  // a task's priority colours its box; only the top one also gets a letter, so it does not rest on colour alone
-  if (e.isTodo) { const b = taskBox(e.state, { dataset: { act: "tick" } }); if (e.pri) { b.title +=` · ${tt("priority")} ${e.pri}`; } main.append(b); }
-  else if (e.kind === "event") main.append(h("span", { cls: "ag-ev-bar hue-" + hueOf(e.category), "aria-hidden": "true" }));
-  if (e.pri && (!e.isTodo || e.pri === "A")) main.append(h("span", { cls: `pri ${e.pri}`, text: e.isTodo ? e.pri : `[#${e.pri}]`, title: `${tt("priority")} ${e.pri}` }));
+  // as on the Android widget: a task's priority colours its circle (A red, B orange, C blue); its name and spoken label
+  // say the priority too, so it does not rest on colour alone
+  if (e.isTodo) {
+    const b = taskBox(e.state, { dataset: { act: "tick" } });
+    if (e.pri) { b.classList.add("pri-" + e.pri); b.title += ` · ${tt("priority")} ${e.pri}`; b.setAttribute("aria-label", b.title); }
+    main.append(b);
+  } else if (e.kind === "event") main.append(h("span", { cls: "ag-ev-bar hue-" + hueOf(e.category), "aria-hidden": "true" }));
+  if (e.pri && !e.isTodo) main.append(h("span", { cls: `pri ${e.pri}`, text: `[#${e.pri}]`, title: `${tt("priority")} ${e.pri}` }));
   // #tags at the end of the title move to the line under it, with the other tags; a #tag mid-sentence stays in place
   const known = new Set(e.alltags.map((x) => x.toLowerCase()));
   let title = e.title || "";
@@ -401,19 +403,22 @@ function orgRow(x) {
   // its tags and the note it is in, quietly under its title (spec UI-18); the note is left out when every row comes from one note (.one-cat)
   const shown = e.alltags.filter((x) => !inTitle.includes("#" + x.toLowerCase()));
   const sub = h("span", { cls: "ag-sub" });
-  // a phone shows an untimed row's date chip on this line, before its tags (the desktop keeps it in its own column);
+  // as on the Android widget: its time first, green with a calendar, then its dates and tags; the note it is in at the end
+  if (time) sub.append(h("span", { cls: "ag-when" }, ic("", "calendar"), h("span", { text: time })));
+  // a phone shows the row's date chip on this line, before its tags (the desktop keeps it in its own column);
   // only one of the two copies is ever displayed, so a screen reader reads it once
-  if (!time && label) sub.append(h("span", { cls: "ag-lab ag-lab-sub" }, labelChip(kindCls, label, tone), dueChip()));
+  if (label) sub.append(h("span", { cls: "ag-lab ag-lab-sub" }, labelChip(kindCls, label, tone), dueChip()));
   if (shown.length) sub.append(h("span", { cls: "tags" }, shown.map((tg) => h("span", { cls: "sn-chip is-s hue-" + hueOf(tg) + (e.inherited.includes(tg) ? " is-outline" : ""), title: e.inherited.includes(tg) ? tt("tagInherited") : null, text: tg }))));
   // the note it belongs to, a click opens it; a task without one, or whose note is gone, says so quietly
-  sub.append(e.path ? h("a", { cls: "ag-cat", href: "#", title: e.path, text: e.category, tabindex: "-1" })
+  // its "#" after the name in the note's own hue, the same on every row of that note
+  sub.append(e.path ? h("a", { cls: "ag-cat hue-" + hueOf(e.category), href: "#", title: e.path, text: e.category, tabindex: "-1" })
     : h("span", { cls: "ag-cat is-none", title: e.category, text: e.category }));
   main.append(sub);
   const act = h("span", { cls: "ag-act" });
   if (e.kind !== "event") act.append(h("button", { type: "button", dataset: { act: "state" }, text: tt("actState"), title: "T" }));
   if (x.kind === "sched" || x.kind === "dead" || x.kind === "ts") act.append(h("button", { type: "button", dataset: { act: "later" }, text: tt("actLater"), title: "Shift+→" }));
   if (e.path) act.append(h("button", { type: "button", dataset: { act: "goto" }, text: tt("actOpen"), title: "Enter" }));
-  row.append(h("span", { cls: "ag-meta" }, h("span", { cls: "ag-time", text: time }), h("span", { cls: "ag-lab" + (ahead == null ? "" : " has-two") }, labelChip(kindCls, label, tone), dueChip())), main, act);
+  row.append(h("span", { cls: "ag-meta" }, h("span", { cls: "ag-lab" + (ahead == null ? "" : " has-two") }, labelChip(kindCls, label, tone), dueChip())), main, act);
   return row;
 }
 function renderInline(text, path) {

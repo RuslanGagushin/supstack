@@ -78,16 +78,12 @@ button.sn-btn.wb-tasks.is-active { border-color: var(--accent); }
 .ag-day.weekend:not(.today) { color: var(--ink); }
 .ag-card.is-empty > .ag-day.weekend { color: var(--muted); }
 .today-pill { align-self: center; padding: var(--sp-2) var(--sp-8); border-radius: var(--r-xs); background: var(--cta); color: var(--on-accent); font-size: var(--fs-sm); font-weight: var(--fw-semibold); letter-spacing: 0; line-height: var(--lh-tight); }
-/* a row reads time, then the task with the note it is in, quietly after it (spec UI-18), then its date chip at the right;
-   the note's name is left out when every row comes from one note (.one-cat, agenda.js) */
-.ag-row, .ag-grid { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; grid-template-areas: "time main lab"; align-items: baseline; column-gap: var(--sp-16); padding: var(--sp-10) var(--sp-16); font-variant-numeric: tabular-nums; }
+/* a row reads as on the Android widget: the task, and under it its time (green, with a calendar), its tags and the note
+   it is in at the right (spec UI-18); its date chip at the row's right. The note's name is left out when every row comes
+   from one note (.one-cat, agenda.js) */
+.ag-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main lab"; align-items: baseline; column-gap: var(--sp-16); padding: var(--sp-10) var(--sp-16); font-variant-numeric: tabular-nums; }
 .ag-body.one-cat .ag-cat { display: none; }
-.ag-body.no-time .ag-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main lab"; }
-.ag-body.no-time .ag-row .ag-time { display: none; }
-/* the same within a group (the overdue block, a day) where no row has a time: its rows start at the card's edge (#24) */
-:is(.ag-rows, .ag-card):not(:has(> .ag-row.has-time, > .ag-grid)) > .ag-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main lab"; }
-:is(.ag-rows, .ag-card):not(:has(> .ag-row.has-time, > .ag-grid)) > .ag-row .ag-time { display: none; }
-.ag-time { grid-area: time; } .ag-main { grid-area: main; } .ag-lab { grid-area: lab; }
+.ag-main { grid-area: main; } .ag-lab { grid-area: lab; }
 .ag-meta { display: contents; }
 .ag-row { cursor: pointer; position: relative; border-top: 1px solid var(--line); }
 :is(.ag-card, .ag-rows) > .ag-row:first-child { border-top: 0; }
@@ -110,15 +106,26 @@ body.sn-kb .ag-body:focus-visible:not(:has(.ag-row.is-selected)) { box-shadow: v
 .ag-main .ag-sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-8); margin: var(--sp-4) 0 0; color: var(--faint); font-size: var(--fs-sm); line-height: var(--lh-ui); }
 .ag-main:has(> .task-box) .ag-sub { padding-left: calc(15px + var(--sp-8)); }
 .ag-main:has(> .ag-ev-bar) .ag-sub { padding-left: calc(3px + var(--sp-10)); }
-.ag-body.one-cat .ag-sub:not(:has(.tags)) { display: none; }
-.ag-main .ag-cat { white-space: nowrap; }
+.ag-body.one-cat .ag-sub:not(:has(.tags, .ag-when)) { display: none; }
+/* its time, as on the widget: green, a calendar before it */
+.ag-when { display: inline-flex; align-items: center; gap: var(--sp-4); color: var(--time-fg); white-space: nowrap; }
+.ag-when svg { width: var(--icon-xs); height: var(--icon-xs); }
+/* the note at the line's end, a "#" after it in the note's hue */
+.ag-main .ag-cat { margin-left: auto; white-space: nowrap; }
+.ag-main .ag-cat:not(.is-none)::after { content: " #"; font-weight: var(--fw-semibold); }
+.ag-cat.hue-green::after { color: var(--hue-green-fg); }
+.ag-cat.hue-blue::after { color: var(--hue-blue-fg); }
+.ag-cat.hue-orange::after { color: var(--hue-orange-fg); }
+.ag-cat.hue-pink::after { color: var(--hue-pink-fg); }
+.ag-cat.hue-yellow::after { color: var(--hue-yellow-fg); }
+.ag-cat.hue-purple::after { color: var(--hue-purple-fg); }
 /* the note's name opens the note: plain text at rest, a link under the pointer */
 .ag-main a.ag-cat { color: inherit; text-decoration: none; cursor: pointer; }
 @media (hover: hover) { .ag-main a.ag-cat:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; } }
 /* a task without a note, or whose note is gone, says so in italics */
 .ag-main .ag-cat.is-none { font-style: italic; }
 .ag-lab-sub { display: none; }
-.ag-time { color: var(--faint); font-size: var(--fs-ui); white-space: nowrap; }
+.ag-grid .ag-time { color: var(--faint); white-space: nowrap; }
 .ag-lab { max-width: 20ch; color: var(--muted); font-size: var(--fs-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* a late task with its deadline still ahead: the two dates, one over the other */
 .ag-lab.has-two { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-4); max-width: 24ch; }
@@ -141,7 +148,12 @@ button.ag-over-head, button.ag-over-head:not(.clickable-icon) { gap: var(--sp-8)
 .ag-overdue.is-closed .ag-over-chev svg { transform: rotate(-90deg); }
 /* the day's summary under its date */
 .ag-sum { margin-left: auto; color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-regular); text-transform: none; white-space: nowrap; }
-/* a task's box is coloured by its state, as on the board and in the note; the priority shows on its own .pri badge */
+/* a task's box is coloured by its state, as on the board and in the note; an open task's by its priority, as on the
+   Android widget (A red, B orange, C blue, a faint fill of the same colour) */
+.ag-main button.task-box:is(.s-todo, .s-doing, .s-wait):is(.pri-A, .pri-B, .pri-C) { background: color-mix(in srgb, var(--task-c) 10%, transparent); }
+.ag-main .task-box:is(.s-todo, .s-doing, .s-wait).pri-A { --task-c: var(--pri-a); }
+.ag-main .task-box:is(.s-todo, .s-doing, .s-wait).pri-B { --task-c: var(--pri-b); }
+.ag-main .task-box:is(.s-todo, .s-doing, .s-wait).pri-C { --task-c: var(--pri-c); }
 .ag-main { min-width: 0; line-height: var(--lh-text); padding-right: var(--sp-4); }
 .ag-main > * { margin-right: var(--sp-6); }
 .ag-main button.task-box { width: 15px; height: 15px; margin-right: var(--sp-8); vertical-align: -3px; }
@@ -158,13 +170,14 @@ button.ag-over-head, button.ag-over-head:not(.clickable-icon) { gap: var(--sp-8)
 @media (hover: hover) { .ag-row:hover .ag-act { visibility: visible; } }
 .ag-act button, .ag-act button:not(.clickable-icon) { height: var(--ctl-s); font-size: var(--fs-sm); padding: 0 var(--sp-10); border: 1px solid var(--line); background: var(--win); cursor: pointer; }
 @media (hover: hover) { .ag-act button:hover { border-color: var(--faint); } }
-/* the hours of today's grid: quiet markers, each on a line of its own height */
-.ag-grid { align-items: center; min-height: 26px; color: var(--faint); padding-block: 0; font-size: var(--fs-sm); }
-.ag-grid .dots { grid-column: main-start / lab-end; align-self: center; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--line); height: .75em; }
+/* the hours of today's grid: quiet markers, each on a line of its own height, the hour before its line */
+.ag-grid { display: grid; grid-template-columns: 7ch minmax(0, 1fr); align-items: center; column-gap: var(--sp-8); min-height: 26px; padding: 0 var(--sp-16); color: var(--faint); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ag-grid .dots { grid-column: 2; align-self: center; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--line); height: .75em; }
 /* now: a line in the accent (red is for what is due or late) between two rows, its time on a plate at its start (lined up with the boxes), none in the time column;
    it stands in for the rule above the row after it */
 .ag-grid.now { min-height: 20px; }
-.ag-grid.now .dots { display: flex; align-items: center; height: auto; border: 0; overflow: visible; }
+.ag-grid.now .ag-time { display: none; }
+.ag-grid.now .dots { grid-column: 1 / -1; display: flex; align-items: center; height: auto; border: 0; overflow: visible; }
 .ag-grid.now .dots::after { content: ""; flex: 1 1 auto; border-top: 2px solid var(--accent); }
 .ag-now-pill { flex: none; padding: 0 var(--sp-6); border-radius: var(--r-pill); background: var(--accent); color: var(--win); font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: 18px; font-variant-numeric: tabular-nums; }
 .ag-now-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -176,19 +189,13 @@ button.ag-over-head, button.ag-over-head:not(.clickable-icon) { gap: var(--sp-8)
   .agbar { padding-inline: var(--sp-12); }
   .ag-row, .ag-body.one-cat .ag-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; row-gap: 1px; padding-block: var(--sp-6); }
   .ag-row .ag-main { grid-area: auto; }
-  .ag-meta { display: flex; gap: var(--sp-8); grid-column: 1 / -1; font-size: var(--fs-sm); }
-  .ag-meta > * { grid-area: auto; }
-  /* without a time, the date chip goes under the title, on one line with its tags and note, lined up with its text (#25);
-     a row with a time keeps it above, as the hour it starts */
-  .ag-row:not(.has-time) > .ag-meta { display: none; }
-  .ag-row:not(.has-time) .ag-lab-sub { display: inline-flex; }
-  .ag-body.one-cat .ag-row:not(.has-time) .ag-sub:has(.ag-lab-sub) { display: flex; }
+  /* the date chip goes under the title, on one line with its time, tags and note, lined up with its text (#25) */
+  .ag-meta { display: none; }
+  .ag-lab-sub { display: inline-flex; }
+  .ag-body.one-cat .ag-sub:has(.ag-lab-sub) { display: flex; }
   .ag-lab { max-width: none; }
   .ag-act { visibility: visible; display: none; }
   .ag-row.is-selected .ag-act { display: flex; position: static; transform: none; justify-self: start; margin-top: var(--sp-4); }
-  .ag-grid, .ag-body.one-cat .ag-grid { grid-template-columns: 7ch minmax(0, 1fr); grid-template-areas: none; }
-  .ag-grid .ag-time { grid-area: auto; }
-  .ag-grid .dots { grid-column: 2; }
 }
 /* :tags: at the end of a line in a note (org-editing.js orgDecorate) */
 .markdown-rendered .org-tags { margin-left: .4em; font-size: var(--fs-md); }

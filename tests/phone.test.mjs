@@ -110,7 +110,7 @@ describe("the task list's state filters (UI-12)", () => {
 });
 
 describe("an agenda row on a phone (#25)", () => {
-  test("without a time its date chip is under the title, lined up with its text; with a time, the time stays above", async () => {
+  test("its date chip and its time are under the title, lined up with its text (as on the Android widget)", async () => {
     await openVault({ demo: false, time: "2026-10-29T10:00:00", viewport: { width: 412, height: 915 }, touch: true, notes: {
       "cards/Plan.md": "- [ ] Late one\n  SCHEDULED: <2026-10-27 Tue>\n- [ ] Timed today\n  SCHEDULED: <2026-10-29 Thu 11:00>\n",
     } });
@@ -118,14 +118,14 @@ describe("an agenda row on a phone (#25)", () => {
     await H.page.waitForTimeout(300);
     const rows = await ev(() => Object.fromEntries([...document.querySelectorAll(".ag-row")].map((r) => {
       const main = r.querySelector(".ag-main"), box = main.querySelector(".task-box").getBoundingClientRect();
-      // the chip that is shown: above the title (a time) or on the line under it (a date)
-      const meta = [...r.querySelectorAll(".ag-meta > :not(:empty), .ag-lab-sub")].find((x) => x.getClientRects().length)?.getBoundingClientRect();
+      // the chip that is shown: its date, or else its time, on the line under the title
+      const meta = [...r.querySelectorAll(".ag-meta > :not(:empty), .ag-lab-sub, .ag-when")].find((x) => x.getClientRects().length)?.getBoundingClientRect();
       return [[...main.childNodes].filter((n) => !n.classList?.contains("ag-sub")).map((n) => n.textContent).join("").trim(), { title: Math.round(main.getBoundingClientRect().top), meta: meta && Math.round(meta.top), metaLeft: meta && Math.round(meta.left), text: Math.round(box.right) }];
     })));
     const late = rows["Late one"], timed = rows["Timed today"];
     assert.ok(late && late.meta > late.title, `the date under the title: ${JSON.stringify(rows)}`);
     assert.ok(late.metaLeft > late.text, `lined up with the text, past the box: ${JSON.stringify(rows)}`);
-    assert.ok(timed && timed.meta < timed.title, `the time above the title: ${JSON.stringify(rows)}`);
+    assert.ok(timed && timed.meta > timed.title && timed.metaLeft > timed.text, `the time under the title, past the box: ${JSON.stringify(rows)}`);
   });
 });
 

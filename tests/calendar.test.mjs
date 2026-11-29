@@ -175,10 +175,11 @@ describe("the task list and the capture form (UI-18, UI-19)", () => {
 });
 
 
-describe("the time column in the week (#24)", () => {
-  test("a group with no time starts its rows at the card's edge; a day with times keeps the column", async () => {
+describe("the time in the week (#24, as on the Android widget)", () => {
+  test("every row starts at the card's edge; a time is on the line under the title, before the note", async () => {
     await openVault({ demo: false, time: NOW, viewport: { width: 1440, height: 900 }, notes: {
       "cards/Plan.md": "- [ ] Late one\n  SCHEDULED: <2026-10-27 Tue>\n- [ ] Untimed today\n  SCHEDULED: <2026-10-29 Thu>\n- [ ] Timed today\n  SCHEDULED: <2026-10-29 Thu 11:00>\n- [ ] Untimed friday\n  SCHEDULED: <2026-10-30 Fri>\n",
+      "cards/Other.md": "- [ ] Elsewhere\n  SCHEDULED: <2026-10-30 Fri>\n",
     } });
     await ev(() => { AG.span = "week"; openTasksView(); });
     await page().waitForTimeout(300);
@@ -186,8 +187,14 @@ describe("the time column in the week (#24)", () => {
       const card = (r.closest(".ag-rows") || r.closest(".ag-card")).getBoundingClientRect();
       return [[...r.querySelector(".ag-main").childNodes].filter((n) => !n.classList?.contains("ag-sub")).map((n) => n.textContent).join("").trim(), Math.round(r.querySelector(".ag-main").getBoundingClientRect().left - card.left)];
     })));
-    assert.ok(at["Late one"] <= 20 && at["Untimed friday"] <= 20, `no empty column without times: ${JSON.stringify(at)}`);
-    assert.ok(at["Timed today"] > 80 && at["Untimed today"] === at["Timed today"], `a day with a time keeps it for every row: ${JSON.stringify(at)}`);
+    assert.ok(Object.values(at).every((x) => x <= 20), `no column for times: ${JSON.stringify(at)}`);
+    const when = await ev(() => {
+      const row = [...document.querySelectorAll(".ag-row")].find((r) => r.textContent.includes("Timed today"));
+      const t = row.querySelector(".ag-sub .ag-when"), cat = row.querySelector(".ag-sub .ag-cat");
+      return { text: t?.textContent, icon: !!t?.querySelector("svg"), green: getComputedStyle(t).color === getComputedStyle(document.body).getPropertyValue("--time-fg").trim().replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`),
+        noteAfter: t.getBoundingClientRect().right < cat.getBoundingClientRect().left, hash: getComputedStyle(cat, "::after").content };
+    });
+    assert.deepEqual(when, { text: "11:00", icon: true, green: true, noteAfter: true, hash: '" #"' });
   });
 });
 
@@ -203,12 +210,13 @@ describe("what the agenda's colours and labels mean (design review, phase 3)", (
       const today = document.querySelector(".ag-card.is-today > .ag-day");
       const late = document.querySelector(".ag-overdue .ag-row");
       const red = getComputedStyle(document.querySelector(".ag-over-head")).color;
-      const pri = getComputedStyle(late.querySelector(".pri.A"));
+      const box = late.querySelector(".task-box.pri-A");
       const chip = (t) => [...late.querySelectorAll(".ag-sub .sn-chip")].find((c) => c.textContent === t);
       return {
         today: [today.querySelector(".num")?.textContent, today.querySelector(".today-pill")?.textContent],
         lab: [...late.querySelectorAll(".ag-meta .ag-lab .sn-chip")].map((c) => c.textContent),
-        priRed: pri.color === red || pri.backgroundColor === getComputedStyle(document.documentElement).getPropertyValue("--due-bg"),
+        // as on the Android widget: priority A colours the circle (its own red, not the red of what is late), and says so in words
+        pri: [getComputedStyle(box).color === getComputedStyle(document.body).getPropertyValue("--pri-a").trim().replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`), box.getAttribute("aria-label"), late.querySelectorAll(".pri").length],
         nowRed: getComputedStyle(document.querySelector(".ag-now-pill")).backgroundColor === red,
         inherited: [chip("travel").className.includes("hue-") && chip("travel").className.includes("is-outline"), chip("travel").title],
         strip: document.querySelector('.ag-strip-day[aria-label^="Friday"]').getAttribute("aria-label"),
@@ -217,7 +225,7 @@ describe("what the agenda's colours and labels mean (design review, phase 3)", (
     assert.deepEqual(r, {
       today: ["29 October 2026", "Today"],
       lab: ["Scheduled 1 day ago", "Deadline tomorrow"],
-      priRed: false, nowRed: false,
+      pri: [true, "In progress · Priority A", 0], nowRed: false,
       inherited: [true, "Taken from its note"],
       strip: "Friday 30 October · 1 entry",
     });
