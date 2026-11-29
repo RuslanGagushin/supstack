@@ -545,3 +545,10 @@ html button.is-primary:active:not([disabled]) { background: var(--cta-hover); }
 @media (forced-colors: active) {
   .sn-composer, .sn-card, :is(.sn-chip, .markdown-rendered a.tag).is-outline { border: 1px solid CanvasText; }
 }
+/* Settings › Notebooks › Move into folders…: what happens, then each move, new path over old */
+.sn-mig-facts { padding-inline-start: var(--sp-16); }
+.sn-mig-facts li + li { margin-top: var(--sp-4); }
+.sn-mig-list { list-style: none; margin-top: 0; padding: var(--sp-8) var(--sp-10); border: 1px solid var(--line); border-radius: var(--r-s); font-family: var(--font-code); font-size: var(--fs-sm); }
+.sn-mig-list li { display: flex; flex-direction: column; padding-block: var(--sp-4); }
+.sn-mig-to { color: var(--fg); overflow-wrap: anywhere; }
+.sn-mig-from, .sn-mig-more { color: var(--faint); overflow-wrap: anywhere; }

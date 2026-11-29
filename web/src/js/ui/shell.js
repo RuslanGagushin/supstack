@@ -21,6 +21,7 @@ import { APP_ICON } from "./app-icon.js";
 import { syncButton, syncSettingsBody, syncSettingsModal } from "./sync-panel.js";
 import { openToday, outlineMenu, setFocusMode } from "./completion.js";
 import { foldNote } from "./folding.js";
+import { openFolderMigration } from "./folder-migration.js";
 import { applyLayout, foldDrawer, sideIsDrawer, sideSetByHand } from "./layout.js";
 import { filesButton, openFilesView } from "./files.js";
 import { aboutBody } from "./about.js";
@@ -107,6 +108,7 @@ function commandList() {
   add(t("saveView"), "bookmark-plus", saveCurrentView);
   if (board.target) add(t("pin"), "pin", () => togglePin(board.target), null, S.pinned.includes(board.target));
   add(t("revealCurrent"), "crosshair", () => revealInTree(board.target));
+  if (vault.fs && S.hierarchy !== "folders") add(t("migTitle"), "folder-tree", openFolderMigration);
   add(t("collapseAll"), "chevrons-down-up", () => { tree.expanded.clear(); persistBoard(); renderTree(); });
   section(t("cmdGroupView"));
   add(wt("focus"), "focus", () => setFocusMode(!UI.focus), "Ctrl+Shift+F", UI.focus);
@@ -292,6 +294,7 @@ export function settingsModal(tab) {
       heading(t("setGroupView")),
       item(t("setDefaultSort"), null, select(S.defaultSort, [["manual", t("sortManual")], ["name", t("sortName")], ["modified", t("sortModified")], ["created", t("sortCreated")]], (v) => { S.defaultSort = v; save(); })),
       vault.fs && item(t("setHierarchy"), t("setHierarchyDesc"), select(S.hierarchy === "folders" ? "folders" : "parents", [["parents", t("hierParents")], ["folders", t("hierFolders")]], (v) => { S.hierarchy = v; saveSettings(); close(); loadVault(vault.fs); })),
+      vault.fs && S.hierarchy !== "folders" && item(t("migButton"), t("migButtonDesc"), h("button", { cls: "sn-btn sn-mig-open", type: "button", text: t("migButton"), onClick: () => { close(); openFolderMigration(); } })),
       item(t("setMaxCards"), null, text(S.maxCards, "1000", (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) { S.maxCards = Math.floor(n); save(); } }, "number")),
       storedIn(),
     ]],

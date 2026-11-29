@@ -1,0 +1,93 @@
+/* =========================================================
+   Notebooks as folders (docs/folders-migration.md stage 3): the vault's notes with notes in them become folders,
+   once, by Settings › Notebooks › Move into folders…. core/folder-migration.js makes the plan; this reads the vault
+   for it, works out each note's new text and writes it all, with a copy of every note it changes in .supstack/backup/.
+   ========================================================= */
+import { baseName } from "../core/util.js";
+import { planFolders } from "../core/folder-migration.js";
+import { dumpYaml, splitNote } from "../core/frontmatter.js";
+import { board, graph, S, tree, vault } from "./state.js";
+import { DAILY, inFolder } from "./folders.js";
+import { foldersMode, persistBoard, resolveLink, saveSettings } from "./vault.js";
+import { syncHook } from "./sync.js";
+
+/** Frontmatter that means nothing once notebooks are folders: the hierarchy, the manual order, a note's icon and colour. */
+export const DROPPED_FIELDS = ["parents", "child_order", "order", "icon", "color"];
+
+function tagList(fm) {
+  const v = fm.tags ?? fm.tag;
+  const raw = Array.isArray(v) ? v.flat() : typeof v === "string" ? v.split(/[,\s]+/) : [];
+  return raw.map((x) => String(x).trim().replace(/^#+/, "")).filter(Boolean);
+}
+/** The note's text without the dropped fields and with `add` in its tags; the same text when nothing changes or its frontmatter cannot be read. */
+function withFrontmatter(n, add) {
+  if (n.fmError) return n.raw;
+  const drop = DROPPED_FIELDS.filter((k) => k in n.fm);
+  const have = new Set(tagList(n.fm).map((x) => x.toLowerCase()));
+  const tags = add.filter((x) => !have.has(x.toLowerCase()));
+  if (!drop.length && !tags.length) return n.raw;
+  const fm = { ...n.fm };
+  for (const k of drop) delete fm[k];
+  if (tags.length) { const cur = tagList(fm); delete fm.tag; fm.tags = [...cur, ...tags]; }
+  return (Object.keys(fm).length ? "---\n" + dumpYaml(fm) + "---\n" : "") + splitNote(n.raw).body;
+}
+
+/**
+ * What moving into folders would do to this vault, read in its present mode (notes with notes in them):
+ * { moves: old → new path, tags: path → tags added, texts: path → new text (the notes whose text changes),
+ *   notebooks, cut (core/folder-migration.js), links: how many links are rewritten }.
+ */
+export function folderPlan() {
+  if (foldersMode()) throw new Error("the vault already has folders as notebooks");
+  const paths = [...graph.nodes].filter((p) => vault.notes.has(p)).sort();
+  const taken = new Set([...vault.allPaths].map((p) => p.toLowerCase()));
+  const plan = planFolders(graph, paths, { nameOf: baseName, keep: (p) => inFolder(p, DAILY), taken: (p) => taken.has(p.toLowerCase()) });
+  // a link by name still finds a note that moved under the same name; one by path, or to a name now held twice, is rewritten
+  const finalPath = (p) => plan.moves.get(p) ?? p;
+  const names = new Map();
+  for (const p of vault.notes.keys()) { const k = baseName(finalPath(p)).toLowerCase(); names.set(k, (names.get(k) ?? 0) + 1); }
+  const linkTo = (np) => (names.get(baseName(np).toLowerCase()) > 1 ? np.replace(/\.md$/i, "") : baseName(np));
+  const texts = new Map();
+  let links = 0;
+  for (const n of vault.notes.values()) {
+    let raw = graph.has(n.path) ? withFrontmatter(n, plan.tags.get(n.path) ?? []) : n.raw;
+    raw = raw.replace(/(!?\[\[)([^\]|#\n]+)([^\]\n]*\]\])/g, (m, open, lp, rest) => {
+      const to = resolveLink(lp.trim(), n.path);
+      const np = to && plan.moves.get(to);
+      if (!np) return m;
+      const same = !lp.includes("/") && baseName(np).toLowerCase() === lp.trim().toLowerCase() && names.get(lp.trim().toLowerCase()) === 1;
+      if (same) return m;
+      links++;
+      return open + linkTo(np) + rest;
+    });
+    if (raw !== n.raw) texts.set(n.path, raw);
+  }
+  return { ...plan, texts, links };
+}
+
+/** Write the plan: a copy of every note it touches in .supstack/backup/folders-<time>/ (with moves.json), then the
+ *  notes at their new paths; pins and saved views follow, and the vault's notebooks become its folders. The caller reopens the vault. */
+export async function migrateToFolders(plan) {
+  const fs = vault.fs;
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const backup = `.supstack/backup/folders-${stamp}/`;
+  const touched = [...new Set([...plan.moves.keys(), ...plan.texts.keys()])].sort();
+  for (const p of touched) await fs.write(backup + p, vault.notes.get(p).raw);
+  await fs.write(backup + "moves.json", JSON.stringify(Object.fromEntries(plan.moves), null, 2) + "\n");
+  for (const p of touched) {
+    const to = plan.moves.get(p) ?? p;
+    await fs.write(to, plan.texts.get(p) ?? vault.notes.get(p).raw);
+    if (to !== p) await fs.remove(p);
+  }
+  const m = (p) => plan.moves.get(p) ?? p;
+  S.pinned = S.pinned.map(m);
+  S.savedViews = S.savedViews.map((v) => (v.target ? { ...v, target: m(v.target) } : v));
+  S.hierarchy = "folders";
+  board.target = board.target && m(board.target);
+  board.history = [];
+  tree.expanded = new Set();
+  await saveSettings();
+  persistBoard();
+  syncHook();
+  return { backup, touched: touched.length };
+}

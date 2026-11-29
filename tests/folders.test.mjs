@@ -103,3 +103,64 @@ describe("folder mode", () => {
     noErrors();
   });
 });
+
+describe("moving notebooks into folders (stage 3)", () => {
+  const VAULT = {
+    "cards/Home.md": "Home text\n",
+    "cards/Garden.md": "---\nparents:\n  - \"[[Home]]\"\norder: 2\n---\nGarden\n",
+    "cards/Beds.md": "---\nparents:\n  - \"[[Garden]]\"\n  - \"[[Shed]]\"\ntags: [soil]\n---\nBeds\n",
+    "cards/Shed.md": "---\nparents: \"[[Home]]\"\nicon: hammer\ncolor: green\nchild_order:\n  - \"[[Saw]]\"\n---\nShed\n",
+    "cards/Tools/Saw.md": "---\nparents: \"[[Shed]]\"\n---\nSaw\n",
+    "cards/Loose.md": "See [[cards/Tools/Saw]], [[Garden|the garden]] and ![[Shed#Top]].\n",
+    "daily notes/2026-01-01.md": "---\nparents: \"[[Home]]\"\n---\nDay\n",
+    "attachments/pic.png": "x",
+  };
+  const files = () => ev(() => [...vault.fs.files.keys()].filter((p) => !p.startsWith(".")).sort());
+
+  test("the plan says what will happen, and the move writes it: folders, index.md, tags, links, a copy of each note", async () => {
+    await openVault({ demo: false, notes: VAULT });
+    await ev(() => { S.pinned = ["cards/Shed.md"]; });
+    const plan = await ev(() => { const p = folderPlan(); return { moves: Object.fromEntries(p.moves), notebooks: p.notebooks, links: p.links }; });
+    assert.deepEqual(plan.notebooks, ["cards/Garden.md", "cards/Home.md", "cards/Shed.md"]);
+    assert.equal(plan.links, 1, "only the link by path changes");
+    // the dialog lists it, and its button does it
+    await ev(() => openFolderMigration());
+    const text = await H.page.textContent(".sn-mig");
+    assert.match(text, /3 notebooks become folders/);
+    assert.match(text, /Home\/Shed\/Saw\.md← cards\/Tools\/Saw\.md/);
+    await H.page.click(".sn-mig .is-primary");
+    await H.page.waitForFunction(() => S.hierarchy === "folders" && graph.has("Home/index.md"));
+    assert.deepEqual(await files(), [
+      "Home/Garden/Beds.md", "Home/Garden/index.md", "Home/Shed/Saw.md", "Home/Shed/index.md", "Home/index.md", "Loose.md",
+      "attachments/pic.png", "daily notes/2026-01-01.md",
+    ]);
+    assert.equal(await raw("Home/Garden/Beds.md"), "---\ntags:\n  - soil\n  - Shed\n---\nBeds\n");
+    assert.equal(await raw("Home/Shed/index.md"), "Shed\n", "icon, colour, order and parents are gone");
+    assert.equal(await raw("Home/Garden/index.md"), "Garden\n");
+    assert.equal(await raw("Home/index.md"), "Home text\n", "a note that does not change keeps its text as it was");
+    assert.equal(await raw("Loose.md"), "See [[Saw]], [[Garden|the garden]] and ![[Shed#Top]].\n");
+    assert.equal(await raw("daily notes/2026-01-01.md"), "---\ntags:\n  - Home\n---\nDay\n");
+    assert.deepEqual(await ev(() => [graph.parentsOf("Home/Garden/Beds.md"), resolveLink("Shed", "Loose.md"), S.pinned]),
+      [["Home/Garden/index.md"], "Home/Shed/index.md", ["Home/Shed/index.md"]]);
+    const backup = await ev(() => [...vault.fs.files.keys()].filter((p) => p.startsWith(".supstack/backup/folders-")).map((p) => p.replace(/folders-[^/]+/, "folders-T")).sort());
+    assert.deepEqual(backup, [".supstack/backup/folders-T/cards/Beds.md", ".supstack/backup/folders-T/cards/Garden.md", ".supstack/backup/folders-T/cards/Home.md",
+      ".supstack/backup/folders-T/cards/Loose.md", ".supstack/backup/folders-T/cards/Shed.md", ".supstack/backup/folders-T/cards/Tools/Saw.md",
+      ".supstack/backup/folders-T/daily notes/2026-01-01.md", ".supstack/backup/folders-T/moves.json"]);
+    assert.equal(await ev(() => vault.fs.files.get([...vault.fs.files.keys()].find((p) => /^\.supstack\/backup\/folders-[^/]+\/cards\/Shed\.md$/.test(p))).data), VAULT["cards/Shed.md"], "the copy is the note as it was");
+    noErrors();
+  });
+
+  test("Settings offers the move only while notebooks are notes; the palette has it too", async () => {
+    await openVault({ demo: false, notes: VAULT });
+    await ev(() => settingsModal("appearance"));
+    assert.equal(await ev(() => !!document.querySelector(".sn-mig-open")), true);
+    await H.page.click(".sn-mig-open");
+    assert.equal(await ev(() => !!document.querySelector(".sn-mig")), true);
+    await H.page.keyboard.press("Escape");
+    assert.deepEqual(await files(), Object.keys(VAULT).sort(), "closing the dialog changes nothing");
+    await openVault({ demo: false, notes: VAULT, settings: { hierarchy: "folders" } });
+    await ev(() => settingsModal("appearance"));
+    assert.equal(await ev(() => !!document.querySelector(".sn-mig-open")), false);
+    noErrors();
+  });
+});
