@@ -74,7 +74,7 @@
 @media (hover: hover) { .menu-item:hover { background: var(--panel); } }
 .menu-item-icon { display: inline-flex; color: var(--muted); flex: 0 0 auto; }
 .menu-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.menu-item-check svg { width: var(--icon-s); height: var(--icon-s); color: var(--accent); }
+.menu-item-check svg { width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
 .menu-item.is-warn { color: var(--todo); }
 .menu-item.is-warn .menu-item-icon { color: var(--todo); }
 .menu-item.is-disabled { opacity: var(--disabled); pointer-events: none; }

@@ -86,16 +86,15 @@ body {
   --accent-hover: color-mix(in srgb, var(--accent) 85%, var(--fg));
   --line-hover: color-mix(in srgb, var(--faint) 55%, var(--line));
   --scrim: color-mix(in srgb, var(--shade) 28%, transparent);
-  /* elevation, four steps, all from --shade, each in layers (a tight one under a wide, faint one, after Capacities):
-     the object lifts without a visible smudge, and what floats keeps its hairline for its edge.
-     1 a raised segment, a switch knob, the edge of a page or image; 2 a card under the pointer, the note's sheet,
-     the welcome card; 3 menus, popups, the toast and the bars that float; 4 dialogs and the side panel over the note.
+  /* elevation, four steps, all from --shade, after Harbor (Tailwind's sm, md, lg and xl at 10%): a light lift, and what
+     floats keeps its hairline for its edge. 1 a card, a raised segment, a switch knob, the edge of a page or image;
+     2 a card under the pointer, menus; 3 popups, the toast and the bars that float; 4 dialogs and the side panel over the note.
      --sh-k scales them: dark themes need them stronger to read on a dark page */
   --sh-k: 1;
-  --shadow-1: 0 1px 2px color-mix(in srgb, var(--shade) calc(8% * var(--sh-k)), transparent), 0 2px 4px color-mix(in srgb, var(--shade) calc(2% * var(--sh-k)), transparent);
-  --shadow-2: 0 4px 7px color-mix(in srgb, var(--shade) calc(2.4% * var(--sh-k)), transparent), 0 7px 14px color-mix(in srgb, var(--shade) calc(4.8% * var(--sh-k)), transparent), 0 14px 20px color-mix(in srgb, var(--shade) calc(2.4% * var(--sh-k)), transparent);
-  --shadow-3: 0 8px 14px color-mix(in srgb, var(--shade) calc(4% * var(--sh-k)), transparent), 0 14px 28px color-mix(in srgb, var(--shade) calc(8% * var(--sh-k)), transparent), 0 28px 40px color-mix(in srgb, var(--shade) calc(4% * var(--sh-k)), transparent);
-  --shadow-4: 0 16px 28px color-mix(in srgb, var(--shade) calc(6% * var(--sh-k)), transparent), 0 28px 56px color-mix(in srgb, var(--shade) calc(12% * var(--sh-k)), transparent), 0 56px 80px color-mix(in srgb, var(--shade) calc(6% * var(--sh-k)), transparent);
+  --shadow-1: 0 1px 3px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 1px 2px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
+  --shadow-2: 0 4px 6px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 2px 4px -2px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
+  --shadow-3: 0 10px 15px -3px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 4px 6px -4px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
+  --shadow-4: 0 20px 25px -5px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 8px 10px -6px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
   /* keyboard focus and the chosen item: a ring outside a control, or inside the edge of a row or a pane */
   --ring: 0 0 0 2px var(--accent); --ring-inset: inset 0 0 0 2px var(--accent);
   /* motion: --dur-1 for hover, folding and small changes, --dur-2 for panels, bars and popups */

@@ -80,9 +80,9 @@ Five sizes and no more (spec UI-20): 12, 14, 16, 20, 24; `tests/typography.test.
 
 | Group | Variables | Use |
 |---|---|---|
-| Shadows | `--shadow-1` | a raised segment, the switch's knob, the edge of a page or image. Every step is two or three layers, a tight one under wide faint ones (since 0.46, after Capacities), so a thing lifts without a visible smudge; whatever floats keeps its hairline for its edge. `--sh-k` scales them: 1 in the light theme, 2.5 in the dark |
-| | `--shadow-2` | a card of the board under the pointer |
-| | `--shadow-3` | menus, popups, the toast, bars that float |
+| Shadows | `--shadow-1` | a note's card, a raised segment, the switch's knob, the edge of a page or image. After Harbor the steps are Tailwind's sm, md, lg and xl, black (`--shade`) at 10% (×`--sh-k` in dark themes); whatever floats keeps its hairline for its edge |
+| | `--shadow-2` | a card under the pointer, the open note's card, menus |
+| | `--shadow-3` | popups, the toast, bars that float |
 | | `--shadow-4` | dialogs; the sidebar over the note |
 | Focus | `--ring`, `--ring-inset` | a 2px accent ring outside a control, or inside the edge of a row or a pane. Buttons and links use `outline: 2px solid var(--accent)` |
 | Motion | `--dur-1` 120ms, `--dur-2` 200ms, `--ease` | hover, folding, small changes; panels, bars, popups. With `prefers-reduced-motion` nothing slides, turns or spins: chevrons, the switch and the tab bar change at once, the toast and previews only fade, a spinner holds still and fades in and out (`--dur-pulse`), scrolls from script jump (`scrollBehavior()`); colour changes and the new note's flash stay |
@@ -221,11 +221,11 @@ After Harbor: 256px wide (`--side-w`, the user's own width once they drag it), 8
 
 ### Menu — `.menu`
 
-`role="menu"` of `.menu-item` (`role="menuitem"`): icon, title, an optional check. 4px padding and `--r-m` around `--r-s` items. `.is-warn` for an item that destroys, `.is-disabled` for one that can't be used now. `--shadow-3`, `--z-menu`.
+`role="menu"` of `.menu-item` (`role="menuitem"`): icon, title, an optional check. After Harbor: 4px padding and `--r-s` around `--r-xs` items (6px 8px in, 16px icons). `.is-warn` for an item that destroys, `.is-disabled` for one that can't be used now. `--shadow-2`, `--z-menu`.
 
 ### Dialog — `.modal`
 
-Over `.modal-bg` (`--scrim`), `--r-l`, `--shadow-4`, `--z-modal`; Escape closes it. Title, text, then `.modal-buttons`. The command palette and the pickers are `.prompt`: an input over a list of `.suggestion-item`s, arrows to move, Enter to choose.
+Over `.modal-bg` (`--scrim`), `--r-l`, `--shadow-4`, `--z-modal`; Escape closes it. Title, text, then `.modal-buttons`: 36px, `--r-s`, 500, a plain one white with a hairline that greys under the pointer, the main one `--cta` (after Harbor). The command palette and the pickers are `.prompt`: an input over a list of `.suggestion-item`s, arrows to move, Enter to choose.
 
 ### Toast — `.sn-toast`
 
