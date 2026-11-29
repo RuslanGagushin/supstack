@@ -172,9 +172,9 @@ export function openFilesView(push = true) {
   setTimeout(() => $(".fv-list")?.focus({ preventScroll: true }), 0);
 }
 export function filesButton() {
-  // used now and then, so an icon at the sidebar's foot beside sync and the settings
-  const b = iconBtn("files", fvt("files"), () => (board.view === "files" ? goBack() : openFilesView()), "sb-foot-btn wb-files");
-  b.id = "files-btn";
+  // a place in the sidebar's navigation, under Notes and the agenda (as Harbor's Files)
+  const b = h("button", { id: "files-btn", type: "button", cls: "sn-btn wb-files", "aria-label": fvt("files") }, ic("", "files"), h("span", { cls: "wb-label", text: fvt("files") }));
+  b.addEventListener("click", () => (board.view === "files" ? goBack() : openFilesView()));
   b.title = keyText(fvt("filesHint") + " · Ctrl+Shift+E");
   b.classList.toggle("is-active", board.view === "files");
   return b;

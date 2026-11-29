@@ -3,7 +3,7 @@
    ========================================================= */
 export const STR = {
   en: {
-    tabBoard: "Notes", tabAgenda: "Agenda", tabSearch: "Search", tabCapture: "Capture", tabbar: "Navigation",
+    tabBoard: "Notes", tabAgenda: "Agenda", tabSearch: "Search", tabCapture: "Capture", tabbar: "Navigation", create: "Create", createNoteHint: "Start a blank note", createTodayHint: "Today's daily note", createTaskHint: "Add a task to the agenda", vaultMenu: "Vault menu",
     allCards: "All notes", edit: "Edit", more: "More", back: "Back", toParent: "To parent", 
     searchAndFilters: "Search and filters (Ctrl+F)", selectMode: "Select mode", selectModeOff: "Exit select mode",
     saveView: "Save this list as a view", sorting: "Sort", 
@@ -88,7 +88,7 @@ export const STR = {
     k_shiftClick: "Select a note", k_drag: "Drag — move · with Ctrl/Alt — add a parent",
   },
   ru: {
-    tabBoard: "Заметки", tabAgenda: "Повестка", tabSearch: "Поиск", tabCapture: "Записать", tabbar: "Навигация",
+    tabBoard: "Заметки", tabAgenda: "Повестка", tabSearch: "Поиск", tabCapture: "Записать", tabbar: "Навигация", create: "Создать", createNoteHint: "Пустая заметка", createTodayHint: "Заметка на сегодня", createTaskHint: "Задача в повестку", vaultMenu: "Меню хранилища",
     allCards: "Все заметки", edit: "Редактировать", more: "Ещё", back: "Назад", toParent: "К родителю", 
     searchAndFilters: "Поиск и фильтры (Ctrl+F)", selectMode: "Режим выбора", selectModeOff: "Выйти из режима выбора",
     saveView: "Сохранить список как вид", sorting: "Сортировка", 

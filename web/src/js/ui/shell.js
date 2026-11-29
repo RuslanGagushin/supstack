@@ -15,10 +15,11 @@ import { $, h, ic, iconBtn, keyName, keyText, scrollBehavior } from "./dom.js";
 import { confirmModal, defaultEcho, echo, Menu, notice, openLayer, promptModal, suggestModal } from "./ui.js";
 import { createCard, promptAddTag, quickOpen, saveCurrentView, tagTargets, togglePin } from "./actions.js";
 import { goBack, patchBoard, renderBoard, setTarget, toggleSearch } from "./board.js";
-import { expandTo, renderTree, renderTreeSoft, revealInTree } from "./tree.js";
+import { expandTo, notesButton, renderTree, renderTreeSoft, revealInTree } from "./tree.js";
 import { closeEditor, openEditor, renderEditor, syncEditorFromDisk, toggleSource } from "./editor.js";
 import { renderEditorProps, toggleReading } from "./editor-toolbar.js";
 import { pickVault, showWelcome } from "./welcome.js";
+import { APP_ICON } from "./app-icon.js";
 import { syncButton, syncSettingsBody, syncSettingsModal } from "./sync-panel.js";
 import { openToday, outlineMenu, setFocusMode } from "./completion.js";
 import { orgFoldNote } from "./org-editing.js";
@@ -165,54 +166,59 @@ function renderAll() {
   document.documentElement.style.setProperty("--side-w", UI.sideW + "px");
   document.documentElement.style.setProperty("--editor-w", UI.editorW + "px");
   document.documentElement.style.setProperty("--list-w", (UI.listW || 360) + "px");
+  // The sidebar, laid out as Harbor's: the app and the sidebar's close button; Go to note…; Create (a note, today's
+  // note, a task); Notes, Agenda and Files; then the tree's sections (tree.js); at the foot sync, and the vault with
+  // its menu (settings, shortcuts, commands, the theme, other vaults), where Harbor has the account.
+  const theme = (v) => { UI.theme = v; saveUI(); applyTheme(); };
   const vaultMenu = (e) => {
     const m = new Menu();
-    if (vault.fs.kind === "disk") m.add(t("reload"), "refresh-cw", async () => { await loadVault(vault.fs); notice(t("vaultReloaded")); });
-    m.add(t("openOther"), "folder-open", () => pickVault());
+    m.label(vault.fs.name);
+    m.sep();
+    m.add(t("settings"), "settings", () => settingsModal());
+    m.add(t("hotkeys"), "keyboard", hotkeysModal);
     m.add(t("commands") + "…", "terminal", () => commandPalette());
     m.sep();
-    m.add(t("closeVault"), "log-out", async () => { closeEditor(); await resetTaskWidget(); await stopSync(); vault.fs = null; showWelcome(); });
-    m.showBelow(e.currentTarget);
+    m.label(t("setTheme"));
+    m.add(t("themeLight"), "sun", () => theme("light"), { checked: UI.theme === "light" });
+    m.add(t("themeDark"), "moon", () => theme("dark"), { checked: UI.theme === "dark" });
+    m.add(t("themeAuto"), "monitor", () => theme("auto"), { checked: UI.theme === "auto" });
+    m.sep();
+    if (vault.fs.kind === "disk") m.add(t("reload"), "refresh-cw", async () => { await loadVault(vault.fs); notice(t("vaultReloaded")); });
+    m.add(t("openOther"), "folder-open", () => pickVault());
+    m.add(t("closeVault"), "log-out", async () => { closeEditor(); await resetTaskWidget(); await stopSync(); vault.fs = null; showWelcome(); }, { warning: true });
+    m.showAbove(e.currentTarget, { match: true });
   };
   const newCard = async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); };
-  // there is no top bar: search, the new-card button, the agenda, Files, sync, settings and the vault live in the sidebar,
+  // there is no top bar: search, Create, the agenda, Files, sync, settings and the vault live in the sidebar,
   // and each view's own bar opens the sidebar when it is closed (sideToggle)
+  const brand = h("div", { cls: "sb-brand" },
+    h("span", { cls: "sb-brand-name" }, h("img", { cls: "sb-brand-icon", src: APP_ICON, alt: "", width: "20", height: "20" }), h("span", { text: "Supstack" })),
+    iconBtn("panel-left-close", t("toggleSidebar"), () => setSide(false), "sb-collapse"));
   // finding a note by its name; searching the text is the list's own (its magnifier, Ctrl+F)
   const search = h("button", { cls: "sb-search", type: "button", title: t("goToNote") + " · " + keyText("Ctrl+O") }, ic("", "search"), h("span", { cls: "wb-label", text: t("goToNote") }),
     h("kbd", { cls: "sb-key", "aria-hidden": "true", text: keyText("Ctrl+O") }));
   search.addEventListener("click", () => quickOpen());
-  // a demo or a copy says so under its name for as long as it is open (the toast shows it only once)
+  // Create, as Harbor's: one blue button whose menu, as wide as it, makes a note, opens today's note or captures a task
+  const create = h("button", { cls: "sn-btn sb-new", type: "button", "aria-haspopup": "menu" }, ic("", "plus"), h("span", { cls: "wb-label", text: t("create") }), ic("sb-new-caret", "chevron-down"));
+  create.addEventListener("click", (e) => {
+    const m = new Menu();
+    m.add(t("newShort"), "file-text", newCard, { hint: t("createNoteHint") });
+    m.add(t("todayShort"), "calendar-days", () => openToday(), { hint: t("createTodayHint") });
+    m.add(tt("capture"), "inbox", () => orgCapture(), { hint: t("createTaskHint") });
+    m.showBelow(e.currentTarget, { match: true });
+  });
+  const sideHead = h("div", { cls: "sb-head" }, brand, search, create);
+  // Notes (the whole vault, with its count), the agenda and Files: the places, as Harbor's Notes, Tasks and Files
+  const sideNav = h("nav", { cls: "sb-nav", "aria-label": t("tabbar") }, notesButton(), tasksButton(), filesButton());
+  // a demo or a copy says so under the vault's name, where Harbor has the account's address
   const standing = defaultEcho();
   const note = vault.fs.kind === "demo" ? t("demoShort") : vault.fs.kind === "copy" ? t("copyShort") : "";
-  // the vault heads the sidebar (restyle RS-8); its state ("Not saved") sits at the foot (RS-18)
-  const account = h("button", { cls: "sb-account", type: "button", title: standing ? vault.fs.name + " — " + standing : vault.fs.name },
+  const account = h("button", { cls: "sb-account", type: "button", "aria-haspopup": "menu", "aria-label": t("vaultMenu"), title: standing ? vault.fs.name + " — " + standing : vault.fs.name },
     h("span", { cls: "sb-avatar", text: (vault.fs.name || "S").trim().charAt(0).toUpperCase() }),
-    h("span", { cls: "sb-account-name", text: vault.fs.name }), ic("wb-caret", "chevron-down"));
+    h("span", { cls: "sb-account-text" }, h("span", { cls: "sb-account-name", text: vault.fs.name }), h("span", { cls: "sb-account-sub" + (note ? " is-unsaved" : ""), text: note || t("vaultLabel") })),
+    ic("wb-caret", "chevrons-up-down"));
   account.addEventListener("click", vaultMenu);
-  const newBtn = wbBtn("plus", t("newShort"), newCard, "sb-new");
-  // today's note, by name; the command palette is Ctrl+P and the vault's menu above
-  const todayBtn = wbBtn("calendar-days", t("todayShort"), () => openToday(), "sb-today");
-  todayBtn.setAttribute("aria-label", t("todayShort"));
-  const actions = h("div", { cls: "sb-actions" }, newBtn, todayBtn);
-  // New note keeps its whole label: when it and a whole Today don't fit (a narrow sidebar, a longer language),
-  // Today becomes a square icon (is-tight, app.css); only past that does New note's label end in "…"
-  new ResizeObserver(() => {
-    actions.classList.remove("is-tight");
-    const gap = parseFloat(getComputedStyle(actions).columnGap) || 0;
-    const label = newBtn.querySelector(".wb-label"); // it shrinks into "…": its hidden part counts too
-    const need = newBtn.scrollWidth + (label ? label.scrollWidth - label.clientWidth : 0);
-    actions.classList.toggle("is-tight", need + gap + todayBtn.offsetWidth > actions.clientWidth + 0.5);
-  }).observe(actions);
-  const sideHead = h("div", { cls: "sb-head" }, account, search, actions);
-  // the agenda and a quick task; Files, used now and then, is an icon at the foot
-  const capture = wbBtn("inbox", tt("capture"), () => orgCapture(), "sb-capture");
-  capture.id = "capture-btn";
-  capture.title = tt("capSideHint");
-  const sideNav = h("nav", { cls: "sb-nav", "aria-label": t("tabbar") }, tasksButton(), capture);
-  const status = h("div", { cls: "sb-status" + (note ? " is-unsaved" : "") }, note ? h("span", { cls: "sb-dot", "aria-hidden": "true" }) : null, note ? h("span", { cls: "sb-status-text", text: note }) : null);
-  const foot = h("div", { cls: "sb-foot" }, status, filesButton(), syncButton(),
-    iconBtn("settings", t("settings"), () => settingsModal(), "sb-foot-btn"),
-    iconBtn("panel-left-close", t("toggleSidebar"), () => setSide(false), "sb-foot-btn sb-collapse"));
+  const foot = h("div", { cls: "sb-foot" }, h("nav", { cls: "sb-nav is-foot", "aria-label": t("vaultLabel") }, syncButton()), account);
   const side = h("div", { cls: "sn-side" }, sideHead, sideNav, h("div", { cls: "sn-outline", id: "tree" }), foot);
   const sideRes = h("div", { cls: "sn-resizer is-side" });
   makeResizer(sideRes, (dx, start) => { UI.sideW = Math.max(180, Math.min(520, start + dx)); document.documentElement.style.setProperty("--side-w", UI.sideW + "px"); }, () => UI.sideW);

@@ -217,7 +217,18 @@ After Harbor, and the same in reading and editing, so a line wraps and stands wh
 
 ### Sidebar — `.sn-side`
 
-After Harbor: 256px wide (`--side-w`, the user's own width once they drag it), 8px gutters. At the top the search field, then New note as the one filled button (`--cta`, `--shadow-1`) with Today beside it as a plain one. Navigation rows (`.sb-nav`) and tree rows are quiet: `--muted` at 400, `--fg` under the pointer, and the current place on `--sel-nav` in `--ink` at 500; nav rows are `--ctl-l` (32px) high, tree rows `--ctl-m` (28px). A section's heading (`.sn-tree-section`) is a small label: `--fs-sm`, 600, uppercase, 0.05em tracking, `--faint`.
+Laid out as Harbor's, 256px wide (`--side-w`, the user's own width once they drag it), 8px gutters, top to bottom:
+
+| Part | What it is |
+|---|---|
+| `.sb-brand` | the app's icon and name, and the sidebar's close button (`.sb-collapse`) at the right |
+| `.sb-search` | Go to note… with its key |
+| `.sb-new` | Create: the one filled button (`--cta`, `--shadow-1`), the sidebar's width, a caret at the end; its menu, as wide as it, makes a note, opens today's note or captures a task, each with a line under its name (`.menu-item-hint`) |
+| `.sb-nav` | the places: Notes (`#notes-btn`, the whole vault with its count, `aria-current` when it is the list), the agenda and Files |
+| `#tree` | Recent (open), Pinned, Notebooks, saved views and Tags. A notebook of notebooks is a stack: `book-copy`, which turns into the arrow under the pointer or the keyboard; its notebooks sit in from it behind a hairline. A notebook is `notebook`; a note's own icon wins. A pinned notebook has a star (`--star`); a row's "…" (`.sn-tree-more`) shows under the pointer |
+| `.sb-foot` | sync as a row, when it is set up; the vault (`.sb-account`), where Harbor has the account: its letter on a round accent plate, its name and what it is (or that a demo is not saved), and its menu, opening upward: settings, shortcuts, commands, the theme, other vaults |
+
+Rows are quiet: `--muted` at 400, `--fg` under the pointer, and the current place on `--sel-nav` in `--ink` at 500; nav rows are `--ctl-l` (32px) high, tree rows `--ctl-m` (28px). A section's heading (`.sn-tree-section`) is a small label: `--fs-sm`, 600, uppercase, 0.05em tracking, `--faint`.
 
 ### Menu — `.menu`
 

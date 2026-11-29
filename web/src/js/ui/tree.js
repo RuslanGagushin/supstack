@@ -5,7 +5,7 @@ import { LANG, t } from "../core/i18n.js";
 import { baseName } from "../core/util.js";
 import { board, editor, graph, S, saveUI, tree, UI, vault } from "../services/state.js";
 import { cardIcon, makeComparator, persistBoard, saveSettings } from "../services/vault.js";
-import { $, h, ic, iconBtn, isMod, setIcon } from "./dom.js";
+import { $, h, ic, iconBtn, isMod } from "./dom.js";
 import { Menu, promptModal } from "./ui.js";
 import { applyView } from "./actions.js";
 import { cardMenu } from "./cards.js";
@@ -17,7 +17,7 @@ import { tagCloud, tagsSection } from "./completion.js";
 
 const SEP = "\u0000";
 /**
- * The sidebar below Agenda and Capture, in parts: pins, Notebooks, saved views, Recent and Tags. Each part is drawn from a
+ * The sidebar below Notes, the agenda and Files, in parts, in Harbor's order: Recent, pins, Notebooks, saved views and Tags. Each part is drawn from a
  * plain description of what it shows; a part whose description has not changed keeps its rows, so a save or a click on a
  * notebook (which run this) redraws only what moved. Which row is the open list is not in the descriptions: markTree sets
  * it on the rows that are there. In a big vault with every branch open, a call that changes nothing no longer rebuilds
@@ -43,15 +43,16 @@ export function renderTree() {
   const views = S.savedViews.map((v) => [v.id, v.name]);
   const recent = recentModel();
   const tags = tagCloud();
-  // the notebooks come first, right under Agenda and Files: they are where every note lives; the rest folds below them
+  // as Harbor's sidebar: the notes changed last first, the quickest way back; then the pins and the notebooks; Tags last
   const order = [
+    ["recent", recent, () => (recent ? recentPart(recent) : [])],
     ["pins", pinModel, () => (pinModel.length ? pinPart(pinModel) : [])],
     ["notebooks", nbModel, () => notebooksPart(nbModel)],
     ["views", views, () => (views.length ? viewsPart() : [])],
-    // Recent before Tags: the notes changed last are a quicker way back than a tag
-    ["recent", recent, () => (recent ? recentPart(recent) : [])],
     ["tags", tags, () => { const f = document.createDocumentFragment(); tagsSection(f, tags); return [...f.childNodes]; }],
   ];
+  const count = $("#notes-btn .sb-count");
+  if (count && count.textContent !== String(nbModel.all)) count.textContent = String(nbModel.all);
   let changed = false;
   for (let i = 0; i < order.length; i++) {
     const [name, model, build] = order[i];
@@ -85,12 +86,12 @@ function wireTree(tr) {
 function markTree() {
   if (!treeBox) return;
   const home = !board.target && !board.tagView;
+  markNotes(home && !board.view);
   for (const item of treeBox.querySelectorAll("[role=treeitem]")) {
     const row = item.querySelector(":scope > .sn-tree-row"), key = item.dataset.key || "";
     const cut = key.indexOf(SEP), kind = cut < 0 ? key : key.slice(0, cut);
     let on, said;
-    if (key === "all") on = said = home;
-    else if (kind === "view") on = said = false;
+    if (kind === "view") on = said = false;
     else if (kind === "recent") on = said = board.target === key.slice(cut + 1);
     else if (kind === "pin") { on = board.target === row?.dataset.path; said = false; }
     else on = said = board.target === row?.dataset.path;
@@ -122,16 +123,31 @@ function notebooksPart(m) {
   header.append(iconBtn("chevrons-down-up", t("collapseAll"), () => { tree.expanded.clear(); persistBoard(); renderTree(); }));
   const out = [sectionHead(t("tree"), m.nbOpen, () => { UI.notebooksOpen = !m.nbOpen; saveUI(); renderTree(); }, header)];
   if (!m.nbOpen) return out;
-  const allRow = h("div", { cls: "tree-item-self is-clickable sn-tree-row" }, h("span", { cls: "sn-tree-toggle is-leaf" }), ic("sn-tree-icon", "home"), h("div", { cls: "tree-item-inner sn-tree-label", text: t("allCards") }),
-    h("div", { cls: "tree-item-flair-outer" }, h("span", { cls: "tree-item-flair sn-tree-count", text: String(m.all), title: t("treeCountAll", { n: m.all }) }))); // the cards the board reaches, as its "of N" says
-  allRow.addEventListener("click", () => setTarget(null));
-  dnd.dropTarget(allRow, () => ({ path: null, parent: null, zones: ["inside"], root: true }));
+  // All notes is Notes above, in the navigation (notesButton), as Harbor has it
   const nbTree = h("div", { cls: "sn-aria-tree", role: "tree", "aria-label": t("tree") });
-  nbTree.append(treeItem(h("div", { cls: "tree-item" }, allRow), allRow, { key: "all", level: 1 }));
   for (const r of m.roots) nbTree.append(buildNode(r));
   if (m.empty) out.push(h("div", { cls: "sn-tree-empty", text: t("noCards") }));
   out.push(nbTree);
   return out;
+}
+/**
+ * Notes, at the head of the sidebar's navigation (Harbor's Notes): every note in the vault, with how many; a note dropped
+ * on it leaves its notebooks for the top of the vault, as on All notes' row before.
+ */
+/** Notes as the current place, or not: its grey plate, and aria-current for assistive technology. */
+export function markNotes(on) {
+  const b = $("#notes-btn");
+  if (!b) return;
+  b.classList.toggle("is-active", on);
+  if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+}
+export function notesButton() {
+  const n = vault.fs ? graph.countBelow(null) : 0;
+  const b = h("button", { id: "notes-btn", type: "button", cls: "sn-btn wb-notes", title: t("treeCountAll", { n }) },
+    ic("", "notebook-text"), h("span", { cls: "wb-label", text: t("tabBoard") }), h("span", { cls: "wb-counts" }, h("span", { cls: "sb-count", text: String(n) })));
+  b.addEventListener("click", () => setTarget(null));
+  dnd.dropTarget(b, () => ({ path: null, parent: null, zones: ["inside"], root: true }));
+  return b;
 }
 function viewsPart() {
   const viewTree = h("div", { cls: "sn-aria-tree", role: "tree", "aria-label": t("views") });
@@ -209,23 +225,22 @@ function treeMenuKey(e) {
   const r = row.getBoundingClientRect();
   row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 32, clientY: r.bottom }));
 }
-/** The five notes changed last, or null with fewer than four notes. The list of All notes sorted by date shows the same,
-   so it starts folded, last in the sidebar; folded, its rows are left out of the description (their ages move). */
+/** The five notes changed last, or null with fewer than four notes: first in the sidebar and open, as Harbor's Recent
+   Notes, each a note's icon and name; folded, its rows are left out of the description. */
 function recentModel() {
   const recent = [...graph.nodes].sort((a, b) => (vault.notes.get(b)?.mtime || 0) - (vault.notes.get(a)?.mtime || 0)).slice(0, 5);
   if (recent.length <= 3) return null;
-  const open = UI.recentOpen === true;
-  return { open, rows: open ? recent.map((p) => ({ p, icon: cardIcon(p) || "file-text", label: baseName(p), ago: shortAgo(vault.notes.get(p)?.mtime || 0) })) : [] };
+  const open = UI.recentOpen !== false; // open from the start, as Harbor's Recent Notes
+  return { open, rows: open ? recent.map((p) => ({ p, icon: cardIcon(p) || "file-text", label: baseName(p) })) : [] };
 }
 function recentPart(m) {
   const out = [sectionHead(t("recent"), m.open, () => { UI.recentOpen = !m.open; saveUI(); renderTree(); })];
   if (!m.open) return out;
   const recentTree = h("div", { cls: "sn-aria-tree", role: "tree", "aria-label": t("recent") });
-  for (const { p, icon, label, ago } of m.rows) {
+  for (const { p, icon, label } of m.rows) {
     const row = h("div", { cls: "tree-item-self is-clickable sn-tree-row is-recent" });
     row.dataset.recent = p;
-    row.append(h("span", { cls: "sn-tree-toggle is-leaf" }), ic("sn-tree-icon", icon, "file-text"), h("div", { cls: "tree-item-inner sn-tree-label", text: label }),
-      h("div", { cls: "tree-item-flair-outer" }, h("span", { cls: "tree-item-flair", text: ago })));
+    row.append(ic("sn-tree-icon", icon, "file-text"), h("div", { cls: "tree-item-inner sn-tree-label", text: label }));
     row.addEventListener("click", (e) => { if (isMod(e) || editor.path) openEditor(p); else setTarget(p); });
     row.addEventListener("dblclick", () => openEditor(p, { focus: true, edit: true }));
     row.addEventListener("contextmenu", (e) => cardMenu(p, null).showAtEvent(e));
@@ -265,14 +280,6 @@ export function renderTreeSoft() {
   treePending = false;
   renderTree();
 }
-function shortAgo(ms) {
-  const d = (Date.now() - ms) / 1000;
-  if (d < 60) return t("agoNow");
-  if (d < 3600) return t("agoMin", { n: Math.round(d / 60) });
-  if (d < 86400) return t("agoHour", { n: Math.round(d / 3600) });
-  if (d < 86400 * 30) return t("agoDay", { n: Math.round(d / 86400) });
-  return new Date(ms).toLocaleDateString(LANG, { day: "numeric", month: "short" });
-}
 const isNotebook = (path) => graph.childrenOf(path).length > 0;
 /**
  * A notebook in the tree, as a description (what renderTree compares) and then as rows (buildNode): it opens as the list;
@@ -286,7 +293,8 @@ function nodeModel(path, chain, cmp, o) {
   const open = !isCycle && tree.expanded.has(key) && kids.length > 0;
   return {
     path, chain, key, isCycle, branch: kids.length > 0, open, keyPrefix: o.keyPrefix, pinIndex: o.pinIndex, pinCount: o.pinCount,
-    icon: cardIcon(path) || (all.length ? "folder" : "file-text"), label: baseName(path),
+    // as Harbor's: a notebook of notebooks is a stack, the others notebooks; a note's own icon wins
+    icon: cardIcon(path) || (kids.length ? "book-copy" : all.length ? "notebook" : "file-text"), label: baseName(path), pinned: S.pinned.includes(path),
     // every card on all levels below, as All notes counts them: a notebook of notebooks does not read as nearly empty
     total: all.length ? graph.countBelow(path) : 0,
     kids: open ? kids.map((k) => nodeModel(k, [...chain, k], cmp, { keyPrefix: o.keyPrefix })) : [],
@@ -297,22 +305,32 @@ function buildNode(m) {
   const item = h("div", { cls: "tree-item" });
   const row = h("div", { cls: "tree-item-self is-clickable sn-tree-row" + (m.open ? " is-open" : "") + (m.isCycle ? " is-cycle" : "") });
   row.dataset.path = path;
-  const toggle = h("span", { cls: "sn-tree-toggle" + (m.branch ? "" : " is-leaf") });
-  setIcon(toggle, "chevron-down");
-  toggle.addEventListener("click", (e) => { e.stopPropagation(); if (tree.expanded.has(key)) tree.expanded.delete(key); else tree.expanded.add(key); persistBoard(); renderTree(); });
-  row.append(toggle, ic("sn-tree-icon", m.icon, "file-text"), h("div", { cls: "tree-item-inner sn-tree-label", text: m.label, title: m.isCycle ? "↻" : path }));
+  // a stack's icon is its fold: under the pointer or the keyboard it turns into the arrow (Harbor's stacks); a notebook
+  // with no notebooks inside has its icon alone
+  if (m.branch) {
+    const toggle = h("span", { cls: "sn-tree-toggle" }, ic("sn-tree-icon", m.icon, "book-copy"), ic("sn-tree-chev", "chevron-right"));
+    toggle.addEventListener("click", (e) => { e.stopPropagation(); if (tree.expanded.has(key)) tree.expanded.delete(key); else tree.expanded.add(key); persistBoard(); renderTree(); });
+    row.append(toggle);
+  } else row.append(ic("sn-tree-icon", m.icon, "notebook"));
+  row.append(h("div", { cls: "tree-item-inner sn-tree-label", text: m.label, title: m.isCycle ? "↻" : path }));
+  if (m.pinned) row.append(ic("sn-tree-star", "star"));
+  // the row's menu, also on its "…" that shows under the pointer (Harbor's), beside the count
+  const more = iconBtn("ellipsis", t("more"), (e) => { e.stopPropagation(); rowMenu().showBelow(e.currentTarget); }, "sn-tree-more");
+  more.tabIndex = -1;
+  row.append(more);
   if (m.total) row.append(h("div", { cls: "tree-item-flair-outer" }, h("span", { cls: "tree-item-flair sn-tree-count", text: String(m.total), title: t("treeCountAll", { n: m.total }) })));
   row.addEventListener("click", (e) => { if (isMod(e)) openEditor(path); else setTarget(path); });
   row.addEventListener("dblclick", () => openEditor(path));
-  row.addEventListener("contextmenu", (e) => {
+  function rowMenu() {
     const menu = cardMenu(path, chain.length > 1 ? chain[chain.length - 2] : null);
     if (m.pinIndex !== undefined) {
       menu.sep();
       if (m.pinIndex > 0) menu.add(t("moveUp"), "arrow-up", () => movePin(path, -1));
       if (m.pinIndex < m.pinCount - 1) menu.add(t("moveDown"), "arrow-down", () => movePin(path, 1));
     }
-    menu.showAtEvent(e);
-  });
+    return menu;
+  }
+  row.addEventListener("contextmenu", (e) => rowMenu().showAtEvent(e));
   const parent = m.keyPrefix ? null : chain.length > 1 ? chain[chain.length - 2] : null;
   if (!m.keyPrefix) {
     dnd.draggable(row, () => ({ child: path, from: parent }));

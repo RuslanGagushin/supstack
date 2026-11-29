@@ -81,21 +81,26 @@ describe("palettes, settings, language and themes", () => {
     await openVault({ lang: "ru" });
     assert.match(await page().textContent(".sn-list-title"), /Все заметки/);
     assert.match(await page().getAttribute("#files-btn", "aria-label"), /Файлы/);
-    assert.match(await page().textContent("#capture-btn"), /Записать/);
+    assert.match(await page().textContent(".sb-new"), /Создать/);
+    await page().click(".sb-new");
+    assert.match(await page().textContent(".menu"), /Записать/);
     noErrors();
   });
 });
 
 describe("no top bar", () => {
-  test("the agenda, Capture, Files and settings are in the sidebar; a view's own bar opens the sidebar when it is closed", async () => {
+  test("Notes, the agenda and Files, Create, the vault and its settings are in the sidebar; a view's own bar opens the sidebar when it is closed", async () => {
     await openVault({ viewport: { width: 1280, height: 800 } });
     assert.equal(await ev(() => !!$(".wb-top")), false, "no top bar");
-    assert.deepEqual(await ev(() => ["#tasks-btn", "#capture-btn"].map((s) => !!$(s)?.closest(".sn-side .sb-nav"))), [true, true]);
-    assert.equal(await ev(() => !!$("#files-btn")?.closest(".sn-side .sb-foot")), true, "Files at the sidebar's foot");
-    await page().click("#capture-btn");
-    assert.equal(await ev(() => !!$(".ag-cap")), true, "Capture opens the capture form");
+    assert.deepEqual(await ev(() => ["#notes-btn", "#tasks-btn", "#files-btn"].map((s) => !!$(s)?.closest(".sn-side .sb-nav"))), [true, true, true], "the places, as Harbor's");
+    await page().click(".sb-new");
+    await page().click('.menu .menu-item:has-text("Capture")');
+    assert.equal(await ev(() => !!$(".ag-cap")), true, "Create › Capture opens the capture form");
     await page().keyboard.press("Escape");
-    assert.equal(await ev(() => !!$(".sn-side .sb-foot [aria-label='" + t("settings") + "']")), true, "settings at the sidebar's foot");
+    await page().click(".sb-foot .sb-account");
+    assert.equal(await ev(() => [...document.querySelectorAll(".menu .menu-item")].some((x) => x.textContent === t("settings"))), true, "settings in the vault's menu, at the sidebar's foot");
+    await page().keyboard.press("Escape");
+    await ev(() => document.body.click());
     const toggleShown = () => ev(() => { const b = $(".sn-board .sn-side-toggle"); return !!b && getComputedStyle(b).display !== "none"; });
     assert.equal(await toggleShown(), false, "no opener while the sidebar is open");
     await page().click(".sb-collapse");

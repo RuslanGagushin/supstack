@@ -368,15 +368,15 @@ describe("sidebar", () => {
     noErrors();
   });
 
-  test("the notebooks come first in the sidebar, then Recent (folded), then Tags; each heading folds alike", async () => {
+  test("as Harbor's sidebar: Recent (open), then the notebooks, then Tags; each heading folds alike", async () => {
     await openVault();
     const sections = () => ev(() => [...document.querySelectorAll("#tree .sn-tree-section")].map((s) => (s.querySelector(".sn-sec-btn") || s).textContent));
-    assert.deepEqual(await sections(), ["Notebooks", "Recent", "Tags"]);
+    assert.deepEqual(await sections(), ["Recent", "Notebooks", "Tags"]);
     assert.equal(await ev(() => document.querySelectorAll("#tree .sn-tree-section .sn-sec-btn[role=button][aria-expanded]").length), 3, "every heading is a button that says whether it is open");
-    assert.equal(await ev(() => document.querySelectorAll("#tree .sn-tree-row.is-recent").length), 0, "Recent starts folded");
-    await page().click("#tree .sn-tree-section:nth-child(2 of .sn-tree-section) .sn-sec-btn");
-    assert.equal(await ev(() => document.querySelectorAll("#tree .sn-tree-row.is-recent").length), 5, "and opens on a click");
-    assert.equal(await ev(() => UI.recentOpen), true);
+    assert.equal(await ev(() => document.querySelectorAll("#tree .sn-tree-row.is-recent").length), 5, "Recent starts open");
+    await page().click("#tree .sn-tree-section:nth-child(1 of .sn-tree-section) .sn-sec-btn");
+    assert.equal(await ev(() => document.querySelectorAll("#tree .sn-tree-row.is-recent").length), 0, "and folds on a click");
+    assert.equal(await ev(() => UI.recentOpen), false);
     noErrors();
   });
 

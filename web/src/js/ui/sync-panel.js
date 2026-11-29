@@ -12,18 +12,18 @@ function renderSyncButton() {
   const b = $("#sync-btn");
   if (!b) return;
   const s = syncStatus();
-  // nothing to show where sync can't run or isn't set up (Settings › Git sets it up). An icon at the sidebar's foot,
-  // next to the settings: it spins while syncing, turns orange when sync needs attention; the tooltip says the rest
+  // nothing to show where sync can't run or isn't set up (Settings › Git sets it up). A row at the sidebar's foot, above
+  // the vault: its icon spins while syncing and turns orange when sync needs attention; its words say the state, the tooltip the rest
   b.hidden = !syncAvailable() || (!syncConfigured() && !sync.busy && !sync.crash && !sync.error);
-  b.className = `clickable-icon sb-foot-btn wb-sync is-${s.state}` + (s.spin ? " is-spin" : "");
+  b.className = `sn-btn wb-sync is-${s.state}` + (s.spin ? " is-spin" : "");
   b.title = `${s.text} — ${st("syncNow")}`;
   b.setAttribute("aria-label", b.title);
   b.disabled = sync.busy;
-  b.replaceChildren(ic("wb-sync-icon", s.state === "warn" ? "alert-triangle" : "refresh-cw"));
+  b.replaceChildren(ic("wb-sync-icon", s.state === "warn" ? "alert-triangle" : "refresh-cw"), h("span", { cls: "wb-label", text: s.short }));
 }
-/** The sync icon at the sidebar's foot: a click syncs now (with no remote yet it opens Settings › Git). */
+/** The sync row at the sidebar's foot: a click syncs now (with no remote yet it opens Settings › Git). */
 export function syncButton() {
-  const b = h("button", { id: "sync-btn", type: "button", cls: "clickable-icon sb-foot-btn wb-sync" });
+  const b = h("button", { id: "sync-btn", type: "button", cls: "sn-btn wb-sync" });
   b.addEventListener("click", () => { if (!syncAvailable()) { notice(st("unavailable")); return; } runSync(); });
   setTimeout(renderSyncButton, 0);
   return b;

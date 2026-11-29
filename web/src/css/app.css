@@ -15,21 +15,21 @@
 .sn-resizer.is-editor { grid-column: 4; grid-row: 2; flex-basis: 8px; }
 
 /* ---------- Sidebar */
-/* the sidebar, top to bottom: the vault, Go to note, New note and Today; the app's places; the notebooks and tags;
-   the vault's state, settings and folding at the foot (restyle RS-8 to RS-19) */
-.sb-head { display: flex; flex-direction: column; gap: var(--sp-8); padding: var(--sp-12) var(--sp-8) var(--sp-12); }
-.sb-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-8) var(--sp-12) var(--sp-12); }
-.sb-status { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-8); padding-inline-start: var(--sp-8); color: var(--faint); font-size: var(--fs-sm); }
-.sb-status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
-.sb-status.is-unsaved .sb-dot { background: var(--hue-orange-fg); }
-/* while the strip above the list says it (#22), the foot doesn't say it again; closed, or in another view, the foot keeps it */
-body:has(#board .sn-standing) .sb-status.is-unsaved > * { visibility: hidden; }
-button.clickable-icon.sb-foot-btn { flex: none; width: var(--ctl-m); height: var(--ctl-m); padding: 0; border-radius: var(--r-s); color: var(--muted); }
-@media (hover: hover) { button.clickable-icon.sb-foot-btn:hover { background: var(--hover-bg); color: var(--fg); } }
-.sb-foot-btn svg.svg-icon { width: var(--icon-m); height: var(--icon-m); }
+/* the sidebar, top to bottom, as Harbor's: the app and the sidebar's close button, Go to note…, Create; Notes, the agenda
+   and Files; Recent, the notebooks and their stacks, Tags; at the foot sync and the vault with its menu */
+.sb-head { display: flex; flex-direction: column; gap: var(--sp-8); padding: 0 var(--sp-8) var(--sp-8); }
+.sb-brand { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); height: 48px; padding: 0 0 0 var(--sp-4); }
+.sb-brand-name { display: flex; align-items: center; gap: var(--sp-8); min-width: 0; color: var(--ink); font-size: var(--fs-text); font-weight: var(--fw-semibold); letter-spacing: var(--ls-head); }
+.sb-brand-icon { flex: none; width: 20px; height: 20px; border-radius: var(--r-xs); }
+button.clickable-icon.sb-collapse { flex: none; width: var(--ctl-m); height: var(--ctl-m); padding: 0; border-radius: var(--r-s); color: var(--muted); }
+@media (hover: hover) { button.clickable-icon.sb-collapse:hover { background: var(--hover-bg); color: var(--fg); } }
+.sb-collapse svg.svg-icon { width: var(--icon-m); height: var(--icon-m); }
 @media (max-width: 820px) { .sb-collapse { display: none; } } /* the drawer closes on the grey around it */
-/* The sidebar's places: the agenda, Files and sync, as rows like the tree's, each with its count or state at the right */
+.sb-foot { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-8); }
+.sb-foot .sb-nav.is-foot { padding: 0; }
+.sb-foot .sb-nav.is-foot:not(:has(> :not([hidden]))) { display: none; }
+.sb-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+/* The sidebar's places: Notes, the agenda, Files and sync, as rows like the tree's, each with its count or state at the right */
 .sb-nav { display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--sp-8) var(--sp-12); }
 /* after Harbor: quiet rows in --muted that turn --fg under the pointer; the current place is a grey plate in --ink at 500 */
 .sb-nav button.sn-btn { justify-content: flex-start; gap: var(--sp-10); width: 100%; height: var(--ctl-l); padding: 0 var(--sp-10); border: 0; border-radius: var(--r-s);
@@ -41,9 +41,11 @@ button.clickable-icon.sb-foot-btn { flex: none; width: var(--ctl-m); height: var
 /* the sidebar's buttons keep their labels at every width (outweighing .sn-btn .wb-label in frame.css) */
 .sb-nav button.sn-btn .wb-label { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sb-nav .wb-counts { margin-inline-start: auto; }
-button.clickable-icon.sb-foot-btn.is-active { background: var(--sel); color: var(--ink); }
-.sb-foot .wb-sync[hidden] { display: none; }
-button.clickable-icon.sb-foot-btn.wb-sync:disabled { opacity: 1; cursor: default; }
+.sb-count { color: var(--faint); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.sb-nav button.sn-btn:is(:hover, .is-active) .sb-count { color: var(--muted); } /* --faint is for --bg and --win only */
+.sb-nav .wb-sync[hidden] { display: none; }
+.sb-nav button.sn-btn.wb-sync:disabled { opacity: 1; cursor: default; }
+.sb-nav .wb-sync.is-warn { color: var(--hue-orange-fg); }
 /* Search fields share one look: white with a hairline border, a 14px icon, the accent ring on focus
    (the sidebar's launcher, the board's filter, Files and Settings) */
 :is(button.sb-search, .sn-search, input.sn-set-search, input.fv-search) {
@@ -60,39 +62,33 @@ button.sb-search svg, .sn-search-icon svg, .fv-search-icon svg { width: var(--ic
 .fv-search-wrap { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
 .fv-search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--muted); pointer-events: none; }
 input.fv-search { width: 100%; padding: 0 var(--sp-10) 0 30px; }
-.sb-actions { display: flex; align-items: center; gap: var(--sp-8); }
-/* New note fills the row as the one filled button, in --cta (after Harbor's Create); Today beside it is a plain
-   white button with a hairline border; both at the field's height and the controls' corner */
+/* Create (after Harbor's): the one filled button, the sidebar's width, its + and name at the start and a caret at the end;
+   its menu, as wide as it, makes a note, opens today's note or captures a task */
 :where(.sn-welcome-actions) button.sn-btn.is-primary {
   height: var(--ctl-field); padding: 0 var(--sp-12); border-radius: var(--r-s); background: var(--cta); color: var(--on-accent);
   font-size: var(--fs-md); font-weight: var(--fw-semibold); gap: var(--sp-6);
 }
 @media (hover: hover) { :where(.sn-welcome-actions) button.sn-btn.is-primary:hover { background: var(--cta-hover); opacity: 1; } }
-button.sn-btn:is(.sb-new, .sb-today) { height: var(--ctl-field); padding: 0 var(--sp-12); gap: var(--sp-6); border: 1px solid var(--line); border-radius: var(--r-s);
-  background: var(--win); color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-medium); }
-@media (hover: hover) { button.sn-btn:is(.sb-new, .sb-today):hover { border-color: var(--line-hover); background: var(--hover-bg); opacity: 1; } }
-button.sn-btn:is(.sb-new, .sb-today) svg { width: var(--icon-m); height: var(--icon-m); color: var(--muted); }
-button.sn-btn.sb-new { border-color: transparent; background: var(--cta); color: var(--on-accent); box-shadow: var(--shadow-1); }
-@media (hover: hover) { button.sn-btn.sb-new:hover { border-color: transparent; background: var(--cta-hover); } }
-button.sn-btn.sb-new svg { color: var(--on-accent); }
-button.sn-btn.sb-new { flex: 1 1 auto; min-width: 0; justify-content: center; }
-button.sn-btn.sb-today { flex: none; }
-.sb-today .wb-label { display: inline; }
-/* when New note and Today don't both fit (shell.js measures): Today is the field's square, New note keeps the rest,
-   and its label ends in "…" only at the narrowest sidebar; the + never leaves the button */
-.sb-actions.is-tight button.sn-btn.sb-today { width: var(--ctl-field); padding: 0; justify-content: center; }
-.sb-actions.is-tight .sb-today .wb-label { display: none; }
-button.sn-btn.sb-new .wb-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.sn-btn.sb-new > :not(.wb-label) { flex: none; }
+button.sn-btn.sb-new { justify-content: flex-start; gap: var(--sp-8); width: 100%; height: 36px; padding: 0 var(--sp-12) 0 var(--sp-16); border: 0; border-radius: var(--r-s);
+  background: var(--cta); color: var(--on-accent); box-shadow: var(--shadow-1); font-size: var(--fs-md); font-weight: var(--fw-medium); }
+@media (hover: hover) { button.sn-btn.sb-new:hover { background: var(--cta-hover); opacity: 1; } }
+button.sn-btn.sb-new svg { flex: none; width: var(--icon-m); height: var(--icon-m); color: var(--on-accent); }
+button.sn-btn.sb-new .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+button.sn-btn.sb-new .sb-new-caret { opacity: .8; }
 .sn-keys-or { display: inline-flex; align-items: center; gap: var(--sp-6); }
 .sn-keys-or .sn-or { color: var(--faint); font-size: var(--fs-sm); }
-/* the vault: a square of the accent with its first letter, its name, a chevron to its menu */
-button.sb-account { justify-content: flex-start; gap: var(--sp-10); width: 100%; height: 36px; padding: 0 var(--sp-8);
-  border: 0; border-radius: var(--r-s); background: transparent; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold);
-}
+/* the vault, where Harbor has the account: a round plate of the accent with its first letter, its name and under it
+   what it is (or that a demo is not saved), the up-and-down chevrons of its menu */
+button.sb-account { justify-content: flex-start; gap: var(--sp-8); width: 100%; height: auto; padding: var(--sp-4) var(--sp-6);
+  border: 0; border-radius: var(--r-s); background: transparent; color: var(--ink); text-align: left; }
 @media (hover: hover) { button.sb-account:hover { background: var(--hover-bg); } }
-.sb-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--r-xs); background: var(--cta); color: var(--on-accent); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
-.sb-account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.sb-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-ink); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.sb-account-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.sb-account-name, .sb-account-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); line-height: 16px; }
+.sb-account-name { font-weight: var(--fw-medium); }
+.sb-account-sub { color: var(--muted); font-weight: var(--fw-regular); }
+.sb-account-sub.is-unsaved::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: var(--sp-6); border-radius: 50%; background: var(--hue-orange-fg); vertical-align: 1px; }
 button.sb-account .wb-caret svg { width: var(--icon-s); height: var(--icon-s); color: var(--faint); }
 
 /* the tree's tools on its "Cards" heading: they show with the pointer over the sidebar or the focus in them; touch shows them always */

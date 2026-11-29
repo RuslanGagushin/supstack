@@ -76,16 +76,30 @@
 /* ---------- Sidebar tree */
 .sn-tree { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--sp-8) var(--sp-16); }
 .sn-tree-empty { padding: var(--sp-12); font-size: var(--fs-ui); color: var(--muted); }
-.sn-outline .tree-item-self.sn-tree-row { align-items: center; user-select: none; min-height: var(--ctl-m); padding: var(--sp-4) var(--sp-8) var(--sp-4) var(--sp-2); border-radius: var(--r-s); color: var(--muted); font-size: var(--fs-md); gap: var(--sp-8); }
+.sn-outline .tree-item-self.sn-tree-row { align-items: center; user-select: none; min-height: var(--ctl-m); padding: var(--sp-4) var(--sp-8); border-radius: var(--r-s); color: var(--muted); font-size: var(--fs-md); gap: var(--sp-8); }
+/* a stack's fold, after Harbor's: its icon, which under the pointer or the keyboard turns into the arrow (right when
+   folded, down when open); a notebook with none inside has its icon alone, in the same column */
 .sn-outline .sn-tree-toggle {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-  width: 16px; height: 16px; border-radius: var(--r-xs); color: var(--faint);
+  width: 20px; height: 20px; margin-inline: calc(var(--sp-2) * -1); border-radius: var(--r-xs); color: inherit; cursor: pointer;
 }
-.sn-outline .sn-tree-toggle.is-leaf { visibility: hidden; }
-@media (hover: hover) { .sn-outline .sn-tree-toggle:hover { color: var(--muted); } }
-.sn-outline .sn-tree-toggle svg { width: 10px; height: 10px; stroke-width: 4px; transition: transform var(--dur-1) var(--ease); }
-.sn-outline .sn-tree-row:not(.is-open) .sn-tree-toggle svg { transform: rotate(-90deg); }
-.sn-tree-icon { flex: 0 0 auto; display: inline-flex; color: inherit; }
+.sn-tree-chev { display: none; }
+.sn-tree-chev svg { width: var(--icon-s); height: var(--icon-s); transition: transform var(--dur-1) var(--ease); }
+.sn-tree-row.is-open .sn-tree-chev svg { transform: rotate(90deg); }
+@media (hover: hover) {
+  .sn-outline .sn-tree-row:hover .sn-tree-toggle .sn-tree-icon { display: none; }
+  .sn-outline .sn-tree-row:hover .sn-tree-chev { display: inline-flex; }
+}
+.sn-aria-tree [role=treeitem]:focus-visible > .sn-tree-row .sn-tree-toggle .sn-tree-icon { display: none; }
+.sn-aria-tree [role=treeitem]:focus-visible > .sn-tree-row .sn-tree-chev { display: inline-flex; }
+.sn-tree-icon { flex: 0 0 auto; display: inline-flex; color: inherit; opacity: .7; }
+.sn-tree-star { flex: none; display: inline-flex; color: var(--star); }
+.sn-tree-star svg { width: var(--icon-xs); height: var(--icon-xs); fill: currentColor; }
+/* the row's "…", under the pointer, beside the count */
+.sn-outline button.clickable-icon.sn-tree-more { display: none; flex: none; width: 20px; height: 20px; margin-inline-start: auto; padding: 0; border-radius: var(--r-xs); color: var(--muted); }
+@media (hover: hover) { .sn-outline .sn-tree-row:hover button.clickable-icon.sn-tree-more { display: inline-flex; } }
+@media (hover: hover) { .sn-outline button.clickable-icon.sn-tree-more:hover { background: none; color: var(--fg); } }
+.sn-tree-more svg { width: var(--icon-m); height: var(--icon-m); }
 .sn-outline .sn-tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sn-outline .tree-item-flair-outer { flex: 0 0 auto; }
 .sn-tree-count { font-variant-numeric: tabular-nums; }

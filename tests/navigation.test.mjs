@@ -9,17 +9,25 @@ const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.st
 const visible = (sel) => ev((sel) => [...document.querySelectorAll(sel)].some((e) => getComputedStyle(e).display !== "none" && !e.hidden && e.getBoundingClientRect().height > 0), sel);
 
 describe("the sidebar's head (UI-25, UI-27)", () => {
-  test("the vault heads it, then three controls, each with its name: Go to note…, New note, Today; the palette is in the vault's menu", async () => {
-    for (const [lang, names] of [["ru", ["Перейти к заметке…", "Новая заметка", "Сегодня"]], ["en", ["Go to note…", "New note", "Today"]]]) {
+  test("as Harbor's: the app and its close button, then Go to note… and Create, whose menu makes a note, opens today's or captures a task; the vault and its menu at the foot", async () => {
+    for (const [lang, names, items] of [["ru", ["Перейти к заметке…", "Создать"], ["Новая заметка", "Сегодня", "Записать"]], ["en", ["Go to note…", "Create"], ["New note", "Today", "Capture"]]]) {
       await openVault({ lang });
       const r = await ev(() => [...document.querySelectorAll(".sb-head button")].filter((b) => b.getBoundingClientRect().width)
-        .map((b) => (b.classList.contains("sb-account") ? "vault" : (b.querySelector(".wb-label") || b).textContent.trim())));
-      assert.deepEqual(r, ["vault", ...names], lang);
+        .map((b) => (b.classList.contains("sb-collapse") ? "close" : (b.querySelector(".wb-label") || b).textContent.trim())));
+      assert.deepEqual(r, ["close", ...names], lang);
+      assert.equal(await ev(() => document.querySelector(".sb-brand").textContent), "Supstack");
+      await page().click(".sb-new");
+      assert.deepEqual(await ev(() => [...document.querySelectorAll(".menu .menu-item .menu-item-title > span:first-child")].map((x) => x.textContent)), items, lang);
+      assert.equal(await ev(() => Math.round(document.querySelector(".menu").getBoundingClientRect().width) >= Math.round(document.querySelector(".sb-new").getBoundingClientRect().width)), true, "the menu as wide as Create");
+      await page().keyboard.press("Escape");
+      await ev(() => document.body.click());
+      assert.equal(await ev(() => !!document.querySelector(".sn-side > .sb-foot .sb-account")), true, "the vault at the foot");
     }
     await page().click(".sb-head .sb-search");
     assert.equal(await visible(".prompt"), true, "Go to note… opens the note finder");
     await page().keyboard.press("Escape");
     await page().click(".sb-account");
+    assert.equal(await ev(() => document.querySelector(".menu").getBoundingClientRect().bottom <= document.querySelector(".sb-account").getBoundingClientRect().top), true, "the vault's menu opens above it");
     await page().click('.menu .menu-item:has-text("Commands…")');
     assert.equal(await ev(() => document.querySelector(".prompt-input")?.placeholder), "Type a command…");
     noErrors();

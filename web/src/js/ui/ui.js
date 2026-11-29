@@ -36,7 +36,8 @@ export class Menu {
   add(title, iconName, onClick, o = {}) { this.items.push({ title, icon: iconName, onClick, ...o }); return this; }
   sep() { if (this.items.length && this.items[this.items.length - 1] !== "sep") this.items.push("sep"); return this; }
   label(text) { this.items.push({ label: text }); return this; }
-  showAt(x, y) {
+  /** o.width: at least this wide (a menu as wide as its button, as Harbor's Create); o.above: its bottom at y (a menu from the sidebar's foot) */
+  showAt(x, y, o = {}) {
     const opener = document.activeElement;
     closeMenu();
     const m = h("div", { cls: "menu", role: "menu" });
@@ -46,7 +47,8 @@ export class Menu {
       if (it === "sep") { m.append(h("div", { cls: "menu-separator" })); continue; }
       if (it.label) { m.append(h("div", { cls: "menu-label", text: it.label })); continue; }
       const row = h("div", { cls: "menu-item" + (it.warning ? " is-warn" : "") + (it.disabled ? " is-disabled" : ""), role: "menuitem" },
-        it.icon ? ic("menu-item-icon", it.icon) : h("span", { cls: "menu-item-icon" }), h("span", { cls: "menu-item-title", text: it.title }),
+        it.icon ? ic("menu-item-icon", it.icon) : h("span", { cls: "menu-item-icon" }),
+        it.hint ? h("span", { cls: "menu-item-title has-hint" }, h("span", { text: it.title }), h("span", { cls: "menu-item-hint", text: it.hint })) : h("span", { cls: "menu-item-title", text: it.title }),
         it.checked ? ic("menu-item-check", "check") : null);
       row.tabIndex = -1;
       if (it.disabled) row.setAttribute("aria-disabled", "true");
@@ -55,10 +57,11 @@ export class Menu {
       row.addEventListener("click", (e) => { e.stopPropagation(); closeMenu(); it.onClick?.(e); });
       m.append(row);
     }
+    if (o.width) m.style.minWidth = o.width + "px";
     document.body.append(m);
     const r = m.getBoundingClientRect();
     m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + "px";
-    m.style.top = Math.max(8, y + r.height > innerHeight - 8 ? y - r.height : y) + "px";
+    m.style.top = Math.max(8, o.above ? y - r.height : y + r.height > innerHeight - 8 ? y - r.height : y) + "px";
     openMenuEl = m;
     menuOpener = opener instanceof HTMLElement && opener !== document.body ? opener : null;
     // with the keyboard in use (sn-kb, keyboard.js) the first item takes focus, so the arrow keys work at once;
@@ -70,7 +73,8 @@ export class Menu {
     if (e.clientX || e.clientY) this.showAt(e.clientX, e.clientY);
     else { const r = (e.currentTarget || e.target).getBoundingClientRect(); this.showAt(r.left, r.bottom + 4); }
   }
-  showBelow(el) { const r = el.getBoundingClientRect(); this.showAt(r.left, r.bottom + 4); }
+  showBelow(el, o = {}) { const r = el.getBoundingClientRect(); this.showAt(r.left, r.bottom + 4, o.match ? { width: r.width } : {}); }
+  showAbove(el, o = {}) { const r = el.getBoundingClientRect(); this.showAt(r.left, r.top - 4, { above: true, ...(o.match ? { width: r.width } : {}) }); }
 }
 document.addEventListener("mousedown", (e) => { if (openMenuEl && !openMenuEl.contains(e.target)) closeMenu(); }, true);
 window.addEventListener("blur", closeMenu);

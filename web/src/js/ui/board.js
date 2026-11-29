@@ -11,7 +11,7 @@ import { defaultEcho, Menu } from "./ui.js";
 import { createCard, deleteCards, dropCards, promptAddParent, promptAddTag, promptIcon, promptMove, saveCurrentView } from "./actions.js";
 import { attachLongPress, cardMenu, renderRow, syncRowStates } from "./cards.js";
 import { dnd } from "./dnd.js";
-import { expandTo, renderTree } from "./tree.js";
+import { expandTo, markNotes, renderTree } from "./tree.js";
 import { closeEditor, openEditor, refreshNotebookPath } from "./editor.js";
 import { setSide, sideToggle } from "./shell.js";
 import { openTasksView, renderTasksView } from "./agenda.js";
@@ -92,6 +92,7 @@ export function renderBoard(resetScroll = false) {
   const root = $("#board");
   if (!root || !vault.fs) return;
   $("#files-btn")?.classList.toggle("is-active", board.view === "files");
+  markNotes(!board.view && !board.target && !board.tagView);
   $("#app")?.classList.toggle("notes-layout", isNotesLayout());
   if (board.view === "tasks") { renderTasksView(root); return; }
   if (board.view === "files") { renderFilesView(root); return; }

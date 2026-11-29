@@ -17,6 +17,7 @@ body.theme-dark {
   --l2:#e3a46f; --l3:#c39cf0; --l7:#e2c162; --l8:#78c6d4;
   --todo:#ff7c70; --danger-fill:#c42f27; --accent-ink:#4da1fe; --img-edge:#ffffff1a;
   --list-bg: var(--bg);
+  --star: #fe9a00;
   color-scheme: dark;
 }
 body {
@@ -33,6 +34,8 @@ body {
   --sel-nav: #eaedf1;
   /* the list of notes: white cards on a grey lane (after Harbor); in dark themes the lane is the sidebar's, a step below the cards */
   --list-bg: var(--panel);
+  /* a pinned notebook's star (Harbor's amber) */
+  --star: #e8a200;
   /* the six hues of tags and notes (a plate and its text), and red for what is due or overdue (restyle, colours) */
   --hue-green-bg:#e4f4ea; --hue-green-fg:#1b6a41; --hue-blue-bg:#e4f1fe; --hue-blue-fg:#01598f; --hue-orange-bg:#fdeee0; --hue-orange-fg:#94460a;
   --hue-pink-bg:#fde8ef; --hue-pink-fg:#a12a55; --hue-yellow-bg:#fff3cc; --hue-yellow-fg:#7a5600; --hue-purple-bg:#f0eafd; --hue-purple-fg:#5a3db0;

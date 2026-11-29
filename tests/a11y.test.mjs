@@ -26,10 +26,10 @@ describe("roles for assistive technology (A11Y-1)", () => {
   test("the notebooks are a tree of tree items: level, open state and the open notebook said", async () => {
     await openVault();
     await ev(() => closeEditor(true));
-    const snap = await page().locator("#tree [role=tree]").first().ariaSnapshot();
-    assert.match(snap, /tree "Notebooks"/);
-    assert.match(snap, /treeitem "All notes" \[level=1\] \[selected\]/);
+    const snap = await page().locator('#tree [role=tree][aria-label="Notebooks"]').ariaSnapshot();
     assert.match(snap, /treeitem "History" \[level=1\]/);
+    // All notes is Notes in the navigation above the tree (as Harbor's): the current place, said so
+    assert.equal(await ev(() => document.querySelector("#notes-btn").getAttribute("aria-current")), "page");
     const items = () => ev(() => Object.fromEntries([...document.querySelectorAll("#tree [role=treeitem]")].map((x) => [document.getElementById(x.getAttribute("aria-labelledby"))?.textContent, [x.getAttribute("aria-level"), x.getAttribute("aria-expanded"), x.getAttribute("aria-selected")]])));
     assert.deepEqual((await items()).History, ["1", "false", "false"]);
     await ev(() => setTarget("cards/History.md"));
@@ -38,7 +38,7 @@ describe("roles for assistive technology (A11Y-1)", () => {
     await page().click('#tree [role=treeitem][data-key] .sn-tree-row:has-text("History") .sn-tree-toggle');
     const r = await items();
     assert.deepEqual(r.History, ["1", "true", "true"], "its branch is open");
-    assert.deepEqual(r["All notes"].slice(2), ["false"]);
+    assert.equal(await ev(() => document.querySelector("#notes-btn").getAttribute("aria-current")), null, "Notes is no longer the current place");
     assert.deepEqual(r["Roman Empire"], ["2", "false", "false"], "a notebook inside it, one level down");
     assert.equal(await ev(() => document.querySelector("#tree [role=treeitem][data-key] [role=group] [role=treeitem]") !== null), true, "children sit in a group");
     noErrors();
@@ -144,10 +144,10 @@ describe("the keyboard (A11Y-2)", () => {
   test("the tree: one Tab stop, the arrows move, open and close branches, Enter opens a notebook's list", async () => {
     await openVault();
     await ev(() => closeEditor(true));
-    assert.equal(await ev(() => [...document.querySelectorAll("#tree [role=tree]")].map((t) => t.querySelectorAll("[role=treeitem][tabindex='0']").length).join()), "1", "one stop per tree");
-    await page().focus("#tree [role=treeitem][tabindex='0']");
-    assert.equal((await focused()).name, "All notes");
-    const steps = [["ArrowDown", "History", "false"], ["ArrowRight", "History", "true"], ["ArrowRight", "Roman Empire", "false"], ["ArrowLeft", "History", "true"], ["ArrowLeft", "History", "false"], ["End", "Knowledge", "false"], ["Home", "All notes", null], ["ArrowDown", "History", "false"], ["ArrowDown", "Architecture", "false"]];
+    assert.equal(await ev(() => [...document.querySelectorAll("#tree [role=tree]")].map((t) => t.querySelectorAll("[role=treeitem][tabindex='0']").length).join()), "1,1", "one stop per tree (Recent, Notebooks)");
+    await page().focus("#tree [role=tree][aria-label=Notebooks] [role=treeitem][tabindex='0']");
+    assert.equal((await focused()).name, "History");
+    const steps = [["ArrowRight", "History", "true"], ["ArrowRight", "Roman Empire", "false"], ["ArrowLeft", "History", "true"], ["ArrowLeft", "History", "false"], ["End", "Knowledge", "false"], ["Home", "History", "false"], ["ArrowDown", "Architecture", "false"]];
     for (const [key, name, expanded] of steps) {
       await page().keyboard.press(key);
       const f = await focused();
