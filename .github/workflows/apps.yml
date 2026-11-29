@@ -122,6 +122,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Gradle and its plugins from the cache, not from Maven Central on every run: its rate limit (429 Too Many
+      # Requests) failed the build. The open-source basic provider; only main's runs save, as for the Rust cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - uses: android-actions/setup-android@v4
       - name: Install Android SDK parts
         run: |
@@ -171,6 +177,9 @@ jobs:
           fi
       - name: Build release APK
         working-directory: ${{ env.APP }}
+        # a download Maven Central refuses for a moment (429) is tried again, with a longer wait each time
+        env:
+          GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=8 -Dorg.gradle.internal.repository.initial.backoff=2000
         # openssl-src (libgit2's TLS) calls aarch64-linux-android-ranlib, which lives in the NDK's bin folder
         run: |
           export PATH="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
