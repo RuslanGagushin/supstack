@@ -291,6 +291,7 @@ export function settingsModal(tab) {
       item(t("setOpenNotes"), null, select(UI.openNotes === "edit" ? "edit" : "read", [["read", t("openRead")], ["edit", t("openEdit")]], (v) => { UI.openNotes = v; saveUI(); })),
       heading(t("setGroupView")),
       item(t("setDefaultSort"), null, select(S.defaultSort, [["manual", t("sortManual")], ["name", t("sortName")], ["modified", t("sortModified")], ["created", t("sortCreated")]], (v) => { S.defaultSort = v; save(); })),
+      vault.fs && item(t("setHierarchy"), t("setHierarchyDesc"), select(S.hierarchy === "folders" ? "folders" : "parents", [["parents", t("hierParents")], ["folders", t("hierFolders")]], (v) => { S.hierarchy = v; saveSettings(); close(); loadVault(vault.fs); })),
       item(t("setMaxCards"), null, text(S.maxCards, "1000", (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) { S.maxCards = Math.floor(n); save(); } }, "number")),
       storedIn(),
     ]],

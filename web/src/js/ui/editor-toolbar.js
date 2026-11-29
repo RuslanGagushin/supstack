@@ -7,7 +7,7 @@ import { baseName, hueOf } from "../core/util.js";
 import { dumpYaml, parentLinkpaths } from "../core/frontmatter.js";
 import { formatTable } from "../core/tables.js";
 import { editor, graph, PARENTS_FIELD, UI, vault } from "../services/state.js";
-import { checklistProgress, resolveLink } from "../services/vault.js";
+import { checklistProgress, foldersMode, resolveLink } from "../services/vault.js";
 import { $, h, ic, isMod, setIcon } from "./dom.js";
 import { Menu } from "./ui.js";
 import { addTags, fmTagList, promptAddParent, removeParent, removeTag, templateFor } from "./actions.js";
@@ -65,12 +65,15 @@ export function fillProps(host, path, n, o = {}) {
   }
   // the key is the frontmatter's own name; cut short in the narrow column, it says itself in full (and, for some, what it does) on hover
   const row = (iconName, key, ...val) => h("div", { cls: "sn-prop" }, h("div", { cls: "sn-prop-key", title: KEY_HINTS[key] ? t(KEY_HINTS[key]) : key }, ic("", iconName), h("span", { text: key })), h("div", { cls: "sn-prop-val" }, ...val));
-  // parents
-  const pv = [];
-  for (const p of graph.parentsOf(path).filter((x) => graph.has(x))) pv.push(parentChip(p, () => removeParent(path, p)));
-  for (const u of graph.unresolvedParentsOf(path)) { const c = h("span", { cls: "sn-chip is-s is-missing", title: t("parentMissing") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: u })); const x = ic("sn-chip-x", "x"); x.addEventListener("click", () => removeParent(path, u)); c.append(x); pv.push(c); }
-  const addP = ic("sn-prop-add", "plus"); addP.title = t("menuAddParent"); addP.addEventListener("click", () => promptAddParent([path]));
-  props.append(row("git-fork", field, ...pv, addP));
+  // parents; in folder mode a note is in its folder, and a parents: field is only text
+  const folders = foldersMode();
+  if (!folders) {
+    const pv = [];
+    for (const p of graph.parentsOf(path).filter((x) => graph.has(x))) pv.push(parentChip(p, () => removeParent(path, p)));
+    for (const u of graph.unresolvedParentsOf(path)) { const c = h("span", { cls: "sn-chip is-s is-missing", title: t("parentMissing") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: u })); const x = ic("sn-chip-x", "x"); x.addEventListener("click", () => removeParent(path, u)); c.append(x); pv.push(c); }
+    const addP = ic("sn-prop-add", "plus"); addP.title = t("menuAddParent"); addP.addEventListener("click", () => promptAddParent([path]));
+    props.append(row("git-fork", field, ...pv, addP));
+  }
   // tags (frontmatter)
   const fmTags = fmTagList(n.fm);
   const tagVals = fmTags.map((tg) => {
@@ -95,7 +98,7 @@ export function fillProps(host, path, n, o = {}) {
   const tpl = templateFor(path);
   if (tpl) props.append(row("layout-template", "child_template", h("a", { cls: "sn-chip is-s", href: "#", onClick: (e) => { e.preventDefault(); openEditor(tpl); } }, ic("sn-chip-icon", "layout-template"), h("span", { text: baseName(tpl) }))));
   // others
-  const known = new Set([field, "tags", "tag", "child_template"]);
+  const known = new Set([...(folders ? [] : [field]), "tags", "tag", "child_template"]);
   const others = Object.entries(n.fm).filter(([k]) => !known.has(k));
   for (const [k, v] of others) {
     // the order of a notebook's notes is a row of those notes, first to last, each opening the note; one that no longer

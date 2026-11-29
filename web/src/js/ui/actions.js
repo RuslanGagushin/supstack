@@ -1,5 +1,5 @@
 /* =========================================================
-   Card actions: create, link to parents, move, color, icon, template, delete, rename, pins and views
+   Card actions: create, link to parents, move, template, delete, rename, pins and views
    ========================================================= */
 import { t } from "../core/i18n.js";
 import { baseName, dirName } from "../core/util.js";
@@ -7,7 +7,7 @@ import { composeBody, dumpYaml, extractLinkpath, fillTemplate, parentLinkpaths, 
 import { reorderBlock } from "../core/graph.js";
 import { board, editor, graph, PARENTS_FIELD, S, tree, vault } from "../services/state.js";
 import { CARDS, inFolder, vaultFolder } from "../services/folders.js";
-import { indexNames, linkText, manualCmp, parseNote, persistBoard, resolveLink, saveSettings } from "../services/vault.js";
+import { foldersMode, indexNames, isFolderOnly, isIndexNote, linkText, manualCmp, parseNote, persistBoard, resolveLink, saveSettings } from "../services/vault.js";
 import { removeNote, txn, updateFM, writeRaw } from "../services/save.js";
 import { syncHook } from "../services/sync.js";
 import { confirmModal, notice, promptModal, suggestModal } from "./ui.js";
@@ -24,6 +24,8 @@ function uniquePath(folder, title) {
   while (taken(p)) p = `${base} ${i++}.md`;
   return p;
 }
+/** In folder mode a note's notebook is its folder: moving notes between folders is not there yet. */
+function folderBound() { if (!foldersMode()) return false; notice(t("foldersNoMove")); return true; }
 export function templateFor(path) {
   const lp = parentLinkpaths(vault.notes.get(path)?.fm?.child_template)[0];
   return lp ? resolveLink(lp, path) : null;
@@ -31,8 +33,9 @@ export function templateFor(path) {
 export async function createCard(title, parentPath, body = "", templatePath = undefined, { open = false, tags = [] } = {}) {
   const field = PARENTS_FIELD;
   const clean = sanitizeTitle(title) || t("untitled");
-  // in cards/, next to its parent when the parent is there too
-  const folder = parentPath && inFolder(parentPath, CARDS) ? dirName(parentPath) : vaultFolder(CARDS);
+  // in folder mode, in the notebook's folder (or beside a note); else in cards/, next to its parent when the parent is there too
+  const folders = foldersMode();
+  const folder = folders ? (parentPath ? dirName(parentPath) : "") : parentPath && inFolder(parentPath, CARDS) ? dirName(parentPath) : vaultFolder(CARDS);
   const path = uniquePath(folder, clean);
   let fm = {}, tplBody = "";
   const tpl = templatePath === undefined ? (parentPath ? templateFor(parentPath) : null) : templatePath;
@@ -45,7 +48,7 @@ export async function createCard(title, parentPath, body = "", templatePath = un
     }
     tplBody = fillTemplate(tn.body, clean, now);
   }
-  if (parentPath) fm = { [field]: [`[[${linkText(parentPath)}]]`], ...fm };
+  if (parentPath && !folders) fm = { [field]: [`[[${linkText(parentPath)}]]`], ...fm };
   if (tags.length) fm.tags = [...new Set([...toStringList(fm.tags), ...tags])];
   const raw = (Object.keys(fm).length ? "---\n" + dumpYaml(fm) + "---\n" : "") + composeBody(tplBody, body);
   await txn(null, async () => { await writeRaw(path, raw); return t("cardCreated", { name: baseName(path) }); });
@@ -54,6 +57,7 @@ export async function createCard(title, parentPath, body = "", templatePath = un
   return path;
 }
 export async function addParent(child, parent) {
+  if (folderBound()) return;
   if (child === parent) return notice(t("selfParent"));
   if (graph.isDescendant(child, parent)) return notice(t("cannotNest", { child: baseName(child), parent: baseName(parent) }));
   if (graph.parentsOf(child).includes(parent)) return notice(t("alreadyParent", { parent: baseName(parent) }));
@@ -73,6 +77,7 @@ function withoutParent(list, child, parentPath) {
   });
 }
 export async function removeParent(child, parentPathOrLinkpath) {
+  if (folderBound()) return;
   const field = PARENTS_FIELD;
   await txn(t("parentRemoved", { name: baseName(parentPathOrLinkpath) }), () => updateFM(child, (fm) => {
     const list = withoutParent(toStringList(fm[field]), child, parentPathOrLinkpath);
@@ -81,6 +86,7 @@ export async function removeParent(child, parentPathOrLinkpath) {
 }
 /** Drop or bulk move: items [{child, from}], to (null — root), move (true) or add a parent, anchor before/after a sibling. */
 export async function dropCards(items, toParent, move, anchor) {
+  if (folderBound()) return;
   const field = PARENTS_FIELD;
   const seen = new Set();
   const ok = [];
@@ -137,6 +143,7 @@ export async function dropCards(items, toParent, move, anchor) {
   if (order && board.sort !== "manual") { board.sort = "manual"; persistBoard(); renderBoard(); notice(t("switchedManual")); }
 }
 export async function setChildTemplate(parent, tplPath) {
+  if (isFolderOnly(parent)) return notice(t("foldersNoIndex"));
   await txn(tplPath ? t("templateSet", { name: baseName(tplPath) }) : t("templateRemoved"), () => updateFM(parent, (fm) => {
     if (tplPath) fm.child_template = `[[${linkText(tplPath)}]]`; else delete fm.child_template;
   }));
@@ -166,6 +173,7 @@ export async function deleteCards(paths) {
 }
 /** Rename a card and update links to it everywhere. */
 export async function renameCard(path, newTitle) {
+  if (foldersMode() && isIndexNote(path)) { notice(t("foldersNoRename")); return path; }
   const clean = sanitizeTitle(newTitle);
   if (!clean || clean === baseName(path)) return path;
   const newPath = (dirName(path) ? dirName(path) + "/" : "") + clean + ".md";

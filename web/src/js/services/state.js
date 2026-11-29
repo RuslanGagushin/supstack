@@ -8,6 +8,8 @@ import { lsGet, lsSet } from "./storage.js";
 export const DEFAULTS = {
   pinned: [], savedViews: [], language: "auto", defaultSort: "manual",
   outlineSort: "manual", maxCards: 1000,
+  // where notebooks come from: "parents" — notes with notes in them (the parents: field); "folders" — the vault's folders
+  hierarchy: "parents",
 };
 export const UI = Object.assign({ theme: "auto", sideW: 256, editorW: 560, listW: 360, sideOpen: true, lang: "auto", openNotes: "read" }, lsGet("sn-ui", {}));
 delete UI.style; delete UI.font; delete UI.writeFont; // retired settings

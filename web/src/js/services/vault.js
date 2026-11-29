@@ -27,11 +27,19 @@ export function checklistProgress(path) {
   return c.prog.n ? c.prog : null;
 }
 export function isMd(p) { return /\.md$/i.test(p); }
+/** Notebooks are the vault's folders (Settings › Notebooks), not notes with notes in them. */
+export const foldersMode = () => S.hierarchy === "folders";
+const isHidden = (p) => p.split("/").some((s) => s.startsWith("."));
 export function isCard(path) {
   if (!isMd(path)) return false;
+  if (foldersMode()) return !isHidden(path) && !inFolder(path, ATTACHMENTS);
   if (!inFolder(path, CARDS) && !inFolder(path, DAILY)) return false;
   return true;
 }
+/** A folder's own note: index.md inside it (any letter case), the notebook's description. */
+export const isIndexNote = (p) => p.includes("/") && /^index\.md$/i.test(p.slice(p.lastIndexOf("/") + 1));
+/** In folder mode a notebook is its folder's index.md, whether the file is there or not; one that is not is only in the graph. */
+export const isFolderOnly = (p) => foldersMode() && isIndexNote(p) && !vault.notes.has(p);
 /** A note from its text. `cached` (from services/index-cache.js, for this same text) skips parsing the frontmatter, tags and links. */
 export function parseNote(path, raw, mtime, cached = null) {
   const { fm: fmRaw, body } = splitNote(raw);
@@ -92,7 +100,22 @@ export function linkText(path) {
   const name = baseName(path);
   return (vault.byName.get(name.toLowerCase()) || []).length > 1 ? path.replace(/\.md$/i, "") : name;
 }
+/** Folder mode: each folder is a notebook (its index.md, there or not) in the folder above it; each note is in its folder. */
+function buildFolderGraph() {
+  const g = new HierarchyGraph();
+  const cards = [...vault.notes.keys()].filter(isCard);
+  const nodeOf = new Map(); // folder -> its notebook's path
+  for (const p of cards) if (isIndexNote(p)) nodeOf.set(dirName(p), p);
+  const node = (dir) => { let n = nodeOf.get(dir); if (!n) nodeOf.set(dir, (n = dir + "/index.md")); return n; };
+  const linksOf = (p) => (vault.notes.get(p)?.links ?? []).map((lp) => resolveLink(lp, p)).filter(Boolean);
+  const dirs = new Set();
+  for (const p of cards) for (let d = dirName(p); d && !dirs.has(d); d = dirName(d)) dirs.add(d);
+  for (const d of dirs) { const up = dirName(d); g.setNode(node(d), up ? [node(up)] : [], [], linksOf(node(d)), []); }
+  for (const p of cards) { if (isIndexNote(p)) continue; const d = dirName(p); g.setNode(p, d ? [node(d)] : [], [], linksOf(p), []); }
+  return g;
+}
 export function buildGraph() {
+  if (foldersMode()) return buildFolderGraph();
   const g = new HierarchyGraph();
   const field = PARENTS_FIELD;
   for (const n of vault.notes.values()) {
@@ -208,7 +231,7 @@ export async function readVault(fs) {
   reportUnreadable(failed.sort());
   indexNames();
   await loadSettings();
-  const moved = await gatherNotes();
+  const moved = foldersMode() ? new Map() : await gatherNotes();
   const saved = lsGet(boardKey(), null);
   Object.assign(board, {
     target: null, sort: S.defaultSort, compact: false,
