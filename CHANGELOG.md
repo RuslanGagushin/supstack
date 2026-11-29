@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 0.52.0
+
+- A new look, after the Harbor notes app: cool blue-grey surfaces, navy text and a calmer blue; the list of notes is white cards on a grey lane with the open note ringed in blue; the note's title, headings and text are larger (16px text), blocks sit closer together, links to notes are blue chips and quotes, code and menus are quieter. The sidebar is laid out as Harbor's: Create (a new note or today's note), Notes and Files, then Recent, the notebooks — a notebook of notebooks is a stack that folds by its icon — and Tags, with the vault, its settings and the theme at the bottom. On a desktop the window always has three columns: with no note open, the note's side says "Select a note" and offers a new one.
+
 ## 0.51.0
 
 - Supstack is now a notes app: tasks, the agenda, Capture, reminders, the quick capture shortcut and the Android task widget are gone, as task management has moved to a separate app. Checklists in notes stay (`- [ ]` and `- [x]`, a click or Ctrl+Enter ticks them), and a vault's `.supstack/tasks.jsonl` from earlier versions is left as it is and still synced by git. Org-style `:tags:` at the end of a heading or a line are no longer drawn as chips: they are the note's text, and only `#tags` are tags.
