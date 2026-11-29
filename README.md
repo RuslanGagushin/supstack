@@ -40,7 +40,7 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 | Platform | Download | Vault access |
 |---|---|---|
 | Windows 10/11 | `.msi` or `-setup.exe` (about 10 MB, uses the built-in WebView2) | any folder, read and written in place |
-| macOS 11+ | universal `.dmg` (Apple Silicon and Intel) | any folder, read and written in place |
+| macOS 11+ | `.dmg` for Apple Silicon (M1 and later; Intel Macs: version 0.50 is the last) | any folder, read and written in place |
 | Android 7+ | `.apk` (64-bit ARM) | any folder you pick with the system picker, kept across restarts |
 
 ---

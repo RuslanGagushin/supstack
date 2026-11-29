@@ -26,9 +26,10 @@ serde_json = "1"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
+# thin LTO and the default codegen units: a release compiles in a fraction of the time of fat LTO with one unit,
+# for an app a little larger
 [profile.release]
-codegen-units = 1
-lto = true
+lto = "thin"
 opt-level = "s"
 panic = "abort"
 strip = true

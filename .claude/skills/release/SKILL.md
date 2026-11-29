@@ -59,7 +59,7 @@ git push origin vX.Y.Z
 
 ## 5. Follow the build
 
-- `gh run list --limit 3` shows "Build apps" and "Tests" for the tag. A build takes about 15 minutes.
+- `gh run list --limit 3` shows "Build apps" and "Tests" for the tag. A build takes about 5–10 minutes with the cache that the runs on `main` keep (more when the dependencies change).
   Don't poll in a loop: check once later, or `gh run watch <id>` in the background.
 - On failure: `gh run view <id> --log-failed`, fix on `main`, then move the tag:
   `git tag -f vX.Y.Z && git push -f origin vX.Y.Z` (only while the release isn't public yet), or release a patch.

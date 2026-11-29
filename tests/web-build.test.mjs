@@ -72,7 +72,7 @@ test("scripts/updater-manifest.mjs lists the signed Windows and macOS bundles in
   assert.equal(m.version, "0.8.0");
   assert.deepEqual(m.platforms["windows-x86_64"], { signature: "WINSIG", url: "https://github.com/you/repo/releases/download/v0.8.0/Supstack_0.8.0_x64-setup.exe" });
   assert.deepEqual(m.platforms["darwin-aarch64"], { signature: "MACSIG", url: "https://github.com/you/repo/releases/download/v0.8.0/Supstack.app.tar.gz" });
-  assert.deepEqual(m.platforms["darwin-x86_64"], m.platforms["darwin-aarch64"]);
+  assert.equal(m.platforms["darwin-x86_64"], undefined, "an Intel Mac is not offered an Apple Silicon build");
   // unsigned builds: nothing to offer, no manifest
   const bare = mkdtempSync(join(tmpdir(), "sn-release-"));
   writeFileSync(join(bare, "Supstack_0.8.0_x64-setup.exe"), "exe");
