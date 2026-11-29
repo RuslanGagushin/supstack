@@ -74,13 +74,13 @@ export async function openNativeApp({ notes = { "Home.md": "# Home\n\n- TODO Wri
     window.__invokes = [];
     // the disk: path → { text, mtime }; a test changes it through window.__vaultFiles as another program would
     const files = window.__vaultFiles = {};
+    const dirs = window.__vaultDirs = new Set();
     for (const [p, v] of Object.entries(notes)) files[p] = typeof v === "string" ? { text: v, mtime: 1 } : { text: v.text, mtime: v.mtime ?? 1 };
     const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
     let clock = 1;
     const vault = {
-      exists: (a) => a.path === "" || a.path in files,
-      // as the plugin lists a folder: hidden files (.supstack/…) are read by name, never listed
-      list: () => Object.keys(files).filter((path) => !path.split("/").some((x) => x.startsWith("."))).map((path) => ({ path, mtime: files[path].mtime, size: new TextEncoder().encode(files[path].text).length })), // bytes, as on disk
+      exists: (a) => a.path === "" || a.path in files || dirs.has(a.path) || Object.keys(files).some((p) => p.startsWith(a.path + "/")),
+      list: () => [...[...dirs].map((path) => ({ path, directory: true })), ...Object.keys(files).filter((path) => !path.replace(/\/\.gitkeep$/, "").split("/").some((x) => x.startsWith("."))).map((path) => ({ path, mtime: files[path].mtime, size: new TextEncoder().encode(files[path].text).length }))],
       read: (a) => ({ data: a.binary ? b64(files[a.path].text) : files[a.path].text, mtime: files[a.path].mtime }),
       write: (a) => { const mtime = Math.max(Date.now(), ++clock); files[a.path] = { text: a.text ?? atob(a.base64), mtime }; return mtime; },
       remove: (a) => { delete files[a.path]; return null; },

@@ -5,6 +5,7 @@ const COMMANDS: &[&str] = &[
     "write",
     "remove",
     "remove_dir",
+    "move_path",
     "list_dir",
     "exists",
     "git_sync",

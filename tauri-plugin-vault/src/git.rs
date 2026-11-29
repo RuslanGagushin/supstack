@@ -476,9 +476,10 @@ fn conflict_path(path: &str) -> String {
 
 fn commit_local(repo: &Repository, sig: &Signature) -> Result<bool> {
     let mut index = repo.index()?;
-    // half-written files (`.name.supstack-tmp`) never go into a commit, even where an older .gitignore lists only the old suffix
-    let mut skip_tmp = |path: &Path, _: &[u8]| -> i32 { i32::from(path.to_string_lossy().ends_with(".supstack-tmp")) };
-    index.add_all(["*"].iter(), git2::IndexAddOption::DEFAULT, Some(&mut skip_tmp))?;
+    // Keep trash and half-written files local, including in an existing repository with its own .gitignore.
+    let mut skip_private =
+        |path: &Path, _: &[u8]| -> i32 { i32::from(path.starts_with(".trash") || path.to_string_lossy().ends_with(".supstack-tmp")) };
+    index.add_all(["*"].iter(), git2::IndexAddOption::DEFAULT, Some(&mut skip_private))?;
     index.update_all(["*"].iter(), None)?;
     index.write()?;
     let tree_id = index.write_tree()?;
@@ -716,12 +717,13 @@ mod mirror {
 
     /// The picked folder, as the mirror uses it.
     pub(crate) trait Folder {
-        /// every visible file (no name starting with a dot) and the [`HIDDEN`] ones there are, with their stamps
+        /// Every visible file, `.gitkeep` markers and the [`HIDDEN`] files, with their stamps.
         fn list(&self) -> Result<Listing>;
         fn read(&self, path: &str) -> Result<Vec<u8>>;
         /// writes the file, creating folders on the way; returns its new mtime
         fn write(&self, path: &str, bytes: Vec<u8>) -> Result<f64>;
         fn remove(&self, path: &str) -> Result<()>;
+        fn prune_empty_dir(&self, path: &str);
     }
 
     /// path → (mtime in ms, size) of the picked folder's files
@@ -765,12 +767,13 @@ mod mirror {
             let Ok(rd) = fs::read_dir(dir) else { return };
             for item in rd.flatten() {
                 let name = item.file_name().to_string_lossy().into_owned();
-                if name.starts_with('.') {
+                let marker = name == ".gitkeep";
+                if name.starts_with('.') && !marker {
                     continue;
                 }
                 let rel = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };
                 let Ok(meta) = item.metadata() else { continue };
-                if meta.is_dir() {
+                if meta.is_dir() && !marker {
                     walk(&item.path(), &rel, out);
                 } else if meta.is_file() {
                     let m = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos() as u64);
@@ -841,6 +844,7 @@ mod mirror {
                 manifest.insert(path.clone(), (mtime, size));
             }
         }
+        let mut empty_candidates = Vec::new();
         for path in gone {
             // edited here while the other side removed it: the edit stays
             if edited(path) {
@@ -849,6 +853,15 @@ mod mirror {
             trace(&format!("remove {path}"));
             let _ = folder.remove(path);
             manifest.remove(path);
+            if let Some(dir) = path.strip_suffix("/.gitkeep") {
+                empty_candidates.push(dir);
+            }
+        }
+        // A remote rename or delete removed the marker. Don't resurrect the old folder on the phone.
+        // Children must go first; pruning must never delete a directory that still has any content.
+        empty_candidates.sort_unstable_by_key(|dir| std::cmp::Reverse(dir.len()));
+        for dir in empty_candidates {
+            folder.prune_empty_dir(dir);
         }
         Ok(true)
     }
@@ -972,8 +985,9 @@ mod mirror {
         impl<R: Runtime> Folder for AppFolder<'_, R> {
             fn list(&self) -> Result<Listing> {
                 let vault = self.app.vault();
-                let mut out: Listing = vault.list(self.root.to_owned())?.into_iter().map(|e| (e.path, (e.mtime, e.size))).collect();
-                // the listing leaves hidden files out
+                let mut out: Listing =
+                    vault.list(self.root.to_owned())?.into_iter().filter(|e| !e.directory).map(|e| (e.path, (e.mtime, e.size))).collect();
+                // The listing leaves hidden files other than .gitkeep out.
                 for path in HIDDEN {
                     if vault.exists(self.root.to_owned(), path.to_owned()).unwrap_or(false) {
                         let r = vault.read(self.root.to_owned(), path.to_owned(), true)?;
@@ -991,6 +1005,9 @@ mod mirror {
             }
             fn remove(&self, path: &str) -> Result<()> {
                 self.app.vault().remove(self.root.to_owned(), path.to_owned())
+            }
+            fn prune_empty_dir(&self, path: &str) {
+                let _ = self.app.vault().remove_dir(self.root.to_owned(), path.to_owned(), true);
             }
         }
 
@@ -1292,7 +1309,7 @@ mod tests {
             fn walk(dir: &Path, prefix: &str, out: &mut mirror::Listing) {
                 for item in fs::read_dir(dir).unwrap().flatten() {
                     let name = item.file_name().to_string_lossy().into_owned();
-                    if name.starts_with('.') {
+                    if name.starts_with('.') && name != ".gitkeep" {
                         continue;
                     }
                     let rel = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };
@@ -1331,6 +1348,9 @@ mod tests {
         }
         fn remove(&self, path: &str) -> Result<()> {
             Ok(fs::remove_file(self.dir.join(path))?)
+        }
+        fn prune_empty_dir(&self, path: &str) {
+            let _ = fs::remove_dir(self.dir.join(path));
         }
     }
 
@@ -1430,6 +1450,39 @@ mod tests {
         mirror::sync_folder(&phone, &base, &c).unwrap();
         sync_repo(&a, &c).unwrap();
         assert!(fs::read_to_string(a.join(file)).unwrap().contains("from the phone"));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn an_empty_inbox_survives_sync_and_follows_a_remote_rename() {
+        let (tmp, c, a, phone, base) = phone_setup("empty-inbox");
+        fs::create_dir(phone.dir.join("00-Inbox")).unwrap();
+        fs::write(phone.dir.join("00-Inbox/.gitkeep"), b"").unwrap();
+        fs::write(phone.dir.join("00-Inbox/New.md"), b"new").unwrap();
+        mirror::sync_folder(&phone, &base, &c).unwrap();
+        sync_repo(&a, &c).unwrap();
+        assert!(a.join("00-Inbox/New.md").is_file());
+
+        fs::rename(phone.dir.join("00-Inbox/New.md"), phone.dir.join("New.md")).unwrap();
+        mirror::sync_folder(&phone, &base, &c).unwrap();
+        sync_repo(&a, &c).unwrap();
+        assert!(!a.join("00-Inbox/New.md").exists());
+        assert!(a.join("00-Inbox/.gitkeep").is_file(), "Git kept the empty inbox");
+
+        fs::rename(a.join("00-Inbox"), a.join("01-Inbox")).unwrap();
+        sync_repo(&a, &c).unwrap();
+        mirror::sync_folder(&phone, &base, &c).unwrap();
+        assert!(!phone.dir.join("00-Inbox").exists(), "the old empty directory did not stick around");
+        assert!(phone.dir.join("01-Inbox/.gitkeep").is_file());
+
+        // A vault may already have its own .gitignore with no trash rule.
+        fs::write(a.join(".gitignore"), "").unwrap();
+        fs::create_dir(a.join(".trash")).unwrap();
+        fs::rename(a.join("01-Inbox"), a.join(".trash/01-Inbox")).unwrap();
+        sync_repo(&a, &c).unwrap();
+        mirror::sync_folder(&phone, &base, &c).unwrap();
+        assert!(!base.join("tree/.trash").exists());
+        assert!(!phone.dir.join("01-Inbox").exists());
         let _ = fs::remove_dir_all(&tmp);
     }
 

@@ -4,12 +4,12 @@
 import { LANG, t } from "../core/i18n.js";
 import { baseName, norm, plainText, previewText, hueOf } from "../core/util.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { checklistProgress, linkText } from "../services/vault.js";
+import { checklistProgress, foldersMode, isFolderOnly, isNotebook, linkText } from "../services/vault.js";
 import { filterActive } from "../core/board-model.js";
 import { attachmentUrl, firstImage } from "../services/attachments.js";
 import { $, $$, h, ic, isMod } from "./dom.js";
 import { Menu, notice, promptModal } from "./ui.js";
-import { createCard, deleteCards, promptAddParent, promptAddTag, promptMove, promptRemoveParent, promptTemplate, removeParent, setChildTemplate, templateFor, togglePin } from "./actions.js";
+import { addNotebookDescription, createCard, deleteCards, promptAddParent, promptAddTag, promptMove, promptNotebook, promptRemoveParent, promptTemplate, removeParent, renameCard, setChildTemplate, templateFor, togglePin } from "./actions.js";
 import { openTagView, setLastFocused, setTarget, toggleSelect } from "./board.js";
 import { dnd } from "./dnd.js";
 import { openEditor } from "./editor.js";
@@ -56,7 +56,7 @@ function highlight(root, tokens) {
 /** Ids that tie a row to its description (aria-describedby). */
 let rowIds = 0;
 /** Whether `path` is a notebook (has children): it is a row of the notebooks at the top of a list. */
-const isFolder = (path) => graph.childrenOf(path).length > 0;
+const isFolder = isNotebook;
 /** A drop before or after a row reorders within its group (notebooks or notes); onto a row of the other group it can only go inside. */
 function rowDrop(path, via) {
   const mine = isFolder(path);
@@ -170,7 +170,7 @@ export function renderRow(path, via, folder = false) {
   }
   // in a search a notebook is a full row too: the button on the right (or →) goes inside, ← comes back out
   const kids = graph.childrenOf(path).length;
-  if (kids) {
+  if (isNotebook(path)) {
     row.classList.add("has-kids");
     // a pointer's way in, out of the Tab order and hidden as a control: → does the same, and the row's description says it
     const enter = h("button", { cls: "sn-row-enter", type: "button", id: "sn-row-enter-" + rowIds, tabindex: "-1", "aria-hidden": "true", "aria-label": t("rowEnter", { n: kids }), title: t("rowEnter", { n: kids }), onClick: (e) => { e.stopPropagation(); enterRow(path); } },
@@ -178,7 +178,7 @@ export function renderRow(path, via, folder = false) {
     row.append(enter);
   }
   // the option is named by its title; where it is, when it changed, its tasks and tags are its description
-  row.setAttribute("aria-describedby", meta.id + (kids ? " sn-row-enter-" + rowIds : ""));
+  row.setAttribute("aria-describedby", meta.id + (isNotebook(path) ? " sn-row-enter-" + rowIds : ""));
 
   row.addEventListener("click", (e) => {
     if (e.shiftKey || board.selectMode) { e.preventDefault(); toggleSelect(path); return; }
@@ -227,23 +227,31 @@ export function attachLongPress(el, open) {
 }
 export function cardMenu(path, via = null) {
   const m = new Menu();
-  if (graph.childrenOf(path).length) m.add(t("menuOpenNotebook"), "folder-open", () => setTarget(path));
-  m.add(t("menuEdit"), "pencil", () => openEditor(path));
+  const folders = foldersMode(), notebook = isNotebook(path), noDescription = isFolderOnly(path);
+  if (notebook) m.add(t("menuOpenNotebook"), "folder-open", () => setTarget(path));
+  if (noDescription) m.add(t("folderDescription"), "file-plus", () => addNotebookDescription(path));
+  else m.add(t("menuEdit"), "pencil", () => openEditor(path));
+  if (folders && notebook) m.add(t("folderRename"), "pencil", async () => {
+    const title = await promptModal(t("folderRename"), baseName(path));
+    if (title) await renameCard(path, title);
+  });
   m.sep();
-  m.add(t("menuNewChild"), "plus", async () => { const title = await promptModal(t("menuNewChild")); if (title) createCard(title, path); });
+  if (!folders || notebook) m.add(t(folders ? "newCard" : "menuNewChild"), "plus", async () => { const title = await promptModal(t(folders ? "newCard" : "menuNewChild")); if (title) createCard(title, path); });
+  if (folders && notebook) m.add(t("folderNewInside"), "folder-plus", () => promptNotebook(path));
   const tpl = templateFor(path);
-  m.add(tpl ? t("menuChangeTemplate", { name: baseName(tpl) }) : t("menuSetTemplate"), "layout-template", () => promptTemplate(path));
+  if (!noDescription && (!folders || notebook)) m.add(tpl ? t("menuChangeTemplate", { name: baseName(tpl) }) : t("menuSetTemplate"), "layout-template", () => promptTemplate(path));
   if (tpl) m.add(t("menuRemoveTemplate"), "x", () => setChildTemplate(path, null));
-  m.add(t("menuAddParent"), "git-merge", () => promptAddParent([path]));
+  if (!folders) m.add(t("menuAddParent"), "git-merge", () => promptAddParent([path]));
   m.add(t("menuMoveTo"), "folder-input", () => promptMove([{ child: path, from: via ?? graph.parentsOf(path)[0] ?? null }]));
-  if (via && graph.parentsOf(path).includes(via)) m.add(t("menuRemoveFrom", { name: baseName(via) }), "unlink", () => removeParent(path, via));
-  else if (graph.parentsOf(path).length || graph.unresolvedParentsOf(path).length) m.add(t("menuRemoveParent"), "unlink", () => promptRemoveParent(path));
-  m.add(t("menuAddTag"), "tag", () => promptAddTag([path]));
+  if (!folders) {
+    if (via && graph.parentsOf(path).includes(via)) m.add(t("menuRemoveFrom", { name: baseName(via) }), "unlink", () => removeParent(path, via));
+    else if (graph.parentsOf(path).length || graph.unresolvedParentsOf(path).length) m.add(t("menuRemoveParent"), "unlink", () => promptRemoveParent(path));
+  }
+  if (!noDescription) m.add(t("menuAddTag"), "tag", () => promptAddTag([path]));
   m.sep();
   m.add(S.pinned.includes(path) ? t("unpin") : t("pin"), S.pinned.includes(path) ? "pin-off" : "pin", () => togglePin(path));
-  m.add(t("menuCopyLink"), "link", () => { navigator.clipboard?.writeText(`[[${linkText(path)}]]`); notice(t("linkCopied")); });
+  if (!noDescription) m.add(t("menuCopyLink"), "link", () => { navigator.clipboard?.writeText(`[[${linkText(path)}]]`); notice(t("linkCopied")); });
   m.sep();
-  m.add(t("menuDelete"), "trash-2", () => deleteCards([path]), { warning: true });
+  m.add(t(folders && notebook ? "folderTrash" : "menuDelete"), "trash-2", () => deleteCards([path]), { warning: true });
   return m;
 }
-

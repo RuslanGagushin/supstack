@@ -14,8 +14,9 @@ import { emit } from "./events.js";
 import { board, DEFAULTS, graph, PARENTS_FIELD, resetSettings, S, setGraph, tree, undoStack, vault } from "./state.js";
 import { ATTACHMENTS, CARDS, DAILY, inFolder, vaultFolder } from "./folders.js";
 import { dropAttachment } from "./attachments.js";
-import { stopSync, syncHook } from "./sync.js";
+import { stopSync, sync, syncHook } from "./sync.js";
 import { flushIndexCache, loadIndexCache, scheduleIndexFlush } from "./index-cache.js";
+import { isKeepFile, KEEP_FILE } from "./fs.js";
 
 /** How many of the note's boxes are ticked (core/checklist.js), for its card and its panel; null without boxes. */
 const checklists = new Map();
@@ -38,6 +39,8 @@ export function isCard(path) {
 }
 /** A folder's own note: index.md inside it (any letter case), the notebook's description. */
 export const isIndexNote = (p) => p.includes("/") && /^index\.md$/i.test(p.slice(p.lastIndexOf("/") + 1));
+export const isNotebook = (p) => !!p && (foldersMode() ? isIndexNote(p) && graph.has(p) : graph.childrenOf(p).length > 0);
+export const isNotebookDir = (p) => !!p && !isHidden(p) && p.toLowerCase() !== ATTACHMENTS && !inFolder(p, ATTACHMENTS);
 /** In folder mode a notebook is its folder's index.md, whether the file is there or not; one that is not is only in the graph. */
 export const isFolderOnly = (p) => foldersMode() && isIndexNote(p) && !vault.notes.has(p);
 /** A note from its text. `cached` (from services/index-cache.js, for this same text) skips parsing the frontmatter, tags and links. */
@@ -52,10 +55,14 @@ export function parseNote(path, raw, mtime, cached = null) {
 }
 export function indexNames() {
   vault.byName.clear();
-  for (const p of vault.notes.keys()) {
+  indexPaths(vault.notes.keys(), vault.byName);
+}
+export function indexPaths(paths, index = new Map()) {
+  for (const p of paths) {
     const k = baseName(p).toLowerCase();
-    (vault.byName.get(k) || vault.byName.set(k, []).get(k)).push(p);
+    (index.get(k) || index.set(k, []).get(k)).push(p);
   }
+  return index;
 }
 export function addAttachment(path) {
   const k = (path.split("/").pop() || "").toLowerCase();
@@ -63,18 +70,22 @@ export function addAttachment(path) {
   if (!arr.includes(path)) arr.push(path);
 }
 /** Link resolution: exact path, then by name (same folder first, then the shortest path). */
-export function resolveLink(linkpath, source = "") {
+export function resolveLink(linkpath, source = "", notes = vault.notes, names = vault.byName) {
   if (!linkpath) return null;
   source ??= "";
   let lp = linkpath.trim().replace(/\\/g, "/");
   if (!lp) return null;
   const lower = lp.toLowerCase();
   const withMd = /\.md$/i.test(lp) ? lower : lower + ".md";
+  if (lp.startsWith("/")) {
+    for (const p of notes.keys()) if (p.toLowerCase() === withMd.slice(1)) return p;
+    return null;
+  }
   if (lp.includes("/")) {
     const rel = (dirName(source) ? dirName(source) + "/" : "") + withMd;
-    for (const p of vault.notes.keys()) { const pl = p.toLowerCase(); if (pl === withMd || pl === rel) return p; }
+    for (const p of notes.keys()) { const pl = p.toLowerCase(); if (pl === withMd || pl === rel) return p; }
   }
-  const cands = vault.byName.get(baseName(withMd).toLowerCase());
+  const cands = names.get(baseName(withMd).toLowerCase());
   if (!cands?.length) return null;
   if (lp.includes("/")) { const hit = cands.find((p) => p.toLowerCase().endsWith("/" + withMd)); if (hit) return hit; }
   if (cands.length === 1) return cands[0];
@@ -108,7 +119,7 @@ function buildFolderGraph() {
   for (const p of cards) if (isIndexNote(p)) nodeOf.set(dirName(p), p);
   const node = (dir) => { let n = nodeOf.get(dir); if (!n) nodeOf.set(dir, (n = dir + "/index.md")); return n; };
   const linksOf = (p) => (vault.notes.get(p)?.links ?? []).map((lp) => resolveLink(lp, p)).filter(Boolean);
-  const dirs = new Set();
+  const dirs = new Set([...vault.dirs].filter(isNotebookDir));
   for (const p of cards) for (let d = dirName(p); d && !dirs.has(d); d = dirName(d)) dirs.add(d);
   for (const d of dirs) { const up = dirName(d); g.setNode(node(d), up ? [node(up)] : [], [], linksOf(node(d)), []); }
   for (const p of cards) { if (isIndexNote(p)) continue; const d = dirName(p); g.setNode(p, d ? [node(d)] : [], [], linksOf(p), []); }
@@ -141,6 +152,7 @@ function sortInfo(path) {
 const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 /** A comparator for one sort: make a new one for each, as it remembers each note's sort keys while it sorts. */
 export function makeComparator(mode) {
+  if (mode === "manual" && foldersMode()) mode = "name";
   const byName = (a, b) => nameCollator.compare(a.name, b.name);
   const infos = new Map();
   const infoOf = (p) => { let i = infos.get(p); if (!i) infos.set(p, (i = sortInfo(p))); return i; };
@@ -193,8 +205,10 @@ export async function readVault(fs) {
   const cache = await loadIndexCache(fs);
   const stats = vault.stats = { parsed: 0, cached: 0 };
   const list = await fs.list();
+  vault.dirs.clear(); vault.keptDirs.clear();
+  recordFolders(list);
   const md = [], others = [];
-  for (const f of list) {
+  for (const f of visibleFiles(list)) {
     vault.allPaths.add(f.path);
     if (isMd(f.path)) md.push(f);
     else { addAttachment(f.path); if (f.mtime) vault.mtimes.set(f.path, f.mtime); if (f.handle) others.push(f); }
@@ -231,6 +245,7 @@ export async function readVault(fs) {
   reportUnreadable(failed.sort());
   indexNames();
   await loadSettings();
+  await keepFolders();
   const moved = foldersMode() ? new Map() : await gatherNotes();
   const saved = lsGet(boardKey(), null);
   Object.assign(board, {
@@ -244,7 +259,7 @@ export async function readVault(fs) {
     board.searchOpen = !!(board.filter.query || board.filter.tags.length);
     tree.expanded = new Set(saved.treeExpanded || []);
   } else tree.expanded = new Set();
-  if (moved.size) followMoves(moved);
+  if (moved.size) await followMoves(moved);
   undoStack.length = 0;
   setGraph(buildGraph());
   flushIndexCache(vault.notes, vault.sizes);
@@ -256,7 +271,9 @@ export async function readVault(fs) {
 /** On desktop the app tells the page which files changed (PERF-3); the full look in pollChanges is then only a fallback. */
 async function watchVault(fs) {
   if (!fs.watch) return;
-  const ok = await fs.watch((present, gone) => { if (vault.fs === fs) pickUp(present, gone); });
+  const ok = await fs.watch((present, gone) => {
+    if (vault.fs === fs && !vault.changingFolders) queuePickup(fs, () => pickUpNow(present, gone));
+  });
   if (vault.fs === fs) vault.watching = ok;
   else if (ok) fs.unwatch();
 }
@@ -289,15 +306,15 @@ async function gatherNotes() {
   return moved;
 }
 /** Pins, saved views, the board and the tree follow notes that moved. */
-function followMoves(moved) {
+export function followMoves(moved) {
   const m = (p) => moved.get(p) ?? p;
   S.pinned = S.pinned.map(m);
   S.savedViews = S.savedViews.map((v) => (v.target ? { ...v, target: m(v.target) } : v));
   board.target = board.target && m(board.target);
-  board.history = board.history.map((p) => p && m(p));
+  board.history = board.history.map((p) => p?.files ? { ...p, target: m(p.target) } : m(p));
   tree.expanded = new Set([...tree.expanded].map((k) => k.split("\u0000").map(m).join("\u0000")));
-  saveSettings();
   persistBoard();
+  return saveSettings();
 }
 /** The vault's settings travel with it (Git sync included): pins, saved views, card, board and note options. */
 export const SETTINGS_PATH = ".supstack/settings.json";
@@ -340,28 +357,96 @@ export async function pollChanges({ force = false } = {}) {
   if (vault.watching && !force && Date.now() - lastFullPoll < WATCHED_POLL_MS) return;
   polling = true;
   try {
-    const list = await vault.fs.list();
-    lastFullPoll = Date.now();
-    const seen = new Set(list.map((f) => f.path));
-    await pickUp(list, [...vault.allPaths].filter((p) => !seen.has(p)));
+    const fs = vault.fs;
+    await queuePickup(fs, () => scanVault(fs));
   } catch (e) { console.warn("poll failed", e); } finally { polling = false; }
 }
-/** Take in files that are new or changed (listing entries with a handle) and the paths that are gone. */
 let picking = Promise.resolve();
-function pickUp(present, gone) {
-  picking = picking.then(() => pickUpNow(present, gone)).catch((e) => console.warn("pick up failed", e));
-  return picking;
+function queuePickup(fs, fn) {
+  const next = picking.then(() => { if (vault.fs === fs) return fn(); });
+  picking = next.catch((e) => console.warn("vault update failed", e));
+  return next;
+}
+/** A folder edit and the scan that reflects it cannot interleave with watcher updates. */
+export function changeFolders(fn) {
+  const fs = vault.fs;
+  return queuePickup(fs, async () => {
+    vault.changingFolders = true;
+    try { return await fn(fs); }
+    finally {
+      try { if (vault.fs === fs) await scanVault(fs); }
+      finally { vault.changingFolders = false; emit("folder-busy", false); }
+    }
+  });
+}
+async function scanVault(fs) {
+  const list = await fs.list();
+  if (vault.fs !== fs) return;
+  lastFullPoll = Date.now();
+  const seen = new Set(list.map((f) => f.path));
+  const gone = [...vault.allPaths, ...[...vault.keptDirs].map((d) => `${d}/${KEEP_FILE}`)];
+  // Some virtual file systems list just files: infer their directories when comparing snapshots.
+  const dirs = listedDirs(list);
+  gone.push(...[...vault.dirs].filter((d) => !dirs.has(d)));
+  await pickUpNow(list, gone.filter((p) => !seen.has(p)));
+}
+const visibleFiles = (list) => list.filter((f) => !f.directory && !isKeepFile(f.path));
+function listedDirs(list) {
+  const dirs = new Set();
+  for (const f of list) for (let d = f.directory ? f.path : dirName(f.path); d && !dirs.has(d); d = dirName(d)) dirs.add(d);
+  return dirs;
+}
+function recordFolders(list) {
+  const size = vault.dirs.size;
+  for (const f of list) if (isKeepFile(f.path)) vault.keptDirs.add(dirName(f.path));
+  for (const d of listedDirs(list)) vault.dirs.add(d);
+  return vault.dirs.size !== size;
+}
+/** Keep a real folder even after its last file moves out. Markers never enter the notes or attachments index. */
+async function keepFolders() {
+  if (!foldersMode() || sync.writing) return;
+  const fs = vault.fs;
+  for (const dir of vault.dirs) {
+    if (!isNotebookDir(dir) || vault.keptDirs.has(dir)) continue;
+    try {
+      if (!(await fs.exists(dir))) continue;
+      const marker = `${dir}/${KEEP_FILE}`;
+      if (!(await fs.exists(marker))) { await fs.write(marker, ""); syncHook(); }
+      vault.keptDirs.add(dir);
+    } catch (e) { emit("notice", t("folderKeepFailed", { name: dir, msg: e.message || e })); }
+  }
 }
 async function pickUpNow(list, gone) {
   let changed = false;
   const failed = [];
-  for (const f of list) {
+  const goneFiles = new Set();
+  for (const p of gone) {
+    if (isKeepFile(p)) { vault.keptDirs.delete(dirName(p)); continue; }
+    if (vault.allPaths.has(p)) goneFiles.add(p);
+    else if (vault.dirs.has(p)) {
+      for (const d of vault.dirs) if (d === p || d.startsWith(p + "/")) {
+        vault.dirs.delete(d); vault.keptDirs.delete(d); changed = true;
+      }
+      for (const q of vault.allPaths) if (q.startsWith(p + "/")) goneFiles.add(q);
+    }
+  }
+  for (const p of goneFiles) {
+    vault.allPaths.delete(p);
+    vault.sizes.delete(p);
+    unreadable.delete(p);
+    if (!isMd(p)) { vault.mtimes.delete(p); dropAttachment(p); changed = true; }
+    if (vault.notes.delete(p)) changed = true;
+    syncHook("delete", p);
+  }
+  changed = recordFolders(list) || changed;
+  for (const f of visibleFiles(list)) {
     if (!vault.allPaths.has(f.path)) {
       vault.allPaths.add(f.path);
-      if (!isMd(f.path)) { addAttachment(f.path); try { const file = await f.handle.getFile(); vault.sizes.set(f.path, file.size); vault.mtimes.set(f.path, file.lastModified || Date.now()); } catch { /* gone */ } syncHook("create", f.path); changed = true; }
+      if (!isMd(f.path)) { addAttachment(f.path); try { const file = await listingFile(f); vault.sizes.set(f.path, file.size); vault.mtimes.set(f.path, file.lastModified || Date.now()); } catch { /* gone */ } syncHook("create", f.path); changed = true; }
     }
     if (!isMd(f.path)) continue;
-    const file = await f.handle.getFile();
+    let file;
+    try { file = await listingFile(f); } catch { continue; } // it may have moved again since the listing
     const n = vault.notes.get(f.path);
     if (n && n.mtime >= file.lastModified) continue;
     if (unreadable.get(f.path) === file.lastModified) continue;
@@ -379,19 +464,7 @@ async function pickUpNow(list, gone) {
     syncHook(n ? "modify" : "create", f.path);
     changed = true;
   }
-  // a folder that is gone takes its files with it (the watcher names the folder)
-  const goneFiles = new Set();
-  for (const p of gone) {
-    if (vault.allPaths.has(p)) goneFiles.add(p);
-    else for (const q of vault.allPaths) if (q.startsWith(p + "/")) goneFiles.add(q);
-  }
-  for (const p of goneFiles) {
-    vault.allPaths.delete(p);
-    vault.sizes.delete(p);
-    if (!isMd(p)) { vault.mtimes.delete(p); dropAttachment(p); changed = true; }
-    if (vault.notes.delete(p)) changed = true;
-    syncHook("delete", p);
-  }
+  await keepFolders();
   reportUnreadable(failed);
   if (changed) {
     indexNames();
@@ -399,6 +472,7 @@ async function pickUpNow(list, gone) {
     scheduleIndexFlush(vault.notes, vault.sizes);
   }
 }
+const listingFile = (f) => f.handle ? f.handle.getFile() : vault.fs.readFile(f.path);
 
 /** The board's cards right now: core/board-model.js on this vault, the board's state and settings. */
 /** The words of the vault's notes (core/search.js), brought up to date when a search needs it: a note whose object
@@ -422,8 +496,9 @@ function warmSearchIndex(fs) {
 export function boardModel() {
   return computeModel(graph, board, {
     cmp: makeComparator(board.sort), tagsOf: cardTags, maxCards: S.maxCards,
-    textOf: (p) => searchText(vault.notes.get(p)),
+    isNotebook,
+    textOf: (p) => vault.notes.has(p) ? searchText(vault.notes.get(p)) : baseName(p),
     candidatesOf: (words) => { syncSearchIndex(); return searchIndex.candidates(words); },
-    rankOf: (p) => { const n = vault.notes.get(p); return { title: n.name, headings: headingsText(n.body) }; },
+    rankOf: (p) => { const n = vault.notes.get(p); return { title: baseName(p), headings: headingsText(n?.body ?? "") }; },
   });
 }

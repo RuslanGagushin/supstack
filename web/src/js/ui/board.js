@@ -5,7 +5,7 @@ import { LANG, t } from "../core/i18n.js";
 import { baseName, debounce, plainText } from "../core/util.js";
 import { filterActive } from "../core/board-model.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { boardModel, cardTags, makeComparator, persistBoard } from "../services/vault.js";
+import { boardModel, cardTags, foldersMode, makeComparator, persistBoard } from "../services/vault.js";
 import { $, $$, h, ic, iconBtn } from "./dom.js";
 import { defaultEcho, Menu } from "./ui.js";
 import { createCard, deleteCards, dropCards, promptAddParent, promptAddTag, promptMove, saveCurrentView } from "./actions.js";
@@ -244,7 +244,7 @@ function countLine(model) {
   return el;
 }
 const SORTS = () => [["manual", t("sortManual"), "list-ordered", t("sortShortManual")], ["name", t("sortName"), "arrow-down-a-z", t("sortShortName")],
-  ["modified", t("sortModified"), "clock", t("sortShortModified")], ["created", t("sortCreated"), "calendar-plus", t("sortShortCreated")]];
+  ["modified", t("sortModified"), "clock", t("sortShortModified")], ["created", t("sortCreated"), "calendar-plus", t("sortShortCreated")]].filter(([v]) => !foldersMode() || v !== "manual");
 /** "⇅ Manual ▾": the list's order in words; its menu picks another and turns the rows' previews off or on. */
 function renderSortButton() {
   const sorts = SORTS(), cur = sorts.find(([v]) => v === board.sort) || sorts[0];
@@ -453,11 +453,10 @@ function renderSelbar() {
   const btn = (icn, label, fn, warn) => { const b = h("button", { cls: "clickable-icon sn-selbar-btn" + (warn ? " is-warn" : ""), type: "button" }, ic("", icn), h("span", { text: label })); b.addEventListener("click", fn); bar.append(b); };
   const viaOf = (p) => $(`.sn-card[data-path="${CSS.escape(p)}"]`)?.dataset.via || null;
   btn("tag", t("selAddTag"), () => promptAddTag(sel));
-  btn("git-merge", t("selAddParent"), () => promptAddParent(sel));
+  if (!foldersMode()) btn("git-merge", t("selAddParent"), () => promptAddParent(sel));
   btn("folder-input", t("selMove"), () => promptMove(sel.map((p) => ({ child: p, from: viaOf(p) }))));
-  if (board.target) btn("unlink", t("selRemoveFrom"), () => dropCards(sel.filter((p) => graph.parentsOf(p).includes(board.target)).map((p) => ({ child: p, from: board.target })), null, true, null));
+  if (!foldersMode() && board.target) btn("unlink", t("selRemoveFrom"), () => dropCards(sel.filter((p) => graph.parentsOf(p).includes(board.target)).map((p) => ({ child: p, from: board.target })), null, true, null));
   btn("trash-2", t("selDelete"), () => deleteCards(sel), true);
   bar.append(iconBtn("x", t("selClear"), () => { board.selection.clear(); renderBoard(); }));
   host.append(bar);
 }
-

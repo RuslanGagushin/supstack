@@ -5,9 +5,9 @@ import { norm } from "./util.js";
 import { matchRank, parseQuery } from "./search.js";
 
 /** The list's cards with the notebooks (cards that have children) first, each group in its own sort order; a notebook is marked `folder`. */
-export function notebooksFirst(graph, cards) {
+export function notebooksFirst(graph, cards, isNotebook = (path) => graph.childrenOf(path).length > 0) {
   const folders = [], notes = [];
-  for (const c of cards) (graph.childrenOf(c.path).length ? folders : notes).push(c);
+  for (const c of cards) (isNotebook(c.path) ? folders : notes).push(c);
   return [...folders.map((c) => ({ ...c, folder: true })), ...notes];
 }
 export function filterActive(f) { return !!f.query.trim() || f.tags.length > 0; }
@@ -20,7 +20,7 @@ export function filterActive(f) { return !!f.query.trim() || f.tags.length > 0; 
  * The query's words must all be in a note's text; +tag and -tag in it require and exclude a tag. The Tags button's
  * tags (filter.tags) let through a note with any of them.
  */
-export function computeModel(graph, view, { cmp, tagsOf, textOf, maxCards, candidatesOf = null, rankOf = null }) {
+export function computeModel(graph, view, { cmp, tagsOf, textOf, maxCards, candidatesOf = null, rankOf = null, isNotebook }) {
   const f = view.filter;
   const active = filterActive(f);
   // While searching, look through every level below the target (or the whole vault)
@@ -31,7 +31,7 @@ export function computeModel(graph, view, { cmp, tagsOf, textOf, maxCards, candi
   const tagSet = new Set(f.tags);
   const cand = tokens.length && candidatesOf ? candidatesOf(tokens) : null;
   let visible = active ? all.cards.filter((c) => {
-    if (cand && !cand.has(c.path)) return false;
+    if (cand && !cand.has(c.path) && !isNotebook?.(c.path)) return false;
     if (tagSet.size || q.include.length || q.exclude.length) {
       let tags = tagsOf(c.path);
       if (tagSet.size && !tags.some((x) => tagSet.has(x))) return false;
@@ -40,7 +40,7 @@ export function computeModel(graph, view, { cmp, tagsOf, textOf, maxCards, candi
     }
     if (tokens.length) { const txt = norm(textOf(c.path)); if (!tokens.every((w) => txt.includes(w))) return false; }
     return true;
-  }) : notebooksFirst(graph, all.cards);
+  }) : notebooksFirst(graph, all.cards, isNotebook);
   // the best matches first: title, then headings, then text; the list's own order within each (sort is stable)
   if (active && tokens.length && rankOf) {
     const rank = new Map(visible.map((c) => { const r = rankOf(c.path); return [c.path, matchRank(tokens, r.title, r.headings)]; }));

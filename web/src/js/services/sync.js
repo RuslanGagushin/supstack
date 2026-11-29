@@ -15,11 +15,11 @@ import { lsGet, lsSet } from "./storage.js";
 import { emit } from "./events.js";
 import { IS_NATIVE, vinvoke } from "./native.js";
 import { vault } from "./state.js";
-import { pollChanges } from "./vault.js";
+import { foldersMode, pollChanges } from "./vault.js";
 
 export const GIT_DEFAULTS = { remote: "", branch: "main", username: "git", token: "", authorName: "", authorEmail: "", auto: true, minutes: 5 };
 export const SS = { ...GIT_DEFAULTS }; // this vault's settings, changed in place
-export const sync = { crash: "", busy: false, last: null, error: "", report: null, timer: null, debounce: null, dirty: false, info: null };
+export const sync = { crash: "", busy: false, writing: false, last: null, error: "", report: null, timer: null, debounce: null, dirty: false, info: null };
 
 export const syncAvailable = () => !!(IS_NATIVE && vault.fs?.native);
 const gitKey = () => "sn-git:" + vault.fs.root;
@@ -81,16 +81,18 @@ export async function stopSync() {
   if (sync.dirty && gitConfigured() && !sync.busy && syncAvailable()) await runSync({ quiet: true });
 }
 export async function runSync({ quiet = false } = {}) {
-  if (sync.busy || !syncAvailable()) return;
+  if (sync.busy || vault.changingFolders || !syncAvailable()) return;
   if (!gitConfigured()) { if (!quiet) emit("sync-setup"); return; }
   sync.busy = true; sync.error = ""; sync.crash = "";
   syncChanged();
   try {
     await emit("flush");
+    if (foldersMode()) await pollChanges({ force: true });
     sync.dirty = false;
+    sync.writing = true;
     const r = await vinvoke("git_sync", { root: vault.fs.root, config: {
       remote: SS.remote.trim(), branch: SS.branch.trim() || "main", username: SS.username.trim(), token: SS.token,
-      authorName: SS.authorName.trim(), authorEmail: SS.authorEmail.trim() } });
+      authorName: SS.authorName.trim(), authorEmail: SS.authorEmail.trim() } }).finally(() => { sync.writing = false; });
     sync.report = r; sync.last = Date.now();
     if (r.pulled || r.conflicts.length) await pollChanges({ force: true });
     if (r.conflicts.length) emit("notice", st("conflictsNotice", { n: r.conflicts.length }));
@@ -115,5 +117,3 @@ export function syncStatus() {
 function syncChanged() { emit("sync"); }
 
 /* ---------- panel: status, sync now, settings */
-
-

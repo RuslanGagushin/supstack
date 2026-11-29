@@ -51,8 +51,14 @@ impl<R: Runtime> Vault<R> {
         Ok(())
     }
 
-    pub fn remove_dir(&self, root: String, path: String) -> Result<()> {
-        let _: serde_json::Value = self.0.run_mobile_plugin("remove_dir", PathArgs { root, path })?;
+    pub fn remove_dir(&self, root: String, path: String, empty_only: bool) -> Result<()> {
+        let _: serde_json::Value =
+            self.0.run_mobile_plugin("remove_dir", serde_json::json!({ "root": root, "path": path, "emptyOnly": empty_only }))?;
+        Ok(())
+    }
+
+    pub fn move_path(&self, root: String, path: String, to: String) -> Result<()> {
+        let _: serde_json::Value = self.0.run_mobile_plugin("move_path", MoveArgs { root, path, to })?;
         Ok(())
     }
 

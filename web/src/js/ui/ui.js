@@ -210,14 +210,15 @@ export function promptModal(title, value = "") {
     setTimeout(() => { if (document.activeElement !== input) input.focus(); }, 0);
   });
 }
-export function confirmModal(title, text, okText) {
+export function confirmModal(title, text, okText, { cancelText } = {}) {
   return new Promise((resolve) => {
     const ok = h("button", { cls: "is-danger", text: okText });
+    const cancel = h("button", { text: cancelText ?? t("close"), onClick: () => close(false) });
     const panel = h("div", { cls: "modal" }, h("div", { cls: "modal-title", text: title }), h("p", { cls: "modal-text", text }),
-      h("div", { cls: "modal-buttons" }, h("button", { text: t("close"), onClick: () => close(false) }), ok));
+      h("div", { cls: "modal-buttons" }, cancel, ok));
     const close = openLayer(panel, (v) => resolve(!!v));
     ok.addEventListener("click", () => close(true));
-    setTimeout(() => ok.focus(), 0);
+    setTimeout(() => (cancelText ? cancel : ok).focus(), 0);
   });
 }
 

@@ -46,6 +46,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::write,
             commands::remove,
             commands::remove_dir,
+            commands::move_path,
             commands::list_dir,
             commands::exists,
             commands::git_sync,

@@ -4,7 +4,7 @@
 import { LANG, t } from "../core/i18n.js";
 import { baseName } from "../core/util.js";
 import { board, editor, graph, S, saveUI, tree, UI, vault } from "../services/state.js";
-import { makeComparator, persistBoard, saveSettings } from "../services/vault.js";
+import { foldersMode, isNotebook, makeComparator, persistBoard, saveSettings } from "../services/vault.js";
 import { $, h, ic, iconBtn, isMod } from "./dom.js";
 import { Menu, promptModal } from "./ui.js";
 import { applyView } from "./actions.js";
@@ -39,7 +39,7 @@ export function renderTree() {
   const pinModel = pins.map((p, i) => nodeModel(p, [p], cmp, { pinIndex: i, pinCount: pins.length, keyPrefix: "pin" }));
   const nbOpen = UI.notebooksOpen !== false;
   const roots = graph.sortedChildren(null, cmp);
-  const nbModel = { nbOpen, sort: S.outlineSort, all: graph.countBelow(null), empty: !roots.length, roots: nbOpen ? roots.filter(isNotebook).map((r) => nodeModel(r, [r], cmp, {})) : [] };
+  const nbModel = { nbOpen, sort: foldersMode() && S.outlineSort === "manual" ? "name" : S.outlineSort, all: graph.countBelow(null), empty: !roots.length, roots: nbOpen ? roots.filter(isNotebook).map((r) => nodeModel(r, [r], cmp, {})) : [] };
   const views = S.savedViews.map((v) => [v.id, v.name]);
   const recent = recentModel();
   const tags = tagCloud();
@@ -113,10 +113,10 @@ function pinPart(model) {
 function notebooksPart(m) {
   // the tree's tools sit on its own heading ("Notebooks"), shown with the pointer over it; "New card" is the blue button above
   const header = h("div", { cls: "sn-sec-tools" });
-  const sortOpts = [["manual", t("sortManual"), "list-ordered"], ["name", t("sortName"), "arrow-down-a-z"], ["modified", t("sortModified"), "clock"], ["created", t("sortCreated"), "calendar-plus"]];
+  const sortOpts = [["manual", t("sortManual"), "list-ordered"], ["name", t("sortName"), "arrow-down-a-z"], ["modified", t("sortModified"), "clock"], ["created", t("sortCreated"), "calendar-plus"]].filter(([v]) => !foldersMode() || v !== "manual");
   header.append(iconBtn(sortOpts.find(([v]) => v === m.sort)?.[2] || "arrow-up-down", t("treeSort"), (e) => {
     const menu = new Menu();
-    for (const [v, label, icn] of sortOpts) menu.add(label, icn, () => { S.outlineSort = v; saveSettings(); renderTree(); }, { checked: v === S.outlineSort });
+    for (const [v, label, icn] of sortOpts) menu.add(label, icn, () => { S.outlineSort = v; saveSettings(); renderTree(); }, { checked: v === m.sort });
     menu.showBelow(e.currentTarget);
   }));
   header.append(iconBtn("crosshair", t("revealCurrent"), () => revealInTree(board.target)));
@@ -280,7 +280,6 @@ export function renderTreeSoft() {
   treePending = false;
   renderTree();
 }
-const isNotebook = (path) => graph.childrenOf(path).length > 0;
 /**
  * A notebook in the tree, as a description (what renderTree compares) and then as rows (buildNode): it opens as the list;
  * only the notebooks inside it are its branches, the count is every card on all levels inside.
@@ -293,8 +292,8 @@ function nodeModel(path, chain, cmp, o) {
   const open = !isCycle && tree.expanded.has(key) && kids.length > 0;
   return {
     path, chain, key, isCycle, branch: kids.length > 0, open, keyPrefix: o.keyPrefix, pinIndex: o.pinIndex, pinCount: o.pinCount,
-    // as Harbor's: a notebook of notebooks is a stack, the others notebooks; a note's own icon wins
-    icon: kids.length ? "book-copy" : all.length ? "notebook" : "file-text", label: baseName(path), pinned: S.pinned.includes(path),
+    // A notebook of notebooks is a stack; even an empty notebook keeps its notebook icon.
+    icon: kids.length ? "book-copy" : isNotebook(path) ? "notebook" : "file-text", label: baseName(path), pinned: S.pinned.includes(path),
     // every card on all levels below, as All notes counts them: a notebook of notebooks does not read as nearly empty
     total: all.length ? graph.countBelow(path) : 0,
     kids: open ? kids.map((k) => nodeModel(k, [...chain, k], cmp, { keyPrefix: o.keyPrefix })) : [],

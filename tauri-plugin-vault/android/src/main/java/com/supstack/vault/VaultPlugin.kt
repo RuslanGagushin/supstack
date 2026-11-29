@@ -42,6 +42,20 @@ class PathArgs {
 }
 
 @InvokeArg
+class RemoveDirArgs {
+    var root: String = ""
+    var path: String = ""
+    var emptyOnly: Boolean = false
+}
+
+@InvokeArg
+class MoveArgs {
+    var root: String = ""
+    var path: String = ""
+    var to: String = ""
+}
+
+@InvokeArg
 class ReadArgs {
     var root: String = ""
     var path: String = ""
@@ -308,18 +322,16 @@ class VaultPlugin(private val activity: Activity) : Plugin(activity) {
             val items = JSArray()
             fun walk(id: String, prefix: String) {
                 for (d in children(a.root, id)) {
-                    if (d.name.startsWith(".")) continue
+                    if (d.name.startsWith(".") && (d.name != ".gitkeep" || d.isDir)) continue
                     val p = if (prefix.isEmpty()) d.name else "$prefix/${d.name}"
                     ids[key(a.root, p)] = d.id
-                    if (d.isDir) {
-                        walk(d.id, p)
-                    } else {
-                        val o = JSObject()
-                        o.put("path", p)
-                        o.put("mtime", d.mtime)
-                        o.put("size", d.size)
-                        items.put(o)
-                    }
+                    items.put(JSObject().apply {
+                        put("path", p)
+                        put("mtime", d.mtime)
+                        put("size", d.size)
+                        put("directory", d.isDir)
+                    })
+                    if (d.isDir) walk(d.id, p)
                 }
             }
             walk(rootId(a.root), "")
@@ -390,7 +402,7 @@ class VaultPlugin(private val activity: Activity) : Plugin(activity) {
         bg(invoke) {
             val id = find(a.root, a.path)
             if (id != null) {
-                DocumentsContract.deleteDocument(resolver, docUri(a.root, id))
+                check(DocumentsContract.deleteDocument(resolver, docUri(a.root, id))) { "can't delete ${a.path}" }
                 forget(a.root, segments(a.path).joinToString("/"))
             }
             JSObject()
@@ -399,15 +411,81 @@ class VaultPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun remove_dir(invoke: Invoke) {
-        val a = invoke.parseArgs(PathArgs::class.java)
+        val a = invoke.parseArgs(RemoveDirArgs::class.java)
         bg(invoke) {
-            val segs = segments(a.path)
-            val id = if (segs.isEmpty()) null else find(a.root, a.path)
-            if (id != null) {
-                DocumentsContract.deleteDocument(resolver, docUri(a.root, id))
-                forget(a.root, segs.joinToString("/"))
+            synchronized(createLock) {
+                val segs = segments(a.path)
+                val id = if (segs.isEmpty()) null else find(a.root, a.path)
+                if (id != null && (!a.emptyOnly || children(a.root, id).isEmpty())) {
+                    check(query(a.root, id)?.isDir == true) { "not a folder: ${a.path}" }
+                    check(DocumentsContract.deleteDocument(resolver, docUri(a.root, id))) { "can't delete ${a.path}" }
+                    forget(a.root, segs.joinToString("/"))
+                }
             }
             JSObject()
+        }
+    }
+
+    @Command
+    fun move_path(invoke: Invoke) {
+        val a = invoke.parseArgs(MoveArgs::class.java)
+        bg(invoke) {
+            synchronized(createLock) {
+                val from = segments(a.path)
+                val to = segments(a.to)
+                require(from.isNotEmpty() && to.isNotEmpty() && to.take(from.size) != from) { "invalid move: ${a.path} → ${a.to}" }
+                val oldParent = find(a.root, from.dropLast(1).joinToString("/")) ?: throw FileNotFoundException(a.path)
+                val newParent = find(a.root, to.dropLast(1).joinToString("/")) ?: throw FileNotFoundException(a.to)
+                val source = children(a.root, oldParent).firstOrNull { it.name == from.last() } ?: throw FileNotFoundException(a.path)
+                check(children(a.root, newParent).none { it.name.equals(to.last(), ignoreCase = true) && it.id != source.id }) { "already exists: ${a.to}" }
+                val uri = docUri(a.root, source.id)
+                try {
+                    if (oldParent == newParent) {
+                        val renamed = DocumentsContract.renameDocument(resolver, uri, to.last())
+                            ?: throw FileNotFoundException("can't rename ${a.path}")
+                        check(query(a.root, DocumentsContract.getDocumentId(renamed))?.name == to.last()) { "provider changed the requested name: ${a.to}" }
+                    } else {
+                        val moved = if (from.last() == to.last()) {
+                            try {
+                                DocumentsContract.moveDocument(resolver, uri, docUri(a.root, oldParent), docUri(a.root, newParent))
+                            } catch (_: UnsupportedOperationException) {
+                                null
+                            }
+                        } else null
+                        if (moved == null) {
+                            copyDocument(a.root, source, newParent, to.last())
+                            // Only delete the source after the entire copy succeeded. On failure both copies remain.
+                            check(DocumentsContract.deleteDocument(resolver, uri)) { "copied but can't remove ${a.path}" }
+                        }
+                    }
+                } finally {
+                    forget(a.root, from.joinToString("/"))
+                    forget(a.root, to.joinToString("/"))
+                }
+            }
+            JSObject()
+        }
+    }
+
+    private fun copyDocument(root: String, source: Doc, parent: String, name: String) {
+        val dest = DocumentsContract.createDocument(
+            resolver, docUri(root, parent), if (source.isDir) Document.MIME_TYPE_DIR else "application/octet-stream", name,
+        ) ?: throw FileNotFoundException("can't copy $name")
+        val id = DocumentsContract.getDocumentId(dest)
+        try {
+            check(query(root, id)?.name == name) { "provider changed the requested name: $name" }
+            if (source.isDir) {
+                for (child in children(root, source.id)) copyDocument(root, child, id, child.name)
+            } else {
+                val input = resolver.openInputStream(docUri(root, source.id)) ?: throw FileNotFoundException(source.name)
+                input.use { bytes ->
+                    val output = resolver.openOutputStream(dest) ?: throw FileNotFoundException(name)
+                    output.use { bytes.copyTo(it) }
+                }
+            }
+        } catch (e: Exception) {
+            try { DocumentsContract.deleteDocument(resolver, dest) } catch (_: Exception) { /* preserve source */ }
+            throw e
         }
     }
 

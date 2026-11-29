@@ -3,15 +3,18 @@
    ========================================================= */
 import { dirName } from "../core/util.js";
 
+export const KEEP_FILE = ".gitkeep";
+export const isKeepFile = (path) => path.split("/").at(-1) === KEEP_FILE;
+
 export class HandleFS {
   constructor(root) { this.root = root; this.name = root.name; this.kind = "disk"; }
   async list() {
     const out = [];
     const walk = async (dir, prefix) => {
       for await (const [name, handle] of dir.entries()) {
-        if (name.startsWith(".")) continue;
+        if (name.startsWith(".") && (name !== KEEP_FILE || handle.kind !== "file")) continue;
         const p = prefix ? prefix + "/" + name : name;
-        if (handle.kind === "directory") await walk(handle, p);
+        if (handle.kind === "directory") { out.push({ path: p, directory: true }); await walk(handle, p); }
         else out.push({ path: p, handle });
       }
     };
@@ -29,7 +32,10 @@ export class HandleFS {
   }
   async readFile(path) { return (await this.fileHandle(path)).getFile(); }
   async read(path) { return (await this.readFile(path)).text(); }
-  async exists(path) { try { await this.fileHandle(path); return true; } catch { return false; } }
+  async exists(path) {
+    try { await this.fileHandle(path); return true; }
+    catch { try { await this.dir(path, false); return true; } catch { return false; } }
+  }
   async write(path, text) {
     const fh = await this.fileHandle(path, true);
     const w = await fh.createWritable();
@@ -40,11 +46,33 @@ export class HandleFS {
   async remove(path) { const d = await this.dir(dirName(path), false); await d.removeEntry(path.split("/").pop()); }
   async listDir(path) { const d = await this.dir(path, false); const out = []; for await (const [name, hd] of d.entries()) if (hd.kind === "file") out.push(name); return out; }
   async removeDir(path) { const d = await this.dir(dirName(path), false); await d.removeEntry(path.split("/").pop(), { recursive: true }); }
+  async movePath(path, to, directory) {
+    const copy = async (from, dest, isDir) => {
+      if (!isDir) { await this.write(dest, await this.readFile(from)); return; }
+      const source = await this.dir(from, false);
+      await this.dir(dest, true);
+      for await (const [name, handle] of source.entries()) await copy(`${from}/${name}`, `${dest}/${name}`, handle.kind === "directory");
+    };
+    if (await this.exists(to)) throw new Error(`already exists: ${to}`);
+    try { await copy(path, to, directory); }
+    catch (e) {
+      // A partial copy is disposable; the source is still untouched.
+      try { if (directory) await this.removeDir(to); else await this.remove(to); } catch { /* nothing to clean up */ }
+      throw e;
+    }
+    if (directory) await this.removeDir(path); else await this.remove(path);
+  }
 }
 export class MemoryFS {
   constructor(name, kind) { this.name = name; this.kind = kind; this.files = new Map(); }
   add(path, data, mtime = Date.now()) { this.files.set(path, { data, mtime }); }
-  async list() { return [...this.files.keys()].filter((p) => !p.split("/").some((s) => s.startsWith("."))).map((path) => ({ path })); }
+  async list() {
+    return [...this.files.keys()].filter((p) => {
+      const segments = p.split("/");
+      if (segments.at(-1) === KEEP_FILE) segments.pop();
+      return !segments.some((s) => s.startsWith("."));
+    }).map((path) => ({ path }));
+  }
   async readFile(path) {
     const f = this.files.get(path);
     if (!f) throw new Error("not found");
@@ -52,9 +80,15 @@ export class MemoryFS {
     return Object.assign(blob, { lastModified: f.mtime });
   }
   async read(path) { const f = this.files.get(path); if (!f) throw new Error("not found"); return typeof f.data === "string" ? f.data : f.data.text(); }
-  async exists(path) { return this.files.has(path); }
+  async exists(path) { return this.files.has(path) || [...this.files.keys()].some((p) => p.startsWith(path + "/")); }
   async write(path, text) { const m = Date.now(); this.files.set(path, { data: text, mtime: m }); return m; }
   async remove(path) { this.files.delete(path); }
+  async movePath(path, to, directory) {
+    if (await this.exists(to)) throw new Error(`already exists: ${to}`);
+    const moving = directory ? [...this.files.keys()].filter((p) => p.startsWith(path + "/")) : [path];
+    if (!moving.length || !this.files.has(moving[0])) throw new Error(`not found: ${path}`);
+    for (const p of moving) { this.files.set(to + p.slice(path.length), this.files.get(p)); this.files.delete(p); }
+  }
 }
 
 /* IndexedDB: remember the last opened folder handle */
@@ -82,4 +116,3 @@ export const idb = {
   },
   async set(k, v) { try { const db = await this.open(); await new Promise((res) => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch { /* ignore */ } },
 };
-

@@ -9,6 +9,7 @@ permissions = [
   "allow-write",
   "allow-remove",
   "allow-remove-dir",
+  "allow-move-path",
   "allow-list-dir",
   "allow-exists",
   "allow-git-sync",

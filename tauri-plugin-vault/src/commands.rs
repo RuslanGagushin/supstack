@@ -34,8 +34,13 @@ pub(crate) async fn remove<R: Runtime>(app: AppHandle<R>, root: String, path: St
 }
 
 #[command]
-pub(crate) async fn remove_dir<R: Runtime>(app: AppHandle<R>, root: String, path: String) -> Result<()> {
-    app.vault().remove_dir(root, path)
+pub(crate) async fn remove_dir<R: Runtime>(app: AppHandle<R>, root: String, path: String, empty_only: Option<bool>) -> Result<()> {
+    app.vault().remove_dir(root, path, empty_only.unwrap_or(false))
+}
+
+#[command]
+pub(crate) async fn move_path<R: Runtime>(app: AppHandle<R>, root: String, path: String, to: String) -> Result<()> {
+    app.vault().move_path(root, path, to)
 }
 
 #[command]

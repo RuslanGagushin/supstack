@@ -5,9 +5,10 @@ import { t } from "../core/i18n.js";
 import { baseName, dirName } from "../core/util.js";
 import { composeBody, dumpYaml, extractLinkpath, fillTemplate, parentLinkpaths, TEMPLATE_SKIP_KEYS, toStringList } from "../core/frontmatter.js";
 import { reorderBlock } from "../core/graph.js";
-import { board, editor, graph, PARENTS_FIELD, S, tree, vault } from "../services/state.js";
+import { board, editor, graph, PARENTS_FIELD, S, setGraph, tree, vault } from "../services/state.js";
 import { CARDS, inFolder, vaultFolder } from "../services/folders.js";
-import { foldersMode, indexNames, isFolderOnly, isIndexNote, linkText, manualCmp, parseNote, persistBoard, resolveLink, saveSettings } from "../services/vault.js";
+import { buildGraph, foldersMode, indexNames, isFolderOnly, isIndexNote, isNotebook, linkText, manualCmp, parseNote, persistBoard, resolveLink, saveSettings } from "../services/vault.js";
+import { createNotebook, editFolders, moveIntoNotebook, relocateFolderItems, trashNotebook } from "../services/folder-actions.js";
 import { removeNote, txn, updateFM, writeRaw } from "../services/save.js";
 import { syncHook } from "../services/sync.js";
 import { confirmModal, notice, promptModal, suggestModal } from "./ui.js";
@@ -20,12 +21,31 @@ export const sanitizeTitle = (s) => s.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace
 function uniquePath(folder, title) {
   const base = (folder ? folder + "/" : "") + title;
   let p = base + ".md", i = 1;
-  const taken = (x) => vault.allPaths.has(x) || [...vault.allPaths].some((y) => y.toLowerCase() === x.toLowerCase());
+  const taken = (x) => (foldersMode() && isIndexNote(x)) || [...vault.allPaths, ...vault.dirs].some((y) => y.toLowerCase() === x.toLowerCase());
   while (taken(p)) p = `${base} ${i++}.md`;
   return p;
 }
-/** In folder mode a note's notebook is its folder: moving notes between folders is not there yet. */
-function folderBound() { if (!foldersMode()) return false; notice(t("foldersNoMove")); return true; }
+const folderError = (e) => notice(t("folderFailed", { msg: e?.message ?? e }));
+const folderTitle = (s) => sanitizeTitle(s).replace(/[. ]+$/, "");
+export async function promptNotebook(parent = null) {
+  const title = await promptModal(t("folderName"));
+  if (!title) return;
+  const clean = folderTitle(title);
+  if (!clean || clean.startsWith(".")) return folderError(t("folderInvalidName"));
+  const dir = parent ? `${dirName(parent)}/${clean}` : clean;
+  try {
+    const path = await createNotebook(dir);
+    if (path) { setGraph(buildGraph()); setTarget(path); }
+  } catch (e) { folderError(e); }
+}
+export async function addNotebookDescription(path) {
+  try {
+    await editFolders(async (fs) => {
+      if (isFolderOnly(path) && !(await fs.exists(path))) await writeRaw(path, "");
+    });
+    openEditor(path, { edit: true });
+  } catch (e) { folderError(e); }
+}
 export function templateFor(path) {
   const lp = parentLinkpaths(vault.notes.get(path)?.fm?.child_template)[0];
   return lp ? resolveLink(lp, path) : null;
@@ -57,7 +77,7 @@ export async function createCard(title, parentPath, body = "", templatePath = un
   return path;
 }
 export async function addParent(child, parent) {
-  if (folderBound()) return;
+  if (foldersMode()) return;
   if (child === parent) return notice(t("selfParent"));
   if (graph.isDescendant(child, parent)) return notice(t("cannotNest", { child: baseName(child), parent: baseName(parent) }));
   if (graph.parentsOf(child).includes(parent)) return notice(t("alreadyParent", { parent: baseName(parent) }));
@@ -77,7 +97,7 @@ function withoutParent(list, child, parentPath) {
   });
 }
 export async function removeParent(child, parentPathOrLinkpath) {
-  if (folderBound()) return;
+  if (foldersMode()) return;
   const field = PARENTS_FIELD;
   await txn(t("parentRemoved", { name: baseName(parentPathOrLinkpath) }), () => updateFM(child, (fm) => {
     const list = withoutParent(toStringList(fm[field]), child, parentPathOrLinkpath);
@@ -86,7 +106,12 @@ export async function removeParent(child, parentPathOrLinkpath) {
 }
 /** Drop or bulk move: items [{child, from}], to (null — root), move (true) or add a parent, anchor before/after a sibling. */
 export async function dropCards(items, toParent, move, anchor) {
-  if (folderBound()) return;
+  if (foldersMode()) {
+    if (toParent && !isNotebook(toParent)) return;
+    try { await moveIntoNotebook([...new Set(items.map(({ child }) => child))], toParent); }
+    catch (e) { folderError(e); }
+    return;
+  }
   const field = PARENTS_FIELD;
   const seen = new Set();
   const ok = [];
@@ -149,6 +174,18 @@ export async function setChildTemplate(parent, tplPath) {
   }));
 }
 export async function deleteCards(paths) {
+  if (foldersMode()) {
+    for (const path of paths.filter(isNotebook)) {
+      if (!vault.dirs.has(dirName(path))) continue;
+      if (!(await confirmModal(t("folderTrashTitle"), t("folderTrashBody", { name: baseName(path) }), t("folderTrash"), { cancelText: t("folderCancel") }))) continue;
+      const open = editor.path;
+      try {
+        await trashNotebook(path);
+        if (open && editor.path === open && !vault.notes.has(open)) closeEditor(true);
+      } catch (e) { folderError(e); }
+    }
+    paths = paths.filter((p) => !isIndexNote(p));
+  }
   paths = paths.filter((p) => vault.notes.has(p));
   if (!paths.length) return;
   if (paths.length > 1) {
@@ -173,7 +210,22 @@ export async function deleteCards(paths) {
 }
 /** Rename a card and update links to it everywhere. */
 export async function renameCard(path, newTitle) {
-  if (foldersMode() && isIndexNote(path)) { notice(t("foldersNoRename")); return path; }
+  if (foldersMode()) {
+    const clean = folderTitle(newTitle);
+    if (clean === baseName(path)) return path;
+    if (!clean || clean.startsWith(".")) { folderError(t("folderInvalidName")); return path; }
+    const dir = isIndexNote(path);
+    const from = dir ? dirName(path) : path;
+    const to = `${dirName(from) ? dirName(from) + "/" : ""}${clean}${dir ? "" : ".md"}`;
+    try {
+      const moves = await relocateFolderItems([path], () => to);
+      return moves?.get(path) ?? path;
+    } catch (e) {
+      folderError(e);
+      const names = dir ? vault.dirs : vault.allPaths;
+      return names.has(to) && !names.has(from) ? (dir ? `${to}/${path.split("/").at(-1)}` : to) : path;
+    }
+  }
   const clean = sanitizeTitle(newTitle);
   if (!clean || clean === baseName(path)) return path;
   const newPath = (dirName(path) ? dirName(path) + "/" : "") + clean + ".md";
@@ -257,6 +309,7 @@ function cardItems(exclude = new Set()) {
   }));
 }
 export async function promptAddParent(paths) {
+  if (foldersMode()) return;
   const ex = new Set(paths);
   const pick = await suggestModal({ placeholder: t("pickParent"), items: cardItems(ex), allowCreate: true });
   if (!pick) return;
@@ -267,7 +320,9 @@ export async function promptAddParent(paths) {
 }
 export async function promptMove(items) {
   const ex = new Set(items.map((i) => i.child));
-  const pick = await suggestModal({ placeholder: t("pickMoveTarget"), items: [{ value: null, title: t("rootTarget"), icon: "home" }, ...cardItems(ex)] });
+  const targets = cardItems(ex).filter((item) => !foldersMode() || (isNotebook(item.value) && !items.some((i) => graph.isDescendant(i.child, item.value))));
+  if (foldersMode()) for (const item of targets) item.icon = "notebook";
+  const pick = await suggestModal({ placeholder: t("pickMoveTarget"), items: [{ value: null, title: t("rootTarget"), icon: "home" }, ...targets] });
   if (!pick) return;
   await dropCards(items, pick.value, true, null);
 }

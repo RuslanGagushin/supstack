@@ -4,14 +4,14 @@
 import { ft, fvt, LANG, setLang, st, t, ut, wt } from "../core/i18n.js";
 import { on } from "../services/events.js";
 import { board, editor, graph, S, saveUI, setGraph, tree, UI, vault } from "../services/state.js";
-import { buildGraph, persistBoard, readVault, saveSettings } from "../services/vault.js";
+import { buildGraph, foldersMode, isNotebook, persistBoard, readVault, saveSettings } from "../services/vault.js";
 import { undo } from "../services/save.js";
 import { runSync, stopSync, sync, syncAvailable, syncBoot } from "../services/sync.js";
 import { upd } from "../services/updates.js";
 import { lsGet, lsSet } from "../services/storage.js";
 import { $, h, ic, iconBtn, keyName, keyText } from "./dom.js";
 import { defaultEcho, echo, Menu, notice, openLayer, promptModal, suggestModal } from "./ui.js";
-import { createCard, promptAddTag, quickOpen, saveCurrentView, tagTargets, togglePin } from "./actions.js";
+import { createCard, promptAddTag, promptNotebook, quickOpen, saveCurrentView, tagTargets, togglePin } from "./actions.js";
 import { goBack, patchBoard, renderBoard, setTarget, toggleSearch } from "./board.js";
 import { expandTo, notesButton, renderTree, renderTreeSoft, revealInTree } from "./tree.js";
 import { closeEditor, openEditor, renderEditor, renderIdleEditor, syncEditorFromDisk, toggleSource } from "./editor.js";
@@ -94,11 +94,12 @@ function commandList() {
   }
   section(t("cmdGroupList"));
   add(t("newCard"), "plus", async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); });
+  if (foldersMode()) add(t("folderNew"), "folder-plus", () => promptNotebook(isNotebook(board.target) ? board.target : null));
   if (board.target) add(t("cmdEditTarget"), "pencil", () => openEditor(board.target, { focus: true, edit: true }));
   add(t("searchAndFilters").replace(/ \(.*\)$/, ""), "search", () => toggleSearch(true), "Ctrl+F");
   // one command for the four orders; the next step picks one, the current one ticked
   add(t("cmdSortPick"), "arrow-up-down", async () => {
-    const orders = [["manual", "sortManual"], ["name", "sortName"], ["modified", "sortModified"], ["created", "sortCreated"]];
+    const orders = [["manual", "sortManual"], ["name", "sortName"], ["modified", "sortModified"], ["created", "sortCreated"]].filter(([v]) => !foldersMode() || v !== "manual");
     const pick = await suggestModal({ placeholder: t("cmdSortPick"), items: orders.map(([v, k]) => ({ title: t(k), value: v, icon: "arrow-up-down", checked: board.sort === v })), current: board.sort });
     if (pick) { board.sort = pick.value; persistBoard(); renderBoard(); }
   });
@@ -192,6 +193,7 @@ function renderAll() {
   create.addEventListener("click", (e) => {
     const m = new Menu();
     m.add(t("newShort"), "file-text", newNote, { hint: t("createNoteHint") });
+    if (foldersMode()) m.add(t("folderNew"), "folder-plus", () => promptNotebook(isNotebook(board.target) ? board.target : null));
     m.add(t("todayShort"), "calendar-days", () => openToday(), { hint: t("createTodayHint") });
     m.showBelow(e.currentTarget, { match: true });
   });
@@ -292,8 +294,10 @@ export function settingsModal(tab) {
       item(t("setTheme"), null, select(UI.theme, [["auto", t("themeAuto")], ["light", t("themeLight")], ["dark", t("themeDark")]], (v) => { UI.theme = v; saveUI(); applyTheme(); })),
       item(t("setOpenNotes"), null, select(UI.openNotes === "edit" ? "edit" : "read", [["read", t("openRead")], ["edit", t("openEdit")]], (v) => { UI.openNotes = v; saveUI(); })),
       heading(t("setGroupView")),
-      item(t("setDefaultSort"), null, select(S.defaultSort, [["manual", t("sortManual")], ["name", t("sortName")], ["modified", t("sortModified")], ["created", t("sortCreated")]], (v) => { S.defaultSort = v; save(); })),
-      vault.fs && item(t("setHierarchy"), t("setHierarchyDesc"), select(S.hierarchy === "folders" ? "folders" : "parents", [["parents", t("hierParents")], ["folders", t("hierFolders")]], (v) => { S.hierarchy = v; saveSettings(); close(); loadVault(vault.fs); })),
+      item(t("setDefaultSort"), null, select(foldersMode() && S.defaultSort === "manual" ? "name" : S.defaultSort,
+        [["manual", t("sortManual")], ["name", t("sortName")], ["modified", t("sortModified")], ["created", t("sortCreated")]].filter(([v]) => !foldersMode() || v !== "manual"),
+        (v) => { S.defaultSort = v; save(); })),
+      vault.fs && item(t("setHierarchy"), t("setHierarchyDesc"), select(S.hierarchy === "folders" ? "folders" : "parents", [["parents", t("hierParents")], ["folders", t("hierFolders")]], async (v) => { S.hierarchy = v; await saveSettings(); close(); loadVault(vault.fs); })),
       vault.fs && S.hierarchy !== "folders" && item(t("migButton"), t("migButtonDesc"), h("button", { cls: "sn-btn sn-mig-open", type: "button", text: t("migButton"), onClick: () => { close(); openFolderMigration(); } })),
       item(t("setMaxCards"), null, text(S.maxCards, "1000", (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) { S.maxCards = Math.floor(n); save(); } }, "number")),
       storedIn(),

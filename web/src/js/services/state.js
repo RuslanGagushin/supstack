@@ -21,6 +21,9 @@ export const vault = {
   byName: new Map(), // lower basename -> [md paths]
   files: new Map(), // lower filename -> [paths] (attachments)
   allPaths: new Set(),
+  dirs: new Set(), // visible directories, including the ones without notes
+  keptDirs: new Set(), // directories with a .gitkeep
+  changingFolders: false,
   sizes: new Map(), // path -> bytes (for the sync size limit)
   mtimes: new Map(), // attachment path -> last modified (for the Files view)
   watching: false, // the app watches the folder and reports changes (desktop); pollChanges then rarely lists it
@@ -49,4 +52,3 @@ export const tree = { expanded: new Set() };
 // it changed outside the editor while there was unsaved typing (ui/editor.js saveEditor)
 export const editor = { path: null, mode: "edit", dirty: false, saving: false, wide: true, propsCollapsed: true, base: null };
 export const undoStack = [];
-

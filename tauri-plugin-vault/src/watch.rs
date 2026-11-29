@@ -27,18 +27,20 @@ pub struct Change {
     pub path: String,
     pub mtime: Option<f64>,
     pub size: Option<u64>,
+    pub directory: bool,
 }
 
 /// The vault-relative path of `abs`, or None for the root itself, a path outside it, or anything hidden
-/// (".git", ".supstack", ".trash", a ".note.md.supstack-tmp" file), as the listing leaves those out too.
+/// (except a `.gitkeep` marker), as the listing leaves those out too.
 pub(crate) fn relative(root: &Path, abs: &Path) -> Option<String> {
     let rel = abs.strip_prefix(root).ok()?;
     let mut parts = Vec::new();
-    for c in rel.components() {
+    let mut components = rel.components().peekable();
+    while let Some(c) = components.next() {
         match c {
             Component::Normal(s) => {
                 let s = s.to_string_lossy();
-                if s.starts_with('.') {
+                if s.starts_with('.') && (s != ".gitkeep" || components.peek().is_some()) {
                     return None;
                 }
                 parts.push(s.into_owned());
@@ -53,24 +55,37 @@ pub(crate) fn relative(root: &Path, abs: &Path) -> Option<String> {
     }
 }
 
-/// What a changed path is now. A folder that appeared or went away is reported as each file inside it:
-/// a new folder's files are listed; a folder that is gone is left to the page, which knows what was in it.
+/// A new folder is reported with its contents; the page knows what was inside a folder that disappeared.
 fn changes_for(root: &Path, rel: &str, out: &mut Vec<Change>) {
     let abs = root.join(rel);
-    match fs::metadata(&abs) {
-        Ok(meta) if meta.is_file() => out.push(Change { path: rel.to_owned(), mtime: Some(mtime_ms(&meta)), size: Some(meta.len()) }),
+    match fs::symlink_metadata(&abs) {
+        Ok(meta) if meta.is_file() => {
+            out.push(Change { path: rel.to_owned(), mtime: Some(mtime_ms(&meta)), size: Some(meta.len()), directory: false })
+        }
         Ok(meta) if meta.is_dir() => {
+            if rel.ends_with("/.gitkeep") || rel == ".gitkeep" {
+                return;
+            }
+            out.push(Change { path: rel.to_owned(), mtime: Some(0.0), size: None, directory: true });
             if let Ok(items) = fs::read_dir(&abs) {
                 for item in items.flatten() {
                     let name = item.file_name().to_string_lossy().into_owned();
-                    if !name.starts_with('.') {
+                    if !name.starts_with('.') || name == ".gitkeep" {
                         changes_for(root, &format!("{rel}/{name}"), out);
                     }
                 }
             }
         }
+        // Like the listing, follow symlinks to files only.
+        Ok(meta) if meta.is_symlink() => {
+            if let Ok(target) = fs::metadata(&abs) {
+                if target.is_file() {
+                    out.push(Change { path: rel.to_owned(), mtime: Some(mtime_ms(&target)), size: Some(target.len()), directory: false });
+                }
+            }
+        }
         Ok(_) => {}
-        Err(_) => out.push(Change { path: rel.to_owned(), mtime: None, size: None }),
+        Err(_) => out.push(Change { path: rel.to_owned(), mtime: None, size: None, directory: false }),
     }
 }
 
@@ -200,7 +215,7 @@ mod tests {
         thread::sleep(Duration::from_millis(100));
         fs::remove_file(t.0.join("cards/B.md")).unwrap();
         let got = wait(&seen, |c| c.iter().any(|x| x.path == "cards/B.md"));
-        assert!(got.contains(&Change { path: "cards/B.md".into(), mtime: None, size: None }), "{got:?}");
+        assert!(got.contains(&Change { path: "cards/B.md".into(), mtime: None, size: None, directory: false }), "{got:?}");
     }
 
     #[test]
@@ -221,5 +236,14 @@ mod tests {
         for p in ["cards/Trip/Day 1.md", "cards/Trip/Day 2.md"] {
             assert!(got.iter().any(|x| x.path == p && x.size == Some(3)), "{p} in {got:?}");
         }
+    }
+
+    #[test]
+    fn an_empty_folder_is_reported() {
+        let t = tmp("empty");
+        let mut seen = Vec::new();
+        fs::create_dir(t.0.join("00-Inbox")).unwrap();
+        changes_for(&t.0, "00-Inbox", &mut seen);
+        assert!(seen.iter().any(|x| x.path == "00-Inbox" && x.directory));
     }
 }

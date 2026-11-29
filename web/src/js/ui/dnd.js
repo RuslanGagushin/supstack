@@ -3,7 +3,7 @@
    ========================================================= */
 import { baseName } from "../core/util.js";
 import { board, graph } from "../services/state.js";
-import { linkText } from "../services/vault.js";
+import { foldersMode, isNotebook, linkText } from "../services/vault.js";
 import { $, $$, h } from "./dom.js";
 import { dropCards } from "./actions.js";
 
@@ -17,7 +17,7 @@ export const dnd = {
       const d = get();
       const extra = board.selection.has(d.child) ? [...board.selection].filter((p) => p !== d.child && graph.has(p)).map((p) => ({ child: p, from: $(`.sn-card[data-path="${CSS.escape(p)}"]`)?.dataset.via || null })) : [];
       dnd.drag = [d, ...extra];
-      e.dataTransfer.effectAllowed = "copyMove";
+      e.dataTransfer.effectAllowed = foldersMode() ? "move" : "copyMove";
       e.dataTransfer.setData("text/plain", dnd.drag.map((x) => `[[${linkText(x.child)}]]`).join("\n"));
       dnd.ghost = h("div", { cls: "sn-drag-ghost", text: baseName(d.child) + (extra.length ? ` +${extra.length}` : "") });
       document.body.append(dnd.ghost);
@@ -38,15 +38,16 @@ export const dnd = {
     return "inside";
   },
   dropTarget(el, get) {
-    const valid = (info) => dnd.drag && !dnd.drag.some((d) => d.child === info.path && info.path);
+    const valid = (info) => dnd.drag && (info.root || !foldersMode() || isNotebook(info.path)) &&
+      !dnd.drag.some((d) => d.child === info.path || (foldersMode() && info.path && graph.isDescendant(d.child, info.path)));
     el.addEventListener("dragover", (e) => {
       if (!dnd.drag) return;
       const info = get();
       if (!valid(info)) return;
       e.preventDefault();
       e.stopPropagation();
-      e.dataTransfer.dropEffect = e.ctrlKey || e.altKey || e.metaKey ? "copy" : "move";
-      const z = dnd.zone(el, e, info.zones || ["before", "inside", "after"]);
+      e.dataTransfer.dropEffect = !foldersMode() && (e.ctrlKey || e.altKey || e.metaKey) ? "copy" : "move";
+      const z = dnd.zone(el, e, foldersMode() ? ["inside"] : info.zones || ["before", "inside", "after"]);
       el.classList.toggle("is-drop-inside", z === "inside");
       el.classList.toggle("is-drop-before", z === "before");
       el.classList.toggle("is-drop-after", z === "after");
@@ -58,7 +59,7 @@ export const dnd = {
       if (!valid(info)) return;
       e.preventDefault();
       e.stopPropagation();
-      const z = dnd.zone(el, e, info.zones || ["before", "inside", "after"]);
+      const z = dnd.zone(el, e, foldersMode() ? ["inside"] : info.zones || ["before", "inside", "after"]);
       const items = dnd.drag;
       const add = e.ctrlKey || e.altKey || e.metaKey;
       dnd.cleanup();
@@ -68,4 +69,3 @@ export const dnd = {
     });
   },
 };
-

@@ -19,8 +19,9 @@ export class NativeFS {
   constructor(root, name) { this.root = root; this.name = name; this.kind = "disk"; this.native = true; }
   async list() {
     const items = await vinvoke("list", { root: this.root });
-    return items.map((it) => ({ path: it.path, mtime: it.mtime, size: it.size, handle: { getFile: async () => this.lazyFile(it) } }));
+    return items.map((it) => it.directory ? { path: it.path, directory: true } : this.listEntry(it));
   }
+  listEntry(it) { return { path: it.path, mtime: it.mtime, size: it.size, handle: { getFile: async () => this.lazyFile(it) } }; }
   /** Metadata now, contents only when asked — polling compares mtimes without reading every note. */
   lazyFile(it) {
     return { name: it.path.split("/").pop(), lastModified: it.mtime, size: it.size, text: () => this.read(it.path), arrayBuffer: async () => (await this.readFile(it.path)).arrayBuffer() };
@@ -44,6 +45,7 @@ export class NativeFS {
   async remove(path) { await vinvoke("remove", { root: this.root, path }); }
   async listDir(path) { return vinvoke("list_dir", { root: this.root, path }); }
   async removeDir(path) { await vinvoke("remove_dir", { root: this.root, path }); }
+  async movePath(path, to) { await vinvoke("move_path", { root: this.root, path, to }); }
   /**
    * Have the app watch the folder (desktop): `onChanges` gets each batch of changed files as listing entries
    * ({ path, mtime, size, handle }) and the paths that are gone. False where the app can't watch (Android).
@@ -58,7 +60,7 @@ export class NativeFS {
       const present = [], gone = [];
       for (const c of changes) {
         if (c.mtime == null) gone.push(c.path);
-        else { const it = { path: c.path, mtime: c.mtime, size: c.size }; present.push({ ...it, handle: { getFile: async () => this.lazyFile(it) } }); }
+        else present.push(c.directory ? { path: c.path, directory: true } : this.listEntry(c));
       }
       onChanges(present, gone);
     });

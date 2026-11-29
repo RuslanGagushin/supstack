@@ -7,12 +7,14 @@ pub struct Picked {
     pub name: String,
 }
 
-/// One file in the vault. `mtime` is milliseconds since 1970 (a JS number).
+/// One file or directory in the vault. `mtime` is milliseconds since 1970 (a JS number).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
     pub path: String,
     pub mtime: f64,
     pub size: u64,
+    #[serde(default)]
+    pub directory: bool,
 }
 
 /// File contents: UTF-8 text, or base64 when `binary` was asked for.
@@ -34,6 +36,13 @@ pub struct RootArgs {
 pub struct PathArgs {
     pub root: String,
     pub path: String,
+}
+#[cfg(mobile)]
+#[derive(Serialize)]
+pub struct MoveArgs {
+    pub root: String,
+    pub path: String,
+    pub to: String,
 }
 #[cfg(mobile)]
 #[derive(Serialize)]

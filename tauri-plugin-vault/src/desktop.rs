@@ -103,17 +103,18 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<Entry>) -> Result<()> {
     for item in fs::read_dir(dir)? {
         let item = item?;
         let name = item.file_name().to_string_lossy().into_owned();
-        if name.starts_with('.') {
+        if name.starts_with('.') && name != ".gitkeep" {
             continue;
         }
         let rel = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
         let ft = item.file_type()?;
-        if ft.is_dir() {
+        if ft.is_dir() && name != ".gitkeep" {
+            out.push(Entry { path: rel.clone(), mtime: 0.0, size: 0, directory: true });
             walk(&item.path(), &rel, out)?;
         } else if ft.is_file() || ft.is_symlink() {
             if let Ok(meta) = fs::metadata(item.path()) {
                 if meta.is_file() {
-                    out.push(Entry { path: rel, mtime: mtime_ms(&meta), size: meta.len() });
+                    out.push(Entry { path: rel, mtime: mtime_ms(&meta), size: meta.len(), directory: false });
                 }
             }
         }
@@ -158,9 +159,17 @@ impl<R: Runtime> Vault<R> {
         remove(&root, &path)
     }
 
-    pub fn remove_dir(&self, root: String, path: String) -> Result<()> {
+    pub fn remove_dir(&self, root: String, path: String, empty_only: bool) -> Result<()> {
         self.check_root(&root)?;
+        if empty_only {
+            return Ok(fs::remove_dir(inside(&root, &path)?)?);
+        }
         remove_dir(&root, &path)
+    }
+
+    pub fn move_path(&self, root: String, path: String, to: String) -> Result<()> {
+        self.check_root(&root)?;
+        move_path(&root, &path, &to)
     }
 
     pub fn list_dir(&self, root: String, path: String) -> Result<Vec<String>> {
@@ -252,6 +261,39 @@ fn remove(root: &str, path: &str) -> Result<()> {
 fn remove_dir(root: &str, path: &str) -> Result<()> {
     fs::remove_dir_all(join(root, path)?)?;
     Ok(())
+}
+
+/// Require a real parent inside the picked vault; moving an entry must never move the vault itself.
+fn inside(root: &str, path: &str) -> Result<PathBuf> {
+    let root = fs::canonicalize(root)?;
+    let entry = join(&root.to_string_lossy(), path)?;
+    if entry != root {
+        if let (Some(parent), Some(name)) = (entry.parent(), entry.file_name()) {
+            let parent = fs::canonicalize(parent)?;
+            if parent.starts_with(&root) {
+                return Ok(parent.join(name));
+            }
+        }
+    }
+    Err(Error::Msg(format!("invalid path: {path}")))
+}
+
+fn move_path(root: &str, path: &str, to: &str) -> Result<()> {
+    static MOVES: Mutex<()> = Mutex::new(());
+    let _guard = MOVES.lock().unwrap_or_else(|e| e.into_inner());
+    let (from, dest) = (inside(root, path)?, inside(root, to)?);
+    if from == dest {
+        return Ok(());
+    }
+    let from_name = from.file_name().unwrap_or_default().to_string_lossy();
+    let dest_name = dest.file_name().unwrap_or_default().to_string_lossy();
+    let case_only = from.parent() == dest.parent()
+        && from_name.to_lowercase() == dest_name.to_lowercase()
+        && !fs::read_dir(from.parent().unwrap())?.any(|e| e.is_ok_and(|e| e.file_name() == dest.file_name().unwrap()));
+    if dest.symlink_metadata().is_ok() && !case_only {
+        return Err(Error::Msg(format!("already exists: {to}")));
+    }
+    Ok(fs::rename(from, dest)?)
 }
 
 fn list_dir(root: &str, path: &str) -> Result<Vec<String>> {
@@ -366,12 +408,25 @@ mod tests {
         for p in ["a.md", "Cards/b.md", "Cards/Deep/c.png", ".supstack/settings.json", ".trash/old.md", "Cards/.hidden.md"] {
             write(t.root(), p, Some("x".into()), None).unwrap();
         }
-        let mut paths: Vec<String> = list(t.root()).unwrap().into_iter().map(|e| e.path).collect();
+        let mut paths: Vec<String> = list(t.root()).unwrap().into_iter().filter(|e| !e.directory).map(|e| e.path).collect();
         paths.sort();
         assert_eq!(paths, ["Cards/Deep/c.png", "Cards/b.md", "a.md"]);
         let e = list(t.root()).unwrap().into_iter().find(|e| e.path == "a.md").unwrap();
         assert_eq!(e.size, 1);
         assert!(e.mtime > 0.0);
+    }
+
+    #[test]
+    fn moving_a_folder_keeps_contents_and_refuses_to_replace_another_folder() {
+        let t = Tmp::new("move");
+        write(t.root(), "00-Inbox/.gitkeep", Some("".into()), None).unwrap();
+        write(t.root(), "00-Inbox/Deep/.hidden", Some("saved".into()), None).unwrap();
+        fs::create_dir(t.0.join("Existing")).unwrap();
+        assert!(move_path(t.root(), "00-Inbox", "Existing").is_err());
+        move_path(t.root(), "00-Inbox", "Existing/Inbox").unwrap();
+        assert!(!t.0.join("00-Inbox").exists());
+        assert!(t.0.join("Existing/Inbox/.gitkeep").exists());
+        assert_eq!(read(t.root(), "Existing/Inbox/Deep/.hidden", false).unwrap().data, "saved");
     }
 
     #[test]

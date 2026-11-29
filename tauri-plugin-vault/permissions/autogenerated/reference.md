@@ -10,6 +10,7 @@ Pick a vault folder, then list, read, write and delete files inside it, watch it
 - `allow-write`
 - `allow-remove`
 - `allow-remove-dir`
+- `allow-move-path`
 - `allow-list-dir`
 - `allow-exists`
 - `allow-git-sync`
@@ -180,6 +181,32 @@ Enables the list_dir command without any pre-configured scope.
 <td>
 
 Denies the list_dir command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`vault:allow-move-path`
+
+</td>
+<td>
+
+Enables the move_path command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`vault:deny-move-path`
+
+</td>
+<td>
+
+Denies the move_path command without any pre-configured scope.
 
 </td>
 </tr>

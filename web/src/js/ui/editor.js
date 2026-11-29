@@ -293,7 +293,12 @@ export function renderEditor() {
     title.value = baseName(path);
     const growT = () => { title.style.height = "auto"; title.style.height = title.scrollHeight + "px"; };
     title.addEventListener("input", growT);
-    const commit = async () => { const v = title.value.replace(/\n/g, " ").trim(); if (v && v !== baseName(editor.path)) { const np = await renameCard(editor.path, v); title.value = baseName(np); renderEditor(); } else title.value = baseName(editor.path); };
+    const commit = async () => {
+      if (editor.path !== path || vault.changingFolders) return;
+      const v = title.value.replace(/\n/g, " ").trim();
+      if (v && v !== baseName(path)) { const np = await renameCard(path, v); title.value = baseName(np); renderEditor(); }
+      else title.value = baseName(path);
+    };
     title.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); title.blur(); const lv = liveTa(); if (lv) liveOpenAt(lv.selectionStart); else $(".sn-editor-text")?.focus(); } if (e.key === "Escape") { e.stopPropagation(); title.value = baseName(editor.path); title.blur(); } });
     title.addEventListener("blur", commit);
     // the title field sits in the note's heading, so a screen reader that goes by headings finds the note by its name (spec A11Y-1)
@@ -423,6 +428,7 @@ export function editorTextarea(value, live = false) {
 
 // what services/ report about notes (services/events.js)
 on("flush", async (path) => { if (editor.dirty && (path === undefined || editor.path === path)) await saveEditor(); });
+on("folder-busy", (busy) => { const pane = $("#editor"); if (pane) pane.inert = busy; });
 on("written", (path, { silentEditor }) => { if (!silentEditor && editor.path === path && !editor.dirty) syncEditorFromDisk(); });
 on("changed", (o) => { if (o?.disk && editor.path && !editor.dirty) syncEditorFromDisk(); });
 /** Another note changed while the open one shows notes inside it (![[Note]]): draw those again. */

@@ -2,7 +2,7 @@
 // folders a stack, a folder's index.md its text; a note is in its folder, whatever its parents: field says.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { openVault, ev, raw, settle } from "./harness.mjs";
+import { openNativeApp, openVault, ev, fsText, raw, settle } from "./harness.mjs";
 import * as H from "./harness.mjs";
 
 const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.stack || e).join("\n"));
@@ -72,15 +72,83 @@ describe("folder mode", () => {
     noErrors();
   });
 
-  test("moving between notebooks and renaming a notebook say they are not there yet, and change nothing", async () => {
+  test("move and rename update disk files, wikilinks and pinned paths", async () => {
     await open();
-    const before = await raw("Work/Todo.md");
+    await ev(async () => {
+      S.pinned = ["Work/Todo.md"];
+      await writeRaw("Home.md", "See [[Work]], ![[Work/Todo#Write|task]] and [[Work/Projects/Alpha]].");
+    });
     await ev(() => dropCards([{ child: "Work/Todo.md", from: "Work/index.md" }], "Home.md", true, null));
-    await ev(() => addParent("Work/Todo.md", "Home.md"));
-    assert.equal(await raw("Work/Todo.md"), before);
-    assert.equal(await ev(() => renameCard("Work/index.md", "Job")), "Work/index.md");
-    assert.equal(await raw("Work/index.md"), "About work.\n");
-    assert.equal(await ev(() => renameCard("Work/Todo.md", "Tasks")), "Work/Tasks.md", "a note still renames");
+    assert.equal(await raw("Work/Todo.md"), "- [ ] Write\n", "a note isn't a folder destination");
+    await ev(() => dropCards([{ child: "Work/Todo.md", from: "Work/index.md" }], "Work/Projects/index.md", true, null));
+    assert.equal(await raw("Work/Todo.md"), null);
+    assert.equal(await raw("Work/Projects/Todo.md"), "- [ ] Write\n");
+    await settle();
+    assert.equal(await ev(() => renameCard("Work/index.md", "Job")), "Job/index.md");
+    assert.equal(await raw("Job/index.md"), "About work.\n");
+    assert.equal(await raw("Home.md"), "See [[Job]], ![[Job/Projects/Todo#Write|task]] and [[Job/Projects/Alpha]].");
+    assert.deepEqual(await ev(() => S.pinned), ["Job/Projects/Todo.md"]);
+    await settle();
+    assert.equal(await ev(() => renameCard("Job/Projects/Todo.md", "Tasks")), "Job/Projects/Tasks.md");
+    noErrors();
+  });
+
+  test("dropping a note on a notebook row moves it into that folder", async () => {
+    await open();
+    await H.page.locator("#board [data-path='Home.md']").dragTo(H.page.locator("#board [data-path='Work/index.md']"));
+    await H.page.waitForFunction(() => vault.notes.has("Work/Home.md"));
+    assert.equal(await raw("Home.md"), null);
+    noErrors();
+  });
+
+  test("an empty notebook stays visible after moving its last note and reopening", async () => {
+    await open();
+    await H.page.locator(".sb-new").click();
+    await H.page.getByText("New notebook…", { exact: true }).click();
+    await H.page.keyboard.type("00-Inbox");
+    await H.page.keyboard.press("Enter");
+    await H.page.waitForFunction(() => board.target === "00-Inbox/index.md");
+    assert.equal(await fsText("00-Inbox/.gitkeep"), "");
+    assert.equal(await raw("00-Inbox/index.md"), null);
+    await ev(() => createCard("New", "00-Inbox/index.md"));
+    await settle();
+    await ev(() => dropCards([{ child: "00-Inbox/New.md" }], null, true, null));
+    assert.equal(await raw("New.md"), "");
+    await ev(() => loadVault(vault.fs));
+    assert.equal(await fsText("00-Inbox/.gitkeep"), "");
+    assert.equal(await H.page.locator("#tree [data-path='00-Inbox/index.md']").count(), 1);
+    assert.equal(await ev(() => vault.allPaths.has("00-Inbox/.gitkeep")), false);
+    noErrors();
+  });
+
+  test("the watcher discovers and protects an empty folder created outside the app", async () => {
+    await openNativeApp({ notes: { ".supstack/settings.json": '{"hierarchy":"folders"}' }, watch: true, expose: true });
+    await H.page.waitForFunction(() => vault.watching);
+    await ev(() => {
+      window.__vaultDirs.add("00-Inbox");
+      window.__vaultChanged([{ path: "00-Inbox", mtime: 0, directory: true }]);
+    });
+    await H.page.waitForFunction(() => graph.has("00-Inbox/index.md") && "00-Inbox/.gitkeep" in window.__vaultFiles);
+    await ev(() => {
+      window.__vaultDirs.delete("00-Inbox");
+      delete window.__vaultFiles["00-Inbox/.gitkeep"];
+      window.__vaultChanged([{ path: "00-Inbox", mtime: null }]);
+    });
+    await H.page.waitForFunction(() => !graph.has("00-Inbox/index.md"));
+    noErrors();
+  });
+
+  test("confirmed deletion preserves nested notes and attachments in the trash", async () => {
+    await open({ files: { "Work/Projects/diagram.svg": { data: "drawing" } } });
+    await ev(() => { void deleteCards(["Work/index.md"]); });
+    const dialog = H.page.locator(".modal");
+    assert.match(await dialog.textContent(), /Work.*subfolders/);
+    await dialog.getByRole("button", { name: "Move to Trash" }).click();
+    await H.page.waitForFunction(() => !graph.has("Work/index.md"));
+    const trash = await ev(() => [...vault.fs.files.keys()].find((p) => p.endsWith("/Work/Projects/Alpha.md")));
+    assert.match(trash, /^\.trash\//);
+    assert.equal(await fsText(trash.replace("Alpha.md", "diagram.svg")), "drawing");
+    assert.equal(await fsText(trash.replace("Alpha.md", ".gitkeep")), "");
     noErrors();
   });
 
@@ -115,7 +183,7 @@ describe("moving notebooks into folders (stage 3)", () => {
     "daily notes/2026-01-01.md": "---\nparents: \"[[Home]]\"\n---\nDay\n",
     "attachments/pic.png": "x",
   };
-  const files = () => ev(() => [...vault.fs.files.keys()].filter((p) => !p.startsWith(".")).sort());
+  const files = () => ev(() => [...vault.fs.files.keys()].filter((p) => !p.startsWith(".") && !p.endsWith("/.gitkeep")).sort());
 
   test("the plan says what will happen, and the move writes it: folders, index.md, tags, links, a copy of each note", async () => {
     await openVault({ demo: false, notes: VAULT });
