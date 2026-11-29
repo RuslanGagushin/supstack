@@ -101,18 +101,16 @@ describe("parents and moves", () => {
     assert.equal((await fmOf("cards/Home.md")).order, 2);
   });
 
-  test("icon on several cards", async () => {
-    await ev(() => setIconFor(["cards/Home.md", "cards/Shed.md"], "hammer"));
-    assert.equal(await ev(() => cardIcon("cards/Home.md")), "hammer");
-    await ev(() => setIconFor(["cards/Home.md"], null));
-    assert.equal((await fmOf("cards/Home.md")).icon, undefined);
-    await ev(() => setIconFor(["cards/Shed.md"], "hammer"));
-    assert.equal(await ev(() => cardIcon("cards/Shed.md")), "hammer");
+  test("an icon left in a note's frontmatter is kept in the file and not drawn", async () => {
+    assert.equal((await fmOf("cards/Home.md")).icon, "house");
+    await ev(() => addTags(["cards/Home.md"], ["home"]));
+    assert.equal((await fmOf("cards/Home.md")).icon, "house");
+    assert.equal(await ev(() => typeof globalThis.cardIcon), "undefined");
   });
 
   test("a broken frontmatter is never overwritten", async () => {
     await ev(() => writeRaw("cards/Bad.md", "---\na: [\n---\nkeep me\n"));
-    await ev(() => setIconFor(["cards/Bad.md"], "star"));
+    await ev(() => addTags(["cards/Bad.md"], ["star"]));
     assert.equal(await raw("cards/Bad.md"), "---\na: [\n---\nkeep me\n");
   });
 });
@@ -146,7 +144,7 @@ describe("delete and undo", () => {
 
   test("undo reverts a change, then nothing is left to undo", async () => {
     const before = await raw("cards/Shed.md");
-    await ev(() => setIconFor(["cards/Shed.md"], "hammer"));
+    await ev(() => addTags(["cards/Shed.md"], ["hammer"]));
     await ev(() => undo());
     assert.equal(await raw("cards/Shed.md"), before);
     assert.equal(await ev(() => undoStack.length), 0);
@@ -179,7 +177,7 @@ describe("delete and undo", () => {
   });
 
   test("the undo stack keeps the last 20 actions", async () => {
-    await ev(async () => { for (let i = 0; i < 25; i++) await setIconFor(["cards/Shed.md"], i % 2 ? "hammer" : "star"); });
+    await ev(async () => { for (let i = 0; i < 25; i++) await addTags(["cards/Shed.md"], [`t${i}`]); });
     assert.equal(await ev(() => undoStack.length), 20);
   });
 });

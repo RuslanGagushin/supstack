@@ -4,12 +4,12 @@
 import { LANG, t } from "../core/i18n.js";
 import { baseName, norm, plainText, previewText, hueOf } from "../core/util.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { cardIcon, checklistProgress, linkText, cardHue } from "../services/vault.js";
+import { checklistProgress, linkText } from "../services/vault.js";
 import { filterActive } from "../core/board-model.js";
 import { attachmentUrl, firstImage } from "../services/attachments.js";
 import { $, $$, h, ic, isMod } from "./dom.js";
 import { Menu, notice, promptModal } from "./ui.js";
-import { createCard, deleteCards, promptAddParent, promptAddTag, promptIcon, promptMove, promptRemoveParent, promptTemplate, removeParent, setChildTemplate, templateFor, togglePin } from "./actions.js";
+import { createCard, deleteCards, promptAddParent, promptAddTag, promptMove, promptRemoveParent, promptTemplate, removeParent, setChildTemplate, templateFor, togglePin } from "./actions.js";
 import { openTagView, setLastFocused, setTarget, toggleSelect } from "./board.js";
 import { dnd } from "./dnd.js";
 import { openEditor } from "./editor.js";
@@ -26,7 +26,7 @@ export function formatDate(ms) {
 }
 export function parentChip(parentPath, onRemove) {
   const chip = h("a", { cls: "sn-chip is-s", href: "#", title: parentPath });
-  chip.append(ic("sn-chip-icon", cardIcon(parentPath) || "layers", "layers"), h("span", { text: baseName(parentPath) }));
+  chip.append(ic("sn-chip-icon", "layers"), h("span", { text: baseName(parentPath) }));
   chip.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (isMod(e)) openEditor(parentPath); else setTarget(parentPath); });
   if (onRemove) {
     const x = ic("sn-chip-x", "x");
@@ -87,7 +87,7 @@ function renderFolderRow(path, via) {
   if (editor.path === path) row.classList.add("is-editing");
   // a tile: its icon, its name and every note on all levels inside it, the same number as its row in the sidebar (restyle RS-26)
   const total = graph.countBelow(path);
-  row.append(ic("sn-row-folder-icon", cardIcon(path) || "folder", "folder"), h("span", { cls: "sn-row-title", text: baseName(path), title: baseName(path) }),
+  row.append(ic("sn-row-folder-icon", "folder"), h("span", { cls: "sn-row-title", text: baseName(path), title: baseName(path) }),
     h("span", { cls: "sn-row-count", title: t("treeCountAll", { n: total }), text: t("cardsCount", { n: total }) }));
   row.addEventListener("click", (e) => {
     if (e.shiftKey || board.selectMode) { e.preventDefault(); toggleSelect(path); return; }
@@ -136,8 +136,7 @@ export function renderRow(path, via, folder = false) {
 
   const head = h("div", { cls: "sn-row-head" });
   // every title starts in one column: a note without an icon of its own gets a quiet page in its place
-  const iconName = cardIcon(path);
-  head.append(ic("sn-card-icon" + (iconName && cardHue(path) ? " ic-" + cardHue(path) : ""), iconName || "file-text", "file-text"));
+  head.append(ic("sn-card-icon", "file-text"));
   head.append(h("span", { cls: "sn-row-title", text: baseName(path) }));
   text.append(head);
 
@@ -239,7 +238,6 @@ export function cardMenu(path, via = null) {
   m.add(t("menuMoveTo"), "folder-input", () => promptMove([{ child: path, from: via ?? graph.parentsOf(path)[0] ?? null }]));
   if (via && graph.parentsOf(path).includes(via)) m.add(t("menuRemoveFrom", { name: baseName(via) }), "unlink", () => removeParent(path, via));
   else if (graph.parentsOf(path).length || graph.unresolvedParentsOf(path).length) m.add(t("menuRemoveParent"), "unlink", () => promptRemoveParent(path));
-  m.add(t("menuIcon"), "smile", () => promptIcon([path]));
   m.add(t("menuAddTag"), "tag", () => promptAddTag([path]));
   m.sep();
   m.add(S.pinned.includes(path) ? t("unpin") : t("pin"), S.pinned.includes(path) ? "pin-off" : "pin", () => togglePin(path));

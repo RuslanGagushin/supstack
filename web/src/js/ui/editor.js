@@ -6,7 +6,7 @@ import { baseName, debounce } from "../core/util.js";
 import { splitNote } from "../core/frontmatter.js";
 import { on } from "../services/events.js";
 import { board, editor, graph, UI, vault } from "../services/state.js";
-import { cardIcon, makeComparator } from "../services/vault.js";
+import { makeComparator } from "../services/vault.js";
 import { conflictPath, writeRaw } from "../services/save.js";
 import { syncHook } from "../services/sync.js";
 import { $, $$, h, ic, iconBtn } from "./dom.js";
@@ -199,7 +199,7 @@ function notebookPath(path) {
     wrap.append(h("button", { cls: "sn-editor-places", type: "button", title: t("alsoIn"), text: "+" + others.length, onClick: (e) => {
       const m = new Menu();
       m.label(t("alsoIn"));
-      for (const p of others) m.add([...graph.ancestry(p, cmp), p].map(baseName).join(" / "), cardIcon(p) || "folder", () => setTarget(p));
+      for (const p of others) m.add([...graph.ancestry(p, cmp), p].map(baseName).join(" / "), "folder", () => setTarget(p));
       m.showBelow(e.currentTarget);
     } }));
   }
@@ -216,7 +216,7 @@ function editorMenu(path, anchor) {
   const { others, cmp } = notePlaces(path);
   if (isPhone() && others.length) {
     m.label(t("alsoIn"));
-    for (const p of others) m.add([...graph.ancestry(p, cmp), p].map(baseName).join(" / "), cardIcon(p) || "folder", () => { closeEditor(); setTarget(p); });
+    for (const p of others) m.add([...graph.ancestry(p, cmp), p].map(baseName).join(" / "), "folder", () => { closeEditor(); setTarget(p); });
     m.sep();
   }
   // then the card menu, without its "Edit": the note is open already

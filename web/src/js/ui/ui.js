@@ -6,7 +6,7 @@ import { norm } from "../core/util.js";
 import { on } from "../services/events.js";
 import { vault } from "../services/state.js";
 import { undo } from "../services/save.js";
-import { $, $$, allIconNames, h, ic, keyName, keyText } from "./dom.js";
+import { $, $$, h, ic, keyName, keyText } from "./dom.js";
 
 export let openMenuEl = null;
 let menuOpener = null;
@@ -155,10 +155,10 @@ export function fuzzyScore(q, text) {
   return score;
 }
 /** Suggest modal (pick from a filtered list). items: [{value,title,icon,color,note}] */
-export function suggestModal({ placeholder, items, allowCreate = false, grid = false, render, limit = 200, current }) {
+export function suggestModal({ placeholder, items, allowCreate = false, render, limit = 200, current }) {
   return new Promise((resolve) => {
     const input = h("input", { cls: "prompt-input", type: "text", placeholder, spellcheck: "false", autocomplete: "off", "aria-label": placeholder });
-    const results = h("div", { cls: "prompt-results" + (grid ? " icon-grid" : "") });
+    const results = h("div", { cls: "prompt-results" });
     const panel = h("div", { cls: "prompt" }, h("div", { cls: "prompt-input-row" }, input), results,
       promptKeys(["↑↓", t("navigate")], ["↵", t("choose")], ["esc", t("dismiss")]));
     let shown = [], sel = 0;
@@ -193,26 +193,14 @@ export function suggestModal({ placeholder, items, allowCreate = false, grid = f
     const mark = () => { $$(".suggestion-item", results).forEach((r, i) => r.classList.toggle("is-selected", i === sel)); $$(".suggestion-item", results)[sel]?.scrollIntoView({ block: "nearest" }); };
     input.addEventListener("input", () => { sel = 0; draw(); });
     input.addEventListener("keydown", (e) => {
-      const cols = grid ? Math.max(1, Math.round(results.clientWidth / 122)) : 1;
-      if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(shown.length - 1, sel + cols); mark(); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - cols); mark(); }
-      else if (grid && e.key === "ArrowRight" && input.selectionStart === input.value.length) { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); mark(); }
-      else if (grid && e.key === "ArrowLeft" && input.selectionStart === 0) { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
+      if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); mark(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
       else if (e.key === "Enter") { e.preventDefault(); choose(sel); }
     });
     draw();
     input.focus(); // at once, so keys typed right after the shortcut land in the input
     setTimeout(() => input.focus(), 0);
   });
-}
-export async function iconModal(current) {
-  const names = allIconNames();
-  const items = [{ value: null, title: t("noIcon"), icon: "circle-slash" }, ...names.map((n) => ({ value: n, title: n, icon: n }))];
-  const pick = await suggestModal({
-    placeholder: t("pickIcon"), items, grid: true, limit: 160, current,
-    render: (it) => h("div", { cls: "suggestion-item", title: it.title }, ic("suggestion-icon", it.icon), h("span", { cls: "suggestion-title", text: it.title })),
-  });
-  return pick ? pick.value : undefined;
 }
 export function promptModal(title, value = "") {
   return new Promise((resolve) => {

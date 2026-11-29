@@ -66,7 +66,7 @@ export function txnKeep(key, value, restore) {
 export async function txn(label, fn) {
   const tx = { label: "", before: new Map(), keep: new Map() };
   currentTxn = tx;
-  try { const l = await fn(tx); tx.label = l ?? label; }
+  try { const l = await fn(tx); tx.label = l ?? label ?? ""; }
   finally { currentTxn = null; }
   emit("changed");
   if (tx.before.size || tx.keep.size) {
@@ -85,6 +85,6 @@ export async function undo() {
   for (const { value, restore } of tx.keep?.values() ?? []) await restore(value);
   indexNames();
   emit("changed");
-  emit("notice", t("undone", { label: tx.label.split("\n")[0] }));
+  emit("notice", tx.label ? t("undone", { label: tx.label.split("\n")[0] }) : t("undoneAny"));
 }
 

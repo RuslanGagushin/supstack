@@ -79,13 +79,6 @@ button.clickable-icon.wb-icon { padding: 0; }
 :is(.sn-chip, .markdown-rendered a.tag).hue-pink { --dot: var(--hue-pink-fg); }
 :is(.sn-chip, .markdown-rendered a.tag).hue-yellow { --dot: var(--hue-yellow-fg); }
 :is(.sn-chip, .markdown-rendered a.tag).hue-purple { --dot: var(--hue-purple-fg); }
-/* a note's hue on its icon and its type label (vault.js cardHue) */
-.ic-green { color: var(--hue-green-fg); }
-.ic-blue { color: var(--hue-blue-fg); }
-.ic-orange { color: var(--hue-orange-fg); }
-.ic-pink { color: var(--hue-pink-fg); }
-.ic-yellow { color: var(--hue-yellow-fg); }
-.ic-purple { color: var(--hue-purple-fg); }
 :is(.sn-chip, .markdown-rendered a.tag).is-outline { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
 /* an outlined tag keeps its dot: the same tag has the same colour, plate or outline (a tag a task takes from its note) */
 :is(.sn-chip, .markdown-rendered a.tag).is-struck { text-decoration: line-through; }
@@ -197,11 +190,6 @@ button.clickable-icon.wb-icon { padding: 0; }
 .sn-prop-key svg { width: var(--icon-xs); height: var(--icon-xs); flex: 0 0 auto; color: var(--faint); }
 .sn-prop-other { color: var(--fg); white-space: pre-wrap; }
 .sn-prop-other.is-yaml { color: var(--muted); font-family: var(--font-code); font-size: var(--fs-sm); } /* a list or a map, as YAML */
-.sn-prop-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
-.sn-prop-swatch.hue-green { background: var(--hue-green-fg); } .sn-prop-swatch.hue-blue { background: var(--hue-blue-fg); }
-.sn-prop-swatch.hue-orange { background: var(--hue-orange-fg); } .sn-prop-swatch.hue-pink { background: var(--hue-pink-fg); }
-.sn-prop-swatch.hue-yellow { background: var(--hue-yellow-fg); } .sn-prop-swatch.hue-purple { background: var(--hue-purple-fg); }
-.sn-icon-pick { display: inline-flex; align-items: center; gap: var(--sp-6); padding: var(--sp-2) var(--sp-6); border-radius: var(--r-xs); cursor: default; font-size: var(--fs-sm); }
 .sn-editor-text.is-source { font-size: var(--fs-ui); font-family: var(--font-code); }
 .sn-fm-error { font-family: var(--font-code); background: color-mix(in srgb, var(--todo) 10%, transparent); color: var(--todo); }
 
@@ -243,8 +231,6 @@ button.clickable-icon.wb-icon { padding: 0; }
   .prompt-instructions, .suggestion-item .suggestion-keys { display: none; }
 }
 .suggestion-item.is-selected { background: var(--sel); }
-.icon-grid .suggestion-item { flex-direction: column; gap: var(--sp-6); padding: var(--sp-12) var(--sp-6); color: var(--muted); text-align: center; font-size: var(--fs-sm); }
-.icon-grid .suggestion-icon svg { width: var(--icon-xl); height: var(--icon-xl); }
 
 /* ---------- Welcome */
 .sn-loading { background: var(--bg); font-family: var(--font-ui); }

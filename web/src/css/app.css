@@ -352,7 +352,7 @@ button.sn-btn.sn-idle-new.is-quiet { height: var(--ctl-l); padding: 0 var(--sp-1
 .sn-row-meta .sn-task-prog { display: inline-flex; align-items: center; gap: var(--sp-4); }
 .sn-row-meta .sn-task-prog svg { width: var(--icon-xs); height: var(--icon-xs); }
 .sn-row-head { display: flex; align-items: center; gap: var(--sp-8); min-width: 0; }
-.sn-row-head .sn-card-icon:not([class*=" ic-"]) { color: var(--muted); }
+.sn-row-head .sn-card-icon { color: var(--muted); }
 .sn-row-title {
   min-width: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: var(--lh-tight); color: var(--ink);
   overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;

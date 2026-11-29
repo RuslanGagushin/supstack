@@ -7,7 +7,7 @@ import { baseName, debounce, dirName, norm } from "../core/util.js";
 import { lsGet, lsSet } from "../services/storage.js";
 import { IS_ANDROID, IS_NATIVE, TAURI } from "../services/native.js";
 import { board, editor, vault } from "../services/state.js";
-import { addAttachment, cardIcon, persistBoard } from "../services/vault.js";
+import { addAttachment, persistBoard } from "../services/vault.js";
 import { allAttachments, attachmentRefs, attachmentUrl, dropAttachment, FILE_MD_RE, FILE_WIKI_RE, fileExt, fileName, fileTarget, IMG_EXT, moveVaultFile, opensSafely, PDF_EXT, saveAttachment } from "../services/attachments.js";
 import { writeRaw } from "../services/save.js";
 import { syncHook } from "../services/sync.js";
@@ -138,7 +138,7 @@ async function goToAttachmentNote(path, anchor) {
   if (refs.length === 1) { open(refs[0]); return; }
   const m = new Menu();
   m.label(fvt("pickNote"));
-  for (const p of refs) m.add(baseName(p), cardIcon(p) || "file-text", () => open(p));
+  for (const p of refs) m.add(baseName(p), "file-text", () => open(p));
   if (anchor) m.showBelow(anchor); else m.showAt(innerWidth / 2 - 100, innerHeight / 3);
 }
 async function promptRenameAttachment(path) {

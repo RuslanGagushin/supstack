@@ -9,7 +9,7 @@ import { formatMoment } from "../core/dates.js";
 import { CODE_RE, extractLinkpath, fillTemplate, splitNote, stripCode } from "../core/frontmatter.js";
 import { board, editor, graph, saveUI, UI, vault } from "../services/state.js";
 import { DAILY_FORMAT } from "../services/folders.js";
-import { cardIcon, cardTags, linkText, resolveLink } from "../services/vault.js";
+import { cardTags, linkText, resolveLink } from "../services/vault.js";
 import { IMG_EXT, saveAttachment } from "../services/attachments.js";
 import { txn, writeRaw } from "../services/save.js";
 import { dailyNotePath } from "../services/daily-notes.js";
@@ -103,7 +103,7 @@ function acItems(d) {
     return list;
   }
   // links: cards and other notes, recent first when no query; headings with "Note#"
-  const all = [...vault.notes.values()].map((n) => ({ value: n.path, title: n.name, note: dirName(n.path), icon: cardIcon(n.path) || "file-text", mtime: n.mtime }));
+  const all = [...vault.notes.values()].map((n) => ({ value: n.path, title: n.name, note: dirName(n.path), icon: "file-text", mtime: n.mtime }));
   let list;
   if (!q) list = all.filter((x) => x.value !== editor.path).sort((a, b) => b.mtime - a.mtime).slice(0, 10);
   else list = all.map((x) => ({ ...x, s: fuzzyScore(q, x.title + " " + x.note) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || b.mtime - a.mtime).slice(0, 10);
@@ -297,7 +297,7 @@ function hpShow(a, path) {
   renderMarkdown(cut || "", path, { into: body });
   wireRendered(body, path);
   const pop = h("div", { cls: "hp-pop" },
-    h("div", { cls: "hp-head" }, ic("hp-icon", cardIcon(path) || "file-text", "file-text"), h("span", { cls: "hp-title", text: n.name }), h("span", { cls: "hp-path", text: dirName(path) })),
+    h("div", { cls: "hp-head" }, ic("hp-icon", "file-text"), h("span", { cls: "hp-title", text: n.name }), h("span", { cls: "hp-path", text: dirName(path) })),
     text ? body : h("div", { cls: "hp-empty", text: t("emptyBody") }));
   pop.addEventListener("mouseenter", () => clearTimeout(hp.hideTimer));
   pop.addEventListener("mouseleave", () => { hp.hideTimer = setTimeout(hpHide, 250); });

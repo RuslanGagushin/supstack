@@ -4,7 +4,7 @@
 import { LANG, t } from "../core/i18n.js";
 import { baseName } from "../core/util.js";
 import { board, editor, graph, S, saveUI, tree, UI, vault } from "../services/state.js";
-import { cardIcon, makeComparator, persistBoard, saveSettings } from "../services/vault.js";
+import { makeComparator, persistBoard, saveSettings } from "../services/vault.js";
 import { $, h, ic, iconBtn, isMod } from "./dom.js";
 import { Menu, promptModal } from "./ui.js";
 import { applyView } from "./actions.js";
@@ -231,7 +231,7 @@ function recentModel() {
   const recent = [...graph.nodes].sort((a, b) => (vault.notes.get(b)?.mtime || 0) - (vault.notes.get(a)?.mtime || 0)).slice(0, 5);
   if (recent.length <= 3) return null;
   const open = UI.recentOpen !== false; // open from the start, as Harbor's Recent Notes
-  return { open, rows: open ? recent.map((p) => ({ p, icon: cardIcon(p) || "file-text", label: baseName(p) })) : [] };
+  return { open, rows: open ? recent.map((p) => ({ p, icon: "file-text", label: baseName(p) })) : [] };
 }
 function recentPart(m) {
   const out = [sectionHead(t("recent"), m.open, () => { UI.recentOpen = !m.open; saveUI(); renderTree(); })];
@@ -294,7 +294,7 @@ function nodeModel(path, chain, cmp, o) {
   return {
     path, chain, key, isCycle, branch: kids.length > 0, open, keyPrefix: o.keyPrefix, pinIndex: o.pinIndex, pinCount: o.pinCount,
     // as Harbor's: a notebook of notebooks is a stack, the others notebooks; a note's own icon wins
-    icon: cardIcon(path) || (kids.length ? "book-copy" : all.length ? "notebook" : "file-text"), label: baseName(path), pinned: S.pinned.includes(path),
+    icon: kids.length ? "book-copy" : all.length ? "notebook" : "file-text", label: baseName(path), pinned: S.pinned.includes(path),
     // every card on all levels below, as All notes counts them: a notebook of notebooks does not read as nearly empty
     total: all.length ? graph.countBelow(path) : 0,
     kids: open ? kids.map((k) => nodeModel(k, [...chain, k], cmp, { keyPrefix: o.keyPrefix })) : [],

@@ -3,14 +3,14 @@
    (insert, wrap, prefix lines, headings).
    ========================================================= */
 import { LANG, t, wt } from "../core/i18n.js";
-import { baseName, HUES, hueOf } from "../core/util.js";
+import { baseName, hueOf } from "../core/util.js";
 import { dumpYaml, parentLinkpaths } from "../core/frontmatter.js";
 import { formatTable } from "../core/tables.js";
 import { editor, graph, PARENTS_FIELD, UI, vault } from "../services/state.js";
-import { cardIcon, checklistProgress, resolveLink } from "../services/vault.js";
+import { checklistProgress, resolveLink } from "../services/vault.js";
 import { $, h, ic, isMod, setIcon } from "./dom.js";
 import { Menu } from "./ui.js";
-import { addTags, fmTagList, promptAddParent, promptIcon, removeParent, removeTag, templateFor } from "./actions.js";
+import { addTags, fmTagList, promptAddParent, removeParent, removeTag, templateFor } from "./actions.js";
 import { formatDate, parentChip } from "./cards.js";
 import { openTagView, setTarget } from "./board.js";
 import { closeEditor, openEditor, renderEditor, saveEditor } from "./editor.js";
@@ -71,11 +71,6 @@ export function fillProps(host, path, n, o = {}) {
   for (const u of graph.unresolvedParentsOf(path)) { const c = h("span", { cls: "sn-chip is-s is-missing", title: t("parentMissing") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: u })); const x = ic("sn-chip-x", "x"); x.addEventListener("click", () => removeParent(path, u)); c.append(x); pv.push(c); }
   const addP = ic("sn-prop-add", "plus"); addP.title = t("menuAddParent"); addP.addEventListener("click", () => promptAddParent([path]));
   props.append(row("git-fork", field, ...pv, addP));
-  // icon
-  const icn = cardIcon(path);
-  const ip = h("span", { cls: "sn-icon-pick" + (icn ? "" : " is-empty") }, ic("", icn || "circle-dashed", "circle-dashed"), h("span", { text: icn || t("noIcon") }));
-  ip.addEventListener("click", () => promptIcon([path]));
-  props.append(row("smile", "icon", ip));
   // tags (frontmatter)
   const fmTags = fmTagList(n.fm);
   const tagVals = fmTags.map((tg) => {
@@ -100,7 +95,7 @@ export function fillProps(host, path, n, o = {}) {
   const tpl = templateFor(path);
   if (tpl) props.append(row("layout-template", "child_template", h("a", { cls: "sn-chip is-s", href: "#", onClick: (e) => { e.preventDefault(); openEditor(tpl); } }, ic("sn-chip-icon", "layout-template"), h("span", { text: baseName(tpl) }))));
   // others
-  const known = new Set([field, "icon", "tags", "tag", "child_template"]);
+  const known = new Set([field, "tags", "tag", "child_template"]);
   const others = Object.entries(n.fm).filter(([k]) => !known.has(k));
   for (const [k, v] of others) {
     // the order of a notebook's notes is a row of those notes, first to last, each opening the note; one that no longer
@@ -109,7 +104,7 @@ export function fillProps(host, path, n, o = {}) {
       const chips = parentLinkpaths(v).map((lp) => {
         const p = resolveLink(lp, path);
         if (!p || !graph.has(p)) return h("span", { cls: "sn-chip is-s is-missing", title: t("noteGone") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: lp }));
-        return h("a", { cls: "sn-chip is-s", href: "#", title: baseName(p), onClick: (e) => { e.preventDefault(); openEditor(p); } }, ic("sn-chip-icon", cardIcon(p) || "file-text", "file-text"), h("span", { text: baseName(p) }));
+        return h("a", { cls: "sn-chip is-s", href: "#", title: baseName(p), onClick: (e) => { e.preventDefault(); openEditor(p); } }, ic("sn-chip-icon", "file-text"), h("span", { text: baseName(p) }));
       });
       props.append(row("list-ordered", k, h("span", { cls: "sn-prop-order" }, ...chips)));
       continue;
@@ -118,9 +113,7 @@ export function fillProps(host, path, n, o = {}) {
     const yaml = typeof v === "object" && v !== null;
     const txt = yaml ? dumpYaml(v).trim() : String(v);
     const val = h("span", { cls: "sn-prop-other" + (yaml ? " is-yaml" : ""), text: txt, title: t("otherProps") });
-    // a colour the app knows shows as itself: a swatch before its name
-    const hue = k === "color" && typeof v === "string" && HUES.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : null;
-    props.append(row(k === "child_order" ? "list-ordered" : k === "order" ? "hash" : k === "color" ? "palette" : "text", k, ...(hue ? [h("span", { cls: "sn-prop-swatch hue-" + hue, "aria-hidden": "true" })] : []), val));
+    props.append(row(k === "child_order" ? "list-ordered" : k === "order" ? "hash" : "text", k, val));
   }
   host.append(props);
   if (hadFocus || (tagFocus && focusLost())) inputOf()?.focus();
@@ -153,7 +146,7 @@ function infoLine(path, n) {
   const dl = h("div", { cls: "sn-facts", role: "list" });
   const row = (key, ...val) => dl.append(h("span", { cls: "sn-fact", role: "listitem", title: key }, ...val));
   const parents = graph.parentsOf(path).filter((p) => graph.has(p)), missing = graph.unresolvedParentsOf(path);
-  const place = (p) => h("a", { cls: "sn-facts-place", href: "#", onClick: (e) => { e.preventDefault(); setTarget(p); } }, ic("", p ? cardIcon(p) || "folder" : "home", "folder"), h("span", { text: p ? baseName(p) : t("allCards") }));
+  const place = (p) => h("a", { cls: "sn-facts-place", href: "#", onClick: (e) => { e.preventDefault(); setTarget(p); } }, ic("", p ? "folder" : "home", "folder"), h("span", { text: p ? baseName(p) : t("allCards") }));
   row(t("factNotebook"), ...(parents.length || missing.length ? parents.map(place) : [place(null)]),
     ...missing.map((u) => h("span", { cls: "sn-chip is-s is-missing", title: t("parentMissing") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: u }))));
   const tags = n.fmError ? [] : fmTagList(n.fm);

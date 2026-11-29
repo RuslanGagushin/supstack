@@ -33,7 +33,7 @@ One palette, defined twice: on `body` for the light theme and on `body.theme-dar
 | `--danger-fill` | `#c42f27` | `#c42f27` | the fill of a button that destroys, under `--on-accent` text (`--todo` is too light for it in the dark theme) |
 | `--panel-strong` | `#e4e7eb` | `#2f3540` | the stronger plate: counts, priority A, an overdue date |
 | `--todo` | `#c42f27` | `#ff7c70` | actions that destroy, errors, an invalid field |
-| `--hue-green-bg`/`-fg` … `--hue-purple-bg`/`-fg` | six plates and their text | | a tag's hue (`.hue-*`, picked by its name: `util.js hueOf`), a note's icon and type label (`.ic-*`: its `color` field, else by its name; `vault.js cardHue`; notebooks stay grey), an event's bar; orange is also "soon" and today's count |
+| `--hue-green-bg`/`-fg` … `--hue-purple-bg`/`-fg` | six plates and their text | | a tag's hue (`.hue-*`, picked by its name: `util.js hueOf`); notes and notebooks have no colour of their own (0.53); orange is also "soon" and today's count |
 | `--due-bg`, `--due-fg`, `--due-soft` | `#fde8e6`, `#a8251e`, `#fef5f4` | `#3f1f1e`, `#ff9d94`, `#261b1b` | what is due or overdue: the overdue chip, block, head and count, priority A, the now line |
 | `--l2`, `--l3`, `--l7`, `--l8` | | | syntax colours in code blocks; content, not interface |
 | `--flash`, `--code-bg`, `--tbl-head`, `--tbl-head-line` | | | search highlight, code blocks, table heads |
@@ -180,7 +180,7 @@ A modifier repeats the base's `:is(.sn-chip, .markdown-rendered a.tag)`; the bas
 
 ### List row and card — `.sn-card`
 
-A note in the list is `.sn-card.sn-row` with `role="option"` in a `role="listbox"`; the open note is `aria-selected`, picked notes `.is-picked`. Its icon and title first (a note with no icon of its own gets a quiet `file-text`, so every title starts in one column), then the text, then one line with the date, "2/8" and the tags (spec UI-22). The text is `util.js previewText`: the note's words without headings and empty labels (`**Author:**`, `Read::`), so a template previews as nothing; with **Show previews** off in the order's menu (`board.compact`, kept with the list's order) no row has one. After Harbor the list is a grey lane (`--list-bg`: `--panel`, `--bg` in dark themes) under a white top bar, and a note is a white card on it: a hairline (an inset shadow, so the row keeps its size) and `--shadow-1`, 12px padding, the title at 14px 500 and the text at 12px on 16px lines; under the pointer the edge takes 30% of the accent and the card lifts to `--shadow-2`; the open one stays white, ringed 2px in `--accent` and lifted.
+A note in the list is `.sn-card.sn-row` with `role="option"` in a `role="listbox"`; the open note is `aria-selected`, picked notes `.is-picked`. Its icon and title first (every note has the same quiet `file-text`, so every title starts in one column; a note's own `icon:` is no longer drawn), then the text, then one line with the date, "2/8" and the tags (spec UI-22). The text is `util.js previewText`: the note's words without headings and empty labels (`**Author:**`, `Read::`), so a template previews as nothing; with **Show previews** off in the order's menu (`board.compact`, kept with the list's order) no row has one. After Harbor the list is a grey lane (`--list-bg`: `--panel`, `--bg` in dark themes) under a white top bar, and a note is a white card on it: a hairline (an inset shadow, so the row keeps its size) and `--shadow-1`, 12px padding, the title at 14px 500 and the text at 12px on 16px lines; under the pointer the edge takes 30% of the accent and the card lifts to `--shadow-2`; the open one stays white, ringed 2px in `--accent` and lifted.
 
 A notebook in the list is a tile, `.sn-row.is-folder`: its icon, its name on up to two lines (broken between words, never inside one; a longer name ends in an ellipsis, the whole name is its tooltip) and how many notes it holds, white with a hairline like a note (`--hover-bg` under the pointer). The tiles share a grid with the notes (`.sn-rows`), three to a row in a list of 360px; a tile is never narrower than its longest word (`board.js fitTiles` sets `--tile-min`, 96–200px, measured again once the page's font has loaded; a tile's sides are 10px, so three fit a 360px list), so a long word gives fewer tiles to a row rather than a broken one; a faint `.sn-list-label` ("Notes", `aria-hidden`) heads the notes under them. ↑ and ↓ walk the list in order; → goes into a notebook and ← back out; Enter opens.
 
@@ -263,7 +263,7 @@ Switching a note between reading and editing moves nothing: every line stands wi
 
 ### Properties — `.sn-prop`
 
-A key in `--faint` with its icon, the value in `--fg`; a list or a map shows as YAML (`.sn-prop-other.is-yaml`, code font, `--muted`). A `color` value has a palette icon and shows its hue as a 10px dot (`.sn-prop-swatch.hue-*`).
+A key in `--faint` with its icon, the value in `--fg`; a list or a map shows as YAML (`.sn-prop-other.is-yaml`, code font, `--muted`). A `color` or `icon` left in a note's frontmatter shows as plain text, like any other value.
 
 ### Calendar — `.org-cal`
 

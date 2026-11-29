@@ -5,10 +5,10 @@ import { LANG, t } from "../core/i18n.js";
 import { baseName, debounce, plainText } from "../core/util.js";
 import { filterActive } from "../core/board-model.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { boardModel, cardIcon, cardTags, makeComparator, persistBoard } from "../services/vault.js";
+import { boardModel, cardTags, makeComparator, persistBoard } from "../services/vault.js";
 import { $, $$, h, ic, iconBtn } from "./dom.js";
 import { defaultEcho, Menu } from "./ui.js";
-import { createCard, deleteCards, dropCards, promptAddParent, promptAddTag, promptIcon, promptMove, saveCurrentView } from "./actions.js";
+import { createCard, deleteCards, dropCards, promptAddParent, promptAddTag, promptMove, saveCurrentView } from "./actions.js";
 import { attachLongPress, cardMenu, renderRow, syncRowStates } from "./cards.js";
 import { dnd } from "./dnd.js";
 import { expandTo, markNotes, renderTree } from "./tree.js";
@@ -298,7 +298,7 @@ function boardSig(model) {
 export function cardSig(path) {
   const n = vault.notes.get(path);
   return [n?.raw, n?.mtime, graph.childrenOf(path).length, graph.backlinksOf(path).length, graph.unresolvedParentsOf(path).join(","),
-    graph.parentsOf(path).map((p) => `${p}:${cardIcon(p)}`).join(","), board.selection.has(path), editor.path === path].join("\u0001");
+    graph.parentsOf(path).join(","), board.selection.has(path), editor.path === path].join("\u0001");
 }
 /** Update the board after a note change: replace only the rows that changed, keep scroll and focus. */
 export function patchBoard() {
@@ -335,7 +335,7 @@ function renderToolbar() {
     if (!target) return;
     if (parents.length <= 1) return setTarget(parents[0] ?? null);
     const m = new Menu();
-    for (const p of parents) m.add(baseName(p), cardIcon(p) || "layers", () => setTarget(p));
+    for (const p of parents) m.add(baseName(p), "layers", () => setTarget(p));
     m.showBelow(e.currentTarget);
   });
   // the sidebar's opener (only while it is closed), then only the moves that can be made
@@ -452,7 +452,6 @@ function renderSelbar() {
   const bar = h("div", { cls: "sn-selbar" }, h("span", { cls: "sn-selbar-count", text: t("selected", { n: sel.length }) }));
   const btn = (icn, label, fn, warn) => { const b = h("button", { cls: "clickable-icon sn-selbar-btn" + (warn ? " is-warn" : ""), type: "button" }, ic("", icn), h("span", { text: label })); b.addEventListener("click", fn); bar.append(b); };
   const viaOf = (p) => $(`.sn-card[data-path="${CSS.escape(p)}"]`)?.dataset.via || null;
-  btn("smile", t("icon"), () => promptIcon(sel));
   btn("tag", t("selAddTag"), () => promptAddTag(sel));
   btn("git-merge", t("selAddParent"), () => promptAddParent(sel));
   btn("folder-input", t("selMove"), () => promptMove(sel.map((p) => ({ child: p, from: viaOf(p) }))));

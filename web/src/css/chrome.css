@@ -43,9 +43,6 @@
 @media (hover: hover) { .sn-prop:hover .sn-prop-input::placeholder { color: var(--muted); } }
 /* the notes of child_order, first to last, wrapping like the other chips */
 .sn-prop-order { display: flex; flex-wrap: wrap; gap: var(--sp-4); min-width: 0; }
-@media (hover: hover) { .sn-icon-pick:hover { background: var(--panel); } }
-.sn-icon-pick svg { width: var(--icon-s); height: var(--icon-s); color: var(--muted); }
-.sn-icon-pick.is-empty { color: var(--faint); }
 .sn-editor-text { width: 100%;
   border: 0;
 }
@@ -101,9 +98,6 @@
 .prompt-instructions kbd { margin-inline-end: var(--sp-6); }
 .suggestion-empty { padding: var(--sp-12) var(--sp-16); color: var(--faint); font-size: var(--fs-ui); }
 
-.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--sp-4); }
-.icon-grid .suggestion-item .suggestion-title { width: 100%; }
-.icon-grid .suggestion-item.is-current { color: var(--accent); }
 
 .modal-buttons { display: flex; justify-content: flex-end; gap: var(--sp-8); margin-top: var(--sp-20); }
 /* a dialog taller than the window scrolls, but its buttons stay at its bottom edge: zoomed in, Save is never past it */

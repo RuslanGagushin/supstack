@@ -52,21 +52,6 @@ export function iconBtn(iconName, label, onClick, cls = "") {
   if (onClick) b.addEventListener("click", onClick);
   return b;
 }
-let ICON_NAMES = null;
-export function allIconNames() {
-  if (ICON_NAMES) return ICON_NAMES;
-  const seen = new Set();
-  const out = [];
-  for (const [k, node] of Object.entries(window.lucide?.icons || {})) {
-    const kebab = k.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").replace(/([a-zA-Z])(\d)/g, "$1-$2").toLowerCase();
-    const sig = JSON.stringify(node[2]);
-    if (seen.has(sig)) continue;
-    seen.add(sig);
-    out.push(kebab);
-  }
-  ICON_NAMES = out.sort();
-  return out;
-}
 /** A row that scrolls sideways with its scrollbar hidden fades at an edge where more is past it (.fade-start, .fade-end),
    so it shows that it scrolls (spec UI-10). */
 export function edgeFades(el) {
