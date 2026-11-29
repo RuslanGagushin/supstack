@@ -161,8 +161,8 @@ describe("parsing a note", () => {
 describe("agenda", () => {
   const today = () => ev(() => { const T = onow().dn; return orgDayEntries(T, orgAll(), T).map((x) => `${x.label} ${x.e.title}`.trim()); });
 
-  test("today: overdue deadline first, scheduled carry-over, events, warnings; nothing done", async () => {
-    assert.deepEqual(await today(), ["Meeting", "2 days ago: Write report", "In 7 days: Parts", "Scheduled: Run", "Scheduled 4 days ago: Call Bob"]);
+  test("today: what has no time first (overdue deadline, warnings, scheduled, carry-over), then by time; nothing done", async () => {
+    assert.deepEqual(await today(), ["2 days ago: Write report", "In 7 days: Parts", "Scheduled: Run", "Scheduled 4 days ago: Call Bob", "Meeting"]);
   });
 
   test("with the log on, a task closed today is listed once, as closed", async () => {

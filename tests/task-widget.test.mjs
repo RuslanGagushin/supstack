@@ -24,10 +24,11 @@ test("widget projects two weeks and deduplicates open tasks", () => {
   const days = widgetDays(tasks.map((record) => taskEntry(record)), odn(2026, 11, 28), (e) => notes[e.noteId] ?? null);
   assert.equal(Object.keys(days).length, 14);
   // a row carries its time, priority and note when it has them, and nothing for what it lacks
-  assert.deepEqual(days["2026-11-28"].today[0], { id: "timed", title: "timed", time: 540, end: 630, pri: "A", note: "Report" });
-  assert.deepEqual(days["2026-11-28"].today[1], { id: "due", title: "due" });
+  assert.deepEqual(days["2026-11-28"].today[2], { id: "timed", title: "timed", time: 540, end: 630, pri: "A", note: "Report" });
+  assert.deepEqual(days["2026-11-28"].today[0], { id: "due", title: "due" });
   assert.deepEqual(ids(days["2026-11-28"].overdue), ["late-and-due"]);
-  assert.deepEqual(ids(days["2026-11-28"].today), ["timed", "due", "repeat"]);
+  // as in the agenda: what has no time first (for the whole day), then by time
+  assert.deepEqual(ids(days["2026-11-28"].today), ["due", "repeat", "timed"]);
   assert.deepEqual(ids(days["2026-11-29"].today), ["markup", "repeat"]);
   assert.equal(days["2026-11-29"].today[0].title, "Call Bob now");
   assert.deepEqual(ids(days["2026-12-04"].overdue), ["late-and-due", "due", "soon", "markup", "timed"]);
@@ -47,7 +48,7 @@ test("Android publishes a committed snapshot and opens the exact task or quick c
   await page.waitForFunction(() => window.__taskWidget?.days);
   assert.equal(await ev(() => window.__taskWidget.root), "/vault");
   assert.equal(await ev(() => window.__taskWidget.version), 2);
-  assert.equal(await ev(() => window.__taskWidget.days["2026-11-28"].today[0].note), "Report");
+  assert.equal(await ev(() => window.__taskWidget.days["2026-11-28"].today.find(({ id }) => id === "timed").note), "Report");
   async function act(action) {
     await ev((target) => {
       window.__widgetAction = target;

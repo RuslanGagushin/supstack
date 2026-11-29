@@ -96,7 +96,7 @@ describe("the agenda's week (UI-13 to UI-17)", () => {
     /** The grid of these entries at this minute, as "10:00 task", "now 10:00" and "11:00 -" for an hour mark. */
     const grid = (ents, now) => ev(([a, n]) => orgWithGrid(a, n).map((x) => (x.now ? "now " : "") + (x.time == null ? "" : String(x.time / 60).padStart(2, "0") + ":00") + (x.now ? "" : x.grid ? " -" : " " + x.t)), [ents, now]);
     assert.deepEqual(await grid([{ time: 600, t: "task" }, { time: 780, end: 840, t: "lunch" }, { time: null, t: "untimed" }], 600),
-      ["now 10:00", "10:00 task", "11:00 -", "13:00 lunch", "14:00 -", " untimed"], "11:00 and 12:00 are one mark; an entry at now is not shown as past");
+      [" untimed", "now 10:00", "10:00 task", "11:00 -", "13:00 lunch", "14:00 -"], "untimed first, above the grid; 11:00 and 12:00 are one mark; an entry at now is not shown as past");
     assert.deepEqual(await grid([{ time: 600, t: "task" }, { time: 840, t: "call" }], 660),
       ["10:00 task", "now 11:00", "12:00 -", "14:00 call"], "now at 11:00 stands for the 11:00 mark; 12:00 and 13:00 are one");
     assert.deepEqual(await grid([{ time: 600, t: "task" }], 480), ["now 08:00", "10:00 task"], "now before the first entry");

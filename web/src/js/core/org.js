@@ -404,9 +404,10 @@ export function orgDayEntries(dn, all, T, { log = false, carried = false } = {})
     });
     out.push(...keep);
   }
+  // what has no time is for the whole day, so it comes first, as a calendar's all-day row; then the rest by time
   out.sort((a, b) => {
     const at = a.time != null, bt = b.time != null;
-    if (at !== bt) return at ? -1 : 1;
+    if (at !== bt) return at ? 1 : -1;
     if (at && a.time !== b.time) return a.time - b.time;
     return a.rank - b.rank || orgPriRank(b.e) - orgPriRank(a.e) || (a.soon || 0) - (b.soon || 0);
   });
@@ -414,7 +415,8 @@ export function orgDayEntries(dn, all, T, { log = false, carried = false } = {})
 }
 /**
  * Today's entries with an hour grid among those that have a time (spec UI-14): the hours from the first one's to the
- * last one's end, one an hour, and a line for now. A day with nothing at a time has no grid.
+ * last one's end, one an hour, and a line for now. A day with nothing at a time has no grid. The untimed entries come
+ * first, above the grid, as they do on every day (orgDayEntries).
  * The line for now goes before what starts at that minute (it is on now, not past) and takes the place of an hour
  * mark at the same minute; a run of empty hours shows only its first mark, not a rule for each hour.
  */
@@ -427,5 +429,5 @@ export function orgWithGrid(ents, now = onow().min) {
   const rank = (x) => (x.now ? 0 : x.grid ? 2 : 1); // at one minute: now, then what starts then, then the hour
   rows.sort((a, b) => a.time - b.time || rank(a) - rank(b));
   const hour = (x) => x?.grid && !x.now;
-  return [...rows.filter((x, i) => !(hour(x) && hour(rows[i - 1]))), ...untimed];
+  return [...untimed, ...rows.filter((x, i) => !(hour(x) && hour(rows[i - 1])))];
 }
