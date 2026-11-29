@@ -48,8 +48,8 @@ Three colours are worked out from the palette: `--accent-hover` (a primary contr
 
 | Variable | Value | Use |
 |---|---|---|
-| `--font-ui` | the system's sans (`ui-sans-serif`, `-apple-system`, Segoe UI, Roboto…) | the interface and a note's text (after Harbor) |
-| `--font-code` | `ui-monospace`, SF Mono, then the embedded JetBrains Mono | code, keys, Markdown source |
+| `--font-ui` | Inter, embedded | the interface and a note's text: the same on every device |
+| `--font-code` | JetBrains Mono, embedded | code, keys, Markdown source |
 | `--fs-sm` | 12px | the smallest text: dates, counts, chips, keys |
 | `--fs-ui` | 14px | the interface's default |
 | `--fs-md` | 14px | list titles, menu items |

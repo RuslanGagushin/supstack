@@ -44,11 +44,10 @@ body {
   --img-edge: #0000001a;
   /* the fill of a button that destroys (white text on it, both themes), and the accent as text on an --accent-soft plate */
   --danger-fill: #c42f27; --accent-ink: #0061c2;
-  /* two typefaces, after Harbor: the system's own (SF Pro on a Mac, Segoe UI on Windows, Roboto on Android) for the
-     interface and the notes; the system's monospace for code, keys and source, or the embedded JetBrains Mono where
-     there is no ui-monospace (Windows, Android) */
-  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-code: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* two typefaces, both embedded (vendor/fonts.css) so a note looks the same on every device: Inter for the interface
+     and the notes, JetBrains Mono for code, keys and source */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   /* the interface's five sizes (spec UI-20): 12, 14, 16, 20, 24; --fs-sm is the smallest text, --fs-ui the interface's own */
   --fs-sm: 12px; --fs-ui: 14px; --fs-md: 14px;
   --fs-text: 16px; --fs-note: 16px; --fs-lg: 20px; --fs-xl: 24px;
