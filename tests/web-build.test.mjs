@@ -39,6 +39,17 @@ test("web/src/vendor has marked and DOMPurify at the versions package.json pins 
   }
 });
 
+test("web/src/vendor/lucide.js holds the icons the code names and no others, from the pinned lucide (npm run lucide)", async () => {
+  const pkg = JSON.parse(readFileSync(at("package.json"), "utf8"));
+  assert.match(pkg.devDependencies.lucide, /^\d+\.\d+\.\d+$/, "lucide is pinned to an exact version");
+  const { buildIcons } = await import("../scripts/icons.mjs");
+  const { used, js } = buildIcons();
+  assert.equal(readFileSync(at("web/src/vendor/lucide.js"), "utf8"), js, "the bundle is out of date: npm run lucide");
+  assert.match(js, new RegExp(`lucide v${pkg.devDependencies.lucide.replace(/\./g, "\\.")} - ISC`));
+  for (const name of ["FileText", "Notebook", "BookCopy", "Folder", "FolderPlus", "Heading6", "ChevronDown"]) assert.ok(used.includes(name), name);
+  assert.ok(js.length < 80 * 1024, `${Math.round(js.length / 1024)} KB`);
+});
+
 test("the page loads pdf.js from ./pdfjs/ before the CDN, at the installed version", () => {
   const page = readFileSync(at("web/src/js/ui/markdown.js"), "utf8");
   const version = JSON.parse(readFileSync(at("node_modules/pdfjs-dist/package.json"), "utf8")).version;
