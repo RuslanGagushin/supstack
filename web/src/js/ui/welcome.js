@@ -49,15 +49,15 @@ export function demoVault() {
   const now = Date.now();
   const d = (days) => now - days * 86400000;
   const note = (path, fm, body, days = 3) => fs.add(`${path}.md`, (fm ? `---\n${fm.trim()}\n---\n` : "") + body.trim() + "\n", d(days));
-  note("History/Roman Empire/Roman Empire", "", `The state that existed from 27 BC.\n\nSee also [[Colosseum]].`, 12);
+  note("History/Roman Empire/Timeline", "", `The state that existed from 27 BC.\n\nSee also [[Colosseum]].`, 12);
   note("History/Roman Empire/Colosseum", "", `An amphitheatre for 50,000 spectators.\n\n- [x] Read about the hypogeum\n- [ ] Visit at sunrise\n\n#travel`, 0.02);
-  note("History/Roman Empire/Aqueducts/Aqueducts", "tags: [engineering]", `How Rome carried water across valleys.\n\n- gravity-fed channels\n- arched bridges\n\n> [!tip] Try it\n> A notebook is a folder. Drag a note onto a notebook to move it there. A tag finds notes in every notebook.`, 1);
+  note("History/Roman Empire/Aqueducts/How aqueducts worked", "tags: [engineering]", `How Rome carried water across valleys.\n\n- gravity-fed channels\n- arched bridges\n\n> [!tip] Try it\n> A notebook is a folder. Drag a note onto a notebook to move it there. A tag finds notes in every notebook.`, 1);
   note("History/Roman Empire/Aqueducts/Pont du Gard", "tags: [engineering, travel]", `A Roman aqueduct bridge in southern France, built in the 1st century AD.\n\n| Fact | Value |\n|---|---|\n| Height | 48.8 m |\n| Tiers | 3 |`, 6);
   note("Architecture/Architectural Marvels", "tags: [engineering]", `The most impressive structures ever made: the [[Colosseum]], the [[Pont du Gard]].`, 9);
   note("Knowledge/Terms/Choice paralysis", "tags:\n  - productivity\n  - definition", `When there are too many options, choosing gets harder, not easier. Instead of a decision you get endless comparison — and no progress.`, 4);
   note("Knowledge/Terms/Manual mode", "tags: [definition]", `The simplest way to test a service is to do everything by hand behind the scenes for a while.\n\nIf people pay for the manual version, automation will surely pay off. If they don't, you've saved months of development.`, 2);
   note("Knowledge/Terms/Back-of-napkin math", "tags: [definition]", `A rough estimate that's good enough to decide whether an idea is worth a closer look.\n\n==Order of magnitude beats precision.==`, 7);
-  note("This week", "tags: [plans]", `Plans for the week, as a checklist: click a box to tick it, or press Ctrl+Enter on its line while editing.\n\n## Packing\n\n- [x] Passport\n- [ ] Camera\n- [ ] A guidebook on [[Aqueducts]]\n`, 0.01);
+  note("This week", "tags: [plans]", `Plans for the week, as a checklist: click a box to tick it, or press Ctrl+Enter on its line while editing.\n\n## Packing\n\n- [x] Passport\n- [ ] Camera\n- [ ] A guidebook on [[How aqueducts worked]]\n`, 0.01);
   note("Draft thoughts", "", `Ideas that don't belong anywhere yet.\n\n1. A notebook per project\n2. Weekly review note\n\n\`\`\`js\n// code is rendered too\nconst notes = vault.filter(isNote);\n\`\`\``, 0.3);
   note("Templates/Book", "tags: [book]", `**Author:** \n**Read:** {{date}}\n\n## Notes`, 40);
   return fs;

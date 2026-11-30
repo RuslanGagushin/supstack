@@ -17,9 +17,9 @@ describe("opening a note", () => {
     assert.deepEqual(await mode(), ["Colosseum", "read", true], "a click opens to read");
     await page().dblclick('.sn-row[data-path="History/Roman Empire/Colosseum.md"]');
     assert.deepEqual((await mode()).slice(0, 2), ["Colosseum", "edit"], "a double click on the open note switches it to editing");
-    const other = '.sn-row[data-path="History/Roman Empire/Roman Empire.md"]';
+    const other = '.sn-row[data-path="History/Roman Empire/Timeline.md"]';
     await page().click(other);
-    assert.deepEqual((await mode()).slice(0, 2), ["Roman Empire", "read"], "the next note opens to read again");
+    assert.deepEqual((await mode()).slice(0, 2), ["Timeline", "read"], "the next note opens to read again");
     await page().focus(other);
     await page().keyboard.press("Enter");
     assert.equal((await mode())[1], "edit", "Enter opens it to edit");
@@ -414,7 +414,7 @@ describe("the note's panel", () => {
     assert.deepEqual(p.secs, ["props", "tasks", "outline", "links", "info"]);
     assert.deepEqual(await ev(() => [$("#editor .sn-insp [data-sec=tasks] .sn-insp-count").textContent, $$("#editor .sn-insp .sn-insp-toc-item").map((b) => b.textContent)]),
       ["1/3", ["Packing"]], "the checklist's ticked boxes of all, and the note's headings");
-    await ev(() => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md", { focus: false }));
+    await ev(() => openEditor("History/Roman Empire/Aqueducts/How aqueducts worked.md", { focus: false }));
     await settle();
     p = await panel();
     assert.deepEqual(p.secs, ["props", "links", "info"], "no checklist and no headings: those sections are left out");
@@ -473,7 +473,7 @@ describe("the note's panel", () => {
 
   test("on a phone it is a sheet from the bottom that the ⓘ button opens and the dim behind closes; nothing about the note sits under its title", async () => {
     await openVault({ openNotes: "read", viewport: { width: 390, height: 800 }, touch: true });
-    await ev(() => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md", { focus: false }));
+    await ev(() => openEditor("History/Roman Empire/Aqueducts/How aqueducts worked.md", { focus: false }));
     await settle();
     let p = await panel();
     assert.deepEqual([p.shown, p.facts], [false, false], "no facts line under the title");
@@ -485,7 +485,7 @@ describe("the note's panel", () => {
     assert.ok(Math.abs(box.y + box.height - 800) < 2 && box.width === 390, "along the bottom edge, the screen's width");
     await page().mouse.click(195, 40); // the dim above the sheet
     assert.equal((await panel()).shown, false);
-    await ev(() => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md", { focus: false, edit: true }));
+    await ev(() => openEditor("History/Roman Empire/Aqueducts/How aqueducts worked.md", { focus: false, edit: true }));
     await settle();
     assert.equal((await panel()).facts, false, "editing has no Properties block under the title either");
     noErrors();

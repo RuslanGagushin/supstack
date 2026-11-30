@@ -37,6 +37,6 @@ await shot(await open(), "editor-editing.png", () => openEditor("This week.md", 
 // a notebook with all three parts of a list: its own text, a notebook inside it (Aqueducts) and a note (Colosseum)
 await shot(await open(), "notes-layout.png", () => setTarget("History/Roman Empire/"));
 await shot(await open("light", devices["Pixel 7"]), "phone-board.png");
-await shot(await open("light", devices["Pixel 7"]), "phone-editor.png", () => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md"));
+await shot(await open("light", devices["Pixel 7"]), "phone-editor.png", () => openEditor("History/Roman Empire/Aqueducts/How aqueducts worked.md"));
 await shot(await open("dark"), "editor-dark.png", () => openEditor("This week.md", { focus: false, wide: true }));
 await browser.close();

@@ -60,7 +60,7 @@ describe("board", () => {
 
   test("open a notebook as the list: its title, no breadcrumbs, back and up; the open note's header has the path", async () => {
     await ev(() => setTarget("History/Roman Empire/"));
-    assert.deepEqual(await titles(), ["Aqueducts", "Colosseum", "Roman Empire"], "Aqueducts holds Pont du Gard, so it comes first as a notebook");
+    assert.deepEqual(await titles(), ["Aqueducts", "Colosseum", "Timeline"], "Aqueducts holds Pont du Gard, so it comes first as a notebook");
     assert.equal(await page().textContent(".sn-list-title"), "Roman Empire");
     assert.equal(await ev(() => document.querySelectorAll("#board .sn-topbar .sn-crumb").length), 0, "no breadcrumbs above the list");
     assert.deepEqual(await ev(() => [[...document.querySelectorAll("#editor .sn-editor-path a.sn-editor-crumb")].map((a) => a.textContent).join("/"), document.querySelector("#editor .sn-editor-self").textContent]), ["History/Roman Empire", "Colosseum"], "the first note opens beside the list, its header naming its notebooks");
@@ -120,7 +120,7 @@ describe("board", () => {
     await page().keyboard.type("aqueduct");
     await page().waitForFunction(() => board.filter.query === "aqueduct" && document.querySelectorAll("#board .sn-rows .sn-card").length === 4);
     const found = await titles();
-    assert.deepEqual(found.slice(0, 2), ["Aqueducts", "Aqueducts"], "the notebook and the note named Aqueducts match by title, so they come first");
+    assert.deepEqual(found.slice(0, 2), ["Aqueducts", "How aqueducts worked"], "the notebook and the note whose names have the word come first");
     assert.deepEqual(found.slice(2), ["Pont du Gard", "This week"], "then the notes whose text matches");
     await page().keyboard.press("Escape");
     await page().keyboard.press("Escape");
