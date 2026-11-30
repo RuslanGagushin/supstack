@@ -3,13 +3,14 @@
    once, by Settings › Notebooks › Move into folders…. core/folder-migration.js makes the plan; this reads the vault
    for it, works out each note's new text and writes it all, with a copy of every note it changes in .supstack/backup/.
    ========================================================= */
-import { baseName } from "../core/util.js";
+import { baseName, dirName } from "../core/util.js";
 import { planFolders } from "../core/folder-migration.js";
 import { dumpYaml, splitNote } from "../core/frontmatter.js";
 import { board, graph, S, tree, vault } from "./state.js";
 import { DAILY, inFolder } from "./folders.js";
 import { foldersMode, persistBoard, resolveLink, saveSettings } from "./vault.js";
 import { syncHook } from "./sync.js";
+import { FOLDER_LITTER } from "./fs.js";
 
 /** Frontmatter that means nothing once notebooks are folders: the hierarchy, the manual order, a note's icon and colour. */
 export const DROPPED_FIELDS = ["parents", "child_order", "order", "icon", "color"];
@@ -65,6 +66,28 @@ export function folderPlan() {
   return { ...plan, texts, links };
 }
 
+/** The folders the notes moved out of (cards/ and the ones in it), removed once nothing but system litter is left in them,
+ *  deepest first, so they do not stay behind as empty notebooks. A folder with anything else in it stays. */
+async function pruneEmptied(fs, plan) {
+  if (!fs.listDir || !fs.removeEmptyDir) return;
+  const filled = new Set();
+  for (const p of vault.allPaths) if (!plan.moves.has(p)) for (let d = dirName(p); d && !filled.has(d); d = dirName(d)) filled.add(d);
+  for (const p of plan.moves.values()) for (let d = dirName(p); d && !filled.has(d); d = dirName(d)) filled.add(d);
+  const emptied = new Set();
+  for (const p of plan.moves.keys()) for (let d = dirName(p); d && !filled.has(d); d = dirName(d)) emptied.add(d);
+  // a folder that stays (with something else in it) keeps the folders above it too
+  const stays = (d) => { for (; d && !filled.has(d); d = dirName(d)) filled.add(d); };
+  for (const d of vault.dirs) if (!emptied.has(d)) stays(dirName(d));
+  for (const d of [...emptied].sort((a, b) => b.split("/").length - a.split("/").length)) {
+    if (filled.has(d)) continue;
+    try {
+      const files = await fs.listDir(d);
+      if (files.some((f) => !FOLDER_LITTER.has(f))) { stays(d); continue; }
+      for (const f of files) await fs.remove(`${d}/${f}`);
+      await fs.removeEmptyDir(d);
+    } catch { stays(d); /* something else is in it (a hidden folder): it stays */ }
+  }
+}
 /** Write the plan: a copy of every note it touches in .supstack/backup/folders-<time>/ (with moves.json), then the
  *  notes at their new paths; pins and saved views follow, and the vault's notebooks become its folders. The caller reopens the vault. */
 export async function migrateToFolders(plan) {
@@ -79,6 +102,7 @@ export async function migrateToFolders(plan) {
     await fs.write(to, plan.texts.get(p) ?? vault.notes.get(p).raw);
     if (to !== p) await fs.remove(p);
   }
+  await pruneEmptied(fs, plan);
   const m = (p) => plan.moves.get(p) ?? p;
   S.pinned = S.pinned.map(m);
   S.savedViews = S.savedViews.map((v) => (v.target ? { ...v, target: m(v.target) } : v));

@@ -45,6 +45,8 @@ export class NativeFS {
   async remove(path) { await vinvoke("remove", { root: this.root, path }); }
   async listDir(path) { return vinvoke("list_dir", { root: this.root, path }); }
   async removeDir(path) { await vinvoke("remove_dir", { root: this.root, path }); }
+  /** Remove a folder only when it is empty (the plugin refuses, or on Android leaves it, otherwise). */
+  async removeEmptyDir(path) { await vinvoke("remove_dir", { root: this.root, path, emptyOnly: true }); }
   async movePath(path, to) { await vinvoke("move_path", { root: this.root, path, to }); }
   /**
    * Have the app watch the folder (desktop): `onChanges` gets each batch of changed files as listing entries

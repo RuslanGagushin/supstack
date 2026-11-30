@@ -402,12 +402,17 @@ function recordFolders(list) {
   for (const d of listedDirs(list)) vault.dirs.add(d);
   return vault.dirs.size !== size;
 }
-/** Keep a real folder even after its last file moves out. Markers never enter the notes or attachments index. */
+/** Keep an empty folder in Git: a notebook with no files and no notebooks in it gets a .gitkeep (Git keeps a folder
+ *  only for what is in it). Markers never enter the notes or attachments index. */
 async function keepFolders() {
   if (!foldersMode() || sync.writing) return;
   const fs = vault.fs;
+  const filled = new Set();
+  const fill = (d) => { for (; d && !filled.has(d); d = dirName(d)) filled.add(d); };
+  for (const p of vault.allPaths) fill(dirName(p));
+  for (const d of vault.dirs) if (isNotebookDir(d)) fill(dirName(d));
   for (const dir of vault.dirs) {
-    if (!isNotebookDir(dir) || vault.keptDirs.has(dir)) continue;
+    if (!isNotebookDir(dir) || vault.keptDirs.has(dir) || filled.has(dir)) continue;
     try {
       if (!(await fs.exists(dir))) continue;
       const marker = `${dir}/${KEEP_FILE}`;

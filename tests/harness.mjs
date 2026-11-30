@@ -84,7 +84,14 @@ export async function openNativeApp({ notes = { "Home.md": "# Home\n\n- TODO Wri
       read: (a) => ({ data: a.binary ? b64(files[a.path].text) : files[a.path].text, mtime: files[a.path].mtime }),
       write: (a) => { const mtime = Math.max(Date.now(), ++clock); files[a.path] = { text: a.text ?? atob(a.base64), mtime }; return mtime; },
       remove: (a) => { delete files[a.path]; return null; },
-      list_dir: () => [], remove_dir: () => null, git_info: () => ({ repo: false }), git_save_settings: () => null,
+      // a folder's files, hidden ones too; with emptyOnly, a folder is removed only when nothing is in it, as fs::remove_dir does
+      list_dir: (a) => Object.keys(files).filter((p) => p.slice(0, p.lastIndexOf("/")) === a.path).map((p) => p.slice(p.lastIndexOf("/") + 1)),
+      remove_dir: (a) => {
+        if (!a.emptyOnly) return null;
+        if (Object.keys(files).some((p) => p.startsWith(a.path + "/")) || [...dirs].some((d) => d.startsWith(a.path + "/"))) throw new Error("not empty: " + a.path);
+        dirs.delete(a.path);
+        return null;
+      }, git_info: () => ({ repo: false }), git_save_settings: () => null,
       // Android's "Share": a test puts { text, subject } in window.__shared, the page takes it once
       take_shared: () => { const r = window.__shared || null; window.__shared = null; return r; },
     };

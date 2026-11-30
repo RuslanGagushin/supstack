@@ -121,6 +121,16 @@ describe("folder mode", () => {
     noErrors();
   });
 
+  test("only an empty notebook gets a .gitkeep: one with notes or notebooks in it is kept by Git anyway", async () => {
+    await openNativeApp({ expose: true, notes: { ".supstack/settings.json": '{"hierarchy":"folders"}', "Work/a.md": "a\n" } });
+    await ev(async () => { for (const d of ["Work", "Stack", "Stack/Empty", "attachments"]) window.__vaultDirs.add(d); await loadVault(vault.fs); });
+    const marks = await ev(() => Object.keys(window.__vaultFiles).filter((p) => p.endsWith(".gitkeep")).sort());
+    assert.deepEqual(marks, ["Stack/Empty/.gitkeep"]);
+    assert.deepEqual(await ev(() => graph.childrenOf("Stack/index.md")), ["Stack/Empty/index.md"]);
+    assert.equal(await ev(() => graph.has("attachments/index.md")), false, "attachments/ is the vault's attachments, not a notebook");
+    noErrors();
+  });
+
   test("the watcher discovers and protects an empty folder created outside the app", async () => {
     await openNativeApp({ notes: { ".supstack/settings.json": '{"hierarchy":"folders"}' }, watch: true, expose: true });
     await H.page.waitForFunction(() => vault.watching);
@@ -140,6 +150,7 @@ describe("folder mode", () => {
 
   test("confirmed deletion preserves nested notes and attachments in the trash", async () => {
     await open({ files: { "Work/Projects/diagram.svg": { data: "drawing" } } });
+    await ev(() => vault.fs.add("Work/Projects/.gitkeep", ""));
     await ev(() => { void deleteCards(["Work/index.md"]); });
     const dialog = H.page.locator(".modal");
     assert.match(await dialog.textContent(), /Work.*subfolders/);
@@ -215,6 +226,24 @@ describe("moving notebooks into folders (stage 3)", () => {
       ".supstack/backup/folders-T/cards/Loose.md", ".supstack/backup/folders-T/cards/Shed.md", ".supstack/backup/folders-T/cards/Tools/Saw.md",
       ".supstack/backup/folders-T/daily notes/2026-01-01.md", ".supstack/backup/folders-T/moves.json"]);
     assert.equal(await ev(() => vault.fs.files.get([...vault.fs.files.keys()].find((p) => /^\.supstack\/backup\/folders-[^/]+\/cards\/Shed\.md$/.test(p))).data), VAULT["cards/Shed.md"], "the copy is the note as it was");
+    noErrors();
+  });
+
+  test("the folders the notes moved out of are removed, system litter and all, so cards/ is no empty notebook", async () => {
+    await openNativeApp({ expose: true, notes: {
+      "cards/Home.md": "home\n", "cards/Garden.md": "---\nparents: \"[[Home]]\"\n---\ng\n", "cards/Tools/Saw.md": "saw\n",
+      "cards/.DS_Store": "x", "cards/Keep/.hidden/x": "y", "cards/Keep/Note.md": "n\n",
+    } });
+    await ev(async () => {
+      for (const d of ["cards", "cards/Tools", "cards/Keep"]) window.__vaultDirs.add(d);
+      await migrateToFolders(folderPlan());
+      await loadVault(vault.fs);
+    });
+    const r = await ev(() => ({ dirs: [...window.__vaultDirs].sort(), files: Object.keys(window.__vaultFiles).filter((p) => !p.startsWith(".supstack")).sort(), roots: graph.roots().sort() }));
+    assert.deepEqual(r.dirs, ["cards", "cards/Keep"], "cards/Tools is gone; cards/Keep has a hidden folder, so it and cards stay");
+    assert.equal(r.files.includes("cards/.DS_Store"), true, "a folder that stays keeps its files");
+    assert.deepEqual(r.roots, ["Home/index.md", "Note.md", "Saw.md", "cards/index.md"].sort());
+    assert.equal(r.files.some((p) => p.startsWith("Home/") && p.endsWith(".gitkeep")), false, "a notebook with notes needs no .gitkeep");
     noErrors();
   });
 

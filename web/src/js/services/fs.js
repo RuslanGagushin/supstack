@@ -5,6 +5,8 @@ import { dirName } from "../core/util.js";
 
 export const KEEP_FILE = ".gitkeep";
 export const isKeepFile = (path) => path.split("/").at(-1) === KEEP_FILE;
+/** Files a system or Git leaves in a folder by itself: a folder with nothing else in it is empty. */
+export const FOLDER_LITTER = new Set([KEEP_FILE, ".DS_Store", "Thumbs.db", "desktop.ini"]);
 
 export class HandleFS {
   constructor(root) { this.root = root; this.name = root.name; this.kind = "disk"; }
@@ -46,6 +48,11 @@ export class HandleFS {
   async remove(path) { const d = await this.dir(dirName(path), false); await d.removeEntry(path.split("/").pop()); }
   async listDir(path) { const d = await this.dir(path, false); const out = []; for await (const [name, hd] of d.entries()) if (hd.kind === "file") out.push(name); return out; }
   async removeDir(path) { const d = await this.dir(dirName(path), false); await d.removeEntry(path.split("/").pop(), { recursive: true }); }
+  /** Remove a folder only when it is empty. */
+  async removeEmptyDir(path) {
+    if (!(await (await this.dir(path, false)).entries().next()).done) throw new Error("not empty: " + path);
+    await (await this.dir(dirName(path), false)).removeEntry(path.split("/").pop());
+  }
   async movePath(path, to, directory) {
     const copy = async (from, dest, isDir) => {
       if (!isDir) { await this.write(dest, await this.readFile(from)); return; }
