@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 0.54.0
+
+- A notebook is just its folder, as in Harbor: a folder of folders is a stack, and a notebook has no text of its own — an `index.md` in it is an ordinary note, so the list no longer shows a description under its title. The one-off Move into folders… is gone, with the other upgrades from old versions. Counts of notes on all levels count only notes, not notebooks, and a link, Go to note or Recent opens the note beside its notebook's list.
+
 ## 0.53.0
 
 - Notebooks are the vault's folders: every folder is a notebook (its text in `index.md`), a folder of folders a stack, a note sits in its folder and tags cut across them. New notebook makes a folder, dragging or Move to… moves the file or the whole notebook, renaming a notebook renames its folder and deleting one sends the folder to `.trash`; an empty notebook keeps a hidden `.gitkeep` so Git carries it to your other devices. A vault from before 0.53 is moved once with Settings › Move into folders…: it shows every move first, syncs, keeps a copy of each note it changes in `.supstack/backup/`, turns extra parents into tags and rewrites links by path.
