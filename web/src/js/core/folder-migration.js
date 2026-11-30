@@ -17,7 +17,7 @@ const RESERVED_TOP = ["attachments", "daily notes", "cards"];
  * - hierarchy: the graph as it is (core/graph.js), parents in the order the field lists them
  * - paths: the notes to place (the board's cards)
  * - nameOf(path): a note's name
- * - keep(path): a note that stays where it is (daily notes); its parents all become tags
+ * - keep(path): a note that stays where it is (one outside cards/: a daily note, say); its parents all become tags
  * - taken(path): a path that something else holds (a file that is not moving)
  * A note's first parent becomes its folder; a note that is the first parent of another becomes a folder of its own,
  * with its text in index.md; the other parents become tags. A loop of first parents is cut where it closes.

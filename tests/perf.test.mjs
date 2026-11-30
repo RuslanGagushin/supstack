@@ -24,7 +24,6 @@ describe("the big vault (PERF-1)", () => {
         tagged: notes.filter((n) => n.tags.length).length,
         linked: notes.filter((n) => graph.backlinksOf(n.path).length).length,
         daily: notes.filter((n) => n.path.startsWith("daily notes/")).length,
-        unresolved: notes.filter((n) => graph.unresolvedParentsOf(n.path).length).length,
       };
     });
     assert.equal(r.notes, 1000);
@@ -33,7 +32,6 @@ describe("the big vault (PERF-1)", () => {
     assert.ok(r.tasks > 300, JSON.stringify(r));
     assert.ok(r.tagged > 400 && r.linked > 200, JSON.stringify(r));
     assert.equal(r.daily, 50);
-    assert.equal(r.unresolved, 0, "every parent exists");
   });
 });
 
@@ -66,7 +64,7 @@ describe("timings on 10 000 notes (PERF-2)", () => {
       board.filter.query = "glacier lantern";
       const search2 = await t(() => boardModel());
       // the same search without the index, to compare
-      const plain = await t(() => computeModel(graph, board, { cmp: makeComparator(board.sort), tagsOf: cardTags, maxCards: S.maxCards, textOf: (p) => { const n = vault.notes.get(p); return n.name + "\\n" + n.raw; } }));
+      const plain = await t(() => computeModel(graph, board, { cmp: makeComparator(board.sort), tagsOf: cardTags, maxCards: S.maxCards, textOf: (p) => { const n = vault.notes.get(p); return n ? n.name + "\\n" + n.raw : p; } }));
       Object.assign(board.filter, { query: "", tags: [], scope: "here" });
       // the list of the notebook that holds the most notes
       const big = [...vault.notes.keys()].sort((a, b) => graph.childrenOf(b).length - graph.childrenOf(a).length)[0];
@@ -87,7 +85,7 @@ describe("polling for outside changes (PERF-4)", () => {
     await ev(() => new Promise((r) => { const t = setInterval(() => { if (vault.notes.size >= 1000) { clearInterval(t); r(); } }, 20); }));
     const reads = () => ev(async () => { window.__invokes.length = 0; await pollChanges(); return window.__invokes.filter(([c]) => c === "plugin:vault|read").map(([, a]) => a.path); });
     assert.deepEqual(await reads(), [], "nothing changed, nothing read");
-    const path = Object.keys(notes).find((p) => p.startsWith("cards/"));
+    const path = Object.keys(notes).find((p) => p.startsWith("Notebook "));
     await ev((p) => { const f = window.__vaultFiles[p]; window.__vaultFiles[p] = { text: f.text + "\nAdded elsewhere.\n", mtime: f.mtime + 5000 }; }, path);
     assert.deepEqual(await reads(), [path]);
     assert.match(await ev((p) => vault.notes.get(p).raw, path), /Added elsewhere\.\n$/);
@@ -121,7 +119,7 @@ describe("the index cache (PERF-5, PERF-6)", () => {
 
   test("only the notes that changed, appeared or were saved since are parsed again; a deleted one leaves the cache", async () => {
     await open();
-    const [a, b] = await ev(() => [...vault.notes.keys()].filter((p) => p.startsWith("cards/")).slice(0, 2));
+    const [a, b] = await ev(() => [...vault.notes.keys()].filter((p) => p.startsWith("Notebook ")).slice(0, 2));
     await ev(([a, b]) => {
       const f = window.__vaultFiles[a];
       window.__vaultFiles[a] = { text: f.text + "\nChanged elsewhere.\n", mtime: f.mtime + 1000 };
@@ -142,7 +140,7 @@ describe("the index cache (PERF-5, PERF-6)", () => {
     await open();
     await ev(() => flushIndexCache(vault.notes, vault.sizes));
     const db = () => new Promise((r) => { const q = indexedDB.open("supstack-index", 1); q.onsuccess = () => r(q.result); });
-    const p = await ev(() => [...vault.notes.keys()].find((x) => x.startsWith("cards/")));
+    const p = await ev(() => [...vault.notes.keys()].find((x) => x.startsWith("Notebook ")));
     // one entry damaged in three ways: the text is not text, the tags are not a list, the frontmatter is gone
     await ev(async ([p, open]) => {
       const d = await eval(open)();
@@ -176,7 +174,7 @@ describe("watching the folder on desktop (PERF-3)", () => {
 
   test("a file changed elsewhere is the only one read, and shows within two seconds, with no listing of the vault", async () => {
     await open();
-    const path = await ev(() => [...vault.notes.keys()].find((p) => p.startsWith("cards/")));
+    const path = await ev(() => [...vault.notes.keys()].find((p) => p.startsWith("Notebook ")));
     const ms = await ev(async (p) => {
       window.__invokes.length = 0;
       const f = window.__vaultFiles[p];
@@ -212,7 +210,7 @@ describe("watching the folder on desktop (PERF-3)", () => {
     });
     assert.equal(await ev(() => [...vault.allPaths].some((p) => p.startsWith("cards/Trip/"))), false);
     // a save in the app comes back from the watcher with the time it was written at: nothing to read
-    const p = await ev(() => [...vault.notes.keys()].find((x) => x.startsWith("cards/")));
+    const p = await ev(() => [...vault.notes.keys()].find((x) => x.startsWith("Notebook ")));
     await ev(async (p) => {
       await writeRaw(p, vault.notes.get(p).raw + "Saved here.\n");
       window.__invokes.length = 0;

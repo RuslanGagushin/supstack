@@ -32,7 +32,7 @@ describe("roles for assistive technology (A11Y-1)", () => {
     assert.equal(await ev(() => document.querySelector("#notes-btn").getAttribute("aria-current")), "page");
     const items = () => ev(() => Object.fromEntries([...document.querySelectorAll("#tree [role=treeitem]")].map((x) => [document.getElementById(x.getAttribute("aria-labelledby"))?.textContent, [x.getAttribute("aria-level"), x.getAttribute("aria-expanded"), x.getAttribute("aria-selected")]])));
     assert.deepEqual((await items()).History, ["1", "false", "false"]);
-    await ev(() => setTarget("cards/History.md"));
+    await ev(() => setTarget("History/index.md"));
     await settle();
     assert.deepEqual((await items()).History.slice(2), ["true"], "the open notebook is selected");
     await page().click('#tree [role=treeitem][data-key] .sn-tree-row:has-text("History") .sn-tree-toggle');
@@ -57,12 +57,12 @@ describe("roles for assistive technology (A11Y-1)", () => {
     assert.equal(s.multi, "false");
     assert.ok(s.options > 2);
     assert.deepEqual(s.selected, []);
-    await ev(() => openEditor("cards/History.md", { focus: false }));
+    await ev(() => openEditor("History/index.md", { focus: false }));
     s = await state();
     assert.deepEqual(s.selected, ["History"], "the open note");
     await ev(() => closeEditor(true));
     assert.deepEqual((await state()).selected, [], "closed, nothing selected");
-    await ev(() => { board.selectMode = true; renderBoard(); toggleSelect("cards/History.md"); toggleSelect("cards/Knowledge.md"); });
+    await ev(() => { board.selectMode = true; renderBoard(); toggleSelect("History/index.md"); toggleSelect("Knowledge/index.md"); });
     s = await state();
     assert.equal(s.multi, "true");
     assert.deepEqual(s.selected.sort(), ["History", "Knowledge"]);
@@ -103,7 +103,7 @@ describe("the keyboard (A11Y-2)", () => {
   test("an open note: its title field sits in a level-one heading and its text is a named text box", async () => {
     await openVault();
     for (const edit of [false, true]) {
-      await ev((edit) => openEditor("cards/This week.md", { focus: false, wide: false, edit }), edit);
+      await ev((edit) => openEditor("This week.md", { focus: false, wide: false, edit }), edit);
       await settle();
       const r = await ev(() => {
         const t = document.querySelector("#editor .sn-inline-title"), hd = t.closest("h1");
@@ -146,8 +146,9 @@ describe("the keyboard (A11Y-2)", () => {
     await ev(() => closeEditor(true));
     assert.equal(await ev(() => [...document.querySelectorAll("#tree [role=tree]")].map((t) => t.querySelectorAll("[role=treeitem][tabindex='0']").length).join()), "1,1", "one stop per tree (Recent, Notebooks)");
     await page().focus("#tree [role=tree][aria-label=Notebooks] [role=treeitem][tabindex='0']");
-    assert.equal((await focused()).name, "History");
-    const steps = [["ArrowRight", "History", "true"], ["ArrowRight", "Roman Empire", "false"], ["ArrowLeft", "History", "true"], ["ArrowLeft", "History", "false"], ["End", "Knowledge", "false"], ["Home", "History", "false"], ["ArrowDown", "Architecture", "false"]];
+    assert.equal((await focused()).name, "Architecture", "the notebooks go by name");
+    const steps = [["ArrowDown", "History", "false"], ["ArrowRight", "History", "true"], ["ArrowRight", "Roman Empire", "false"], ["ArrowLeft", "History", "true"],
+      ["ArrowLeft", "History", "false"], ["End", "Templates", null], ["Home", "Architecture", null], ["ArrowDown", "History", "false"]];
     for (const [key, name, expanded] of steps) {
       await page().keyboard.press(key);
       const f = await focused();
@@ -155,8 +156,8 @@ describe("the keyboard (A11Y-2)", () => {
       assert.equal(await ringShown(), true, `the focus shows after ${key}`);
     }
     await page().keyboard.press("Enter");
-    assert.equal(await ev(() => board.target), "cards/Architecture.md");
-    assert.equal((await focused()).name, "Architecture", "the focus stays in the tree when the tree is drawn again");
+    assert.equal(await ev(() => board.target), "History/index.md");
+    assert.equal((await focused()).name, "History", "the focus stays in the tree when the tree is drawn again");
     noErrors();
   });
 

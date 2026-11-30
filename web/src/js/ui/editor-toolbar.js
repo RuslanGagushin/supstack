@@ -4,13 +4,13 @@
    ========================================================= */
 import { LANG, t, wt } from "../core/i18n.js";
 import { baseName, hueOf } from "../core/util.js";
-import { dumpYaml, parentLinkpaths } from "../core/frontmatter.js";
+import { dumpYaml } from "../core/frontmatter.js";
 import { formatTable } from "../core/tables.js";
-import { editor, graph, PARENTS_FIELD, UI, vault } from "../services/state.js";
-import { checklistProgress, foldersMode, resolveLink } from "../services/vault.js";
+import { editor, graph, UI, vault } from "../services/state.js";
+import { checklistProgress } from "../services/vault.js";
 import { $, h, ic, isMod, setIcon } from "./dom.js";
 import { Menu } from "./ui.js";
-import { addTags, fmTagList, promptAddParent, removeParent, removeTag, templateFor } from "./actions.js";
+import { addTags, fmTagList, removeTag } from "./actions.js";
 import { formatDate, parentChip } from "./cards.js";
 import { openTagView, setTarget } from "./board.js";
 import { closeEditor, openEditor, renderEditor, saveEditor } from "./editor.js";
@@ -48,10 +48,7 @@ export function renderEditorProps() {
 /** The note's properties as rows a person edits: its notebooks, icon, tags, child template and the rest of its
  *  frontmatter. Drawn into `host` (the editing view's Properties block, or the inspector's), keeping a tag being typed
  *  and the focus across the redraw that follows each change. */
-/** Keys whose name alone doesn't say what they do: their hover text (strings.js). */
-const KEY_HINTS = { child_order: "childOrderKey" };
 export function fillProps(host, path, n, o = {}) {
-  const field = PARENTS_FIELD;
   const inputOf = () => (host.isConnected ? host : document.querySelector(o.selector || "#editor-props"))?.querySelector(".sn-prop-input");
   const oldIn = host.dataset.path === path ? host.querySelector(".sn-prop-input") : null;
   host.dataset.path = path;
@@ -64,16 +61,7 @@ export function fillProps(host, path, n, o = {}) {
     props.append(ph);
   }
   // the key is the frontmatter's own name; cut short in the narrow column, it says itself in full (and, for some, what it does) on hover
-  const row = (iconName, key, ...val) => h("div", { cls: "sn-prop" }, h("div", { cls: "sn-prop-key", title: KEY_HINTS[key] ? t(KEY_HINTS[key]) : key }, ic("", iconName), h("span", { text: key })), h("div", { cls: "sn-prop-val" }, ...val));
-  // parents; in folder mode a note is in its folder, and a parents: field is only text
-  const folders = foldersMode();
-  if (!folders) {
-    const pv = [];
-    for (const p of graph.parentsOf(path).filter((x) => graph.has(x))) pv.push(parentChip(p, () => removeParent(path, p)));
-    for (const u of graph.unresolvedParentsOf(path)) { const c = h("span", { cls: "sn-chip is-s is-missing", title: t("parentMissing") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: u })); const x = ic("sn-chip-x", "x"); x.addEventListener("click", () => removeParent(path, u)); c.append(x); pv.push(c); }
-    const addP = ic("sn-prop-add", "plus"); addP.title = t("menuAddParent"); addP.addEventListener("click", () => promptAddParent([path]));
-    props.append(row("git-fork", field, ...pv, addP));
-  }
+  const row = (iconName, key, ...val) => h("div", { cls: "sn-prop" }, h("div", { cls: "sn-prop-key", title: key }, ic("", iconName), h("span", { text: key })), h("div", { cls: "sn-prop-val" }, ...val));
   // tags (frontmatter)
   const fmTags = fmTagList(n.fm);
   const tagVals = fmTags.map((tg) => {
@@ -94,29 +82,15 @@ export function fillProps(host, path, n, o = {}) {
   });
   tagIn.value = draft;
   props.append(row("tags", "tags", ...tagVals, tagIn));
-  // template
-  const tpl = templateFor(path);
-  if (tpl) props.append(row("layout-template", "child_template", h("a", { cls: "sn-chip is-s", href: "#", onClick: (e) => { e.preventDefault(); openEditor(tpl); } }, ic("sn-chip-icon", "layout-template"), h("span", { text: baseName(tpl) }))));
   // others
-  const known = new Set([...(folders ? [] : [field]), "tags", "tag", "child_template"]);
+  const known = new Set(["tags", "tag"]);
   const others = Object.entries(n.fm).filter(([k]) => !known.has(k));
   for (const [k, v] of others) {
-    // the order of a notebook's notes is a row of those notes, first to last, each opening the note; one that no longer
-    // exists is a dashed chip. It changes by dragging in the list, so the chips have no ×
-    if (k === "child_order" && Array.isArray(v)) {
-      const chips = parentLinkpaths(v).map((lp) => {
-        const p = resolveLink(lp, path);
-        if (!p || !graph.has(p)) return h("span", { cls: "sn-chip is-s is-missing", title: t("noteGone") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: lp }));
-        return h("a", { cls: "sn-chip is-s", href: "#", title: baseName(p), onClick: (e) => { e.preventDefault(); openEditor(p); } }, ic("sn-chip-icon", "file-text"), h("span", { text: baseName(p) }));
-      });
-      props.append(row("list-ordered", k, h("span", { cls: "sn-prop-order" }, ...chips)));
-      continue;
-    }
     // a list or a map reads as the YAML it is; a plain value in the panel's own type, like the values above it (#26)
     const yaml = typeof v === "object" && v !== null;
     const txt = yaml ? dumpYaml(v).trim() : String(v);
     const val = h("span", { cls: "sn-prop-other" + (yaml ? " is-yaml" : ""), text: txt, title: t("otherProps") });
-    props.append(row(k === "child_order" ? "list-ordered" : k === "order" ? "hash" : "text", k, val));
+    props.append(row("text", k, val));
   }
   host.append(props);
   if (hadFocus || (tagFocus && focusLost())) inputOf()?.focus();
@@ -148,10 +122,9 @@ export function mentionsBox(path, headTag) {
 function infoLine(path, n) {
   const dl = h("div", { cls: "sn-facts", role: "list" });
   const row = (key, ...val) => dl.append(h("span", { cls: "sn-fact", role: "listitem", title: key }, ...val));
-  const parents = graph.parentsOf(path).filter((p) => graph.has(p)), missing = graph.unresolvedParentsOf(path);
+  const parents = graph.parentsOf(path).filter((p) => graph.has(p));
   const place = (p) => h("a", { cls: "sn-facts-place", href: "#", onClick: (e) => { e.preventDefault(); setTarget(p); } }, ic("", p ? "folder" : "home", "folder"), h("span", { text: p ? baseName(p) : t("allCards") }));
-  row(t("factNotebook"), ...(parents.length || missing.length ? parents.map(place) : [place(null)]),
-    ...missing.map((u) => h("span", { cls: "sn-chip is-s is-missing", title: t("parentMissing") }, ic("sn-chip-icon", "alert-triangle"), h("span", { text: u }))));
+  row(t("factNotebook"), ...(parents.length ? parents.map(place) : [place(null)]));
   const tags = n.fmError ? [] : fmTagList(n.fm);
   if (tags.length) row(t("factTags"), ...tags.map((tg) => h("button", { cls: "sn-chip is-s sn-facts-tag hue-" + hueOf(tg), type: "button", text: tg, onClick: () => openTagView(tg) })));
   const prog = checklistProgress(path);

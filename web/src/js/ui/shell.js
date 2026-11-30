@@ -4,7 +4,7 @@
 import { ft, fvt, LANG, setLang, st, t, ut, wt } from "../core/i18n.js";
 import { on } from "../services/events.js";
 import { board, editor, graph, S, saveUI, setGraph, tree, UI, vault } from "../services/state.js";
-import { buildGraph, foldersMode, isNotebook, persistBoard, readVault, saveSettings } from "../services/vault.js";
+import { buildGraph, isNotebook, persistBoard, readVault, saveSettings } from "../services/vault.js";
 import { undo } from "../services/save.js";
 import { runSync, stopSync, sync, syncAvailable, syncBoot } from "../services/sync.js";
 import { upd } from "../services/updates.js";
@@ -22,6 +22,7 @@ import { syncButton, syncSettingsBody, syncSettingsModal } from "./sync-panel.js
 import { openToday, outlineMenu, setFocusMode } from "./completion.js";
 import { foldNote } from "./folding.js";
 import { openFolderMigration } from "./folder-migration.js";
+import { needsFolderMigration } from "../services/migrate-folders.js";
 import { applyLayout, foldDrawer, sideIsDrawer, sideSetByHand } from "./layout.js";
 import { filesButton, openFilesView } from "./files.js";
 import { aboutBody } from "./about.js";
@@ -93,13 +94,13 @@ function commandList() {
     add(t("sourceMode"), "code-2", () => toggleSource(), null, editor.mode === "source");
   }
   section(t("cmdGroupList"));
-  add(t("newCard"), "plus", async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); });
-  if (foldersMode()) add(t("folderNew"), "folder-plus", () => promptNotebook(isNotebook(board.target) ? board.target : null));
+  add(t("newCard"), "plus", async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", { open: true }); });
+  add(t("folderNew"), "folder-plus", () => promptNotebook(isNotebook(board.target) ? board.target : null));
   if (board.target) add(t("cmdEditTarget"), "pencil", () => openEditor(board.target, { focus: true, edit: true }));
   add(t("searchAndFilters").replace(/ \(.*\)$/, ""), "search", () => toggleSearch(true), "Ctrl+F");
   // one command for the four orders; the next step picks one, the current one ticked
   add(t("cmdSortPick"), "arrow-up-down", async () => {
-    const orders = [["manual", "sortManual"], ["name", "sortName"], ["modified", "sortModified"], ["created", "sortCreated"]].filter(([v]) => !foldersMode() || v !== "manual");
+    const orders = [["name", "sortName"], ["modified", "sortModified"], ["created", "sortCreated"]];
     const pick = await suggestModal({ placeholder: t("cmdSortPick"), items: orders.map(([v, k]) => ({ title: t(k), value: v, icon: "arrow-up-down", checked: board.sort === v })), current: board.sort });
     if (pick) { board.sort = pick.value; persistBoard(); renderBoard(); }
   });
@@ -109,7 +110,7 @@ function commandList() {
   add(t("saveView"), "bookmark-plus", saveCurrentView);
   if (board.target) add(t("pin"), "pin", () => togglePin(board.target), null, S.pinned.includes(board.target));
   add(t("revealCurrent"), "crosshair", () => revealInTree(board.target));
-  if (vault.fs && S.hierarchy !== "folders") add(t("migTitle"), "folder-tree", openFolderMigration);
+  if (vault.fs && needsFolderMigration()) add(t("migTitle"), "folder-tree", openFolderMigration);
   add(t("collapseAll"), "chevrons-down-up", () => { tree.expanded.clear(); persistBoard(); renderTree(); });
   section(t("cmdGroupView"));
   add(wt("focus"), "focus", () => setFocusMode(!UI.focus), "Ctrl+Shift+F", UI.focus);
@@ -147,7 +148,7 @@ export function wbBtn(iconName, label, onClick, cls = "", kbd = null) {
 /** The button that opens the sidebar from a view's own bar; it shows only while the sidebar is closed (board.css) */
 export function sideToggle() { return iconBtn("panel-left", t("toggleSidebar"), () => setSide(true), "sn-side-toggle"); }
 /** A new note in the list on screen, its name asked first (Create › New note, the empty note column's buttons). */
-export async function newNote() { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); }
+export async function newNote() { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", { open: true }); }
 function renderAll() {
   applyLanguage();
   const app = $("#app");
@@ -193,7 +194,7 @@ function renderAll() {
   create.addEventListener("click", (e) => {
     const m = new Menu();
     m.add(t("newShort"), "file-text", newNote, { hint: t("createNoteHint") });
-    if (foldersMode()) m.add(t("folderNew"), "folder-plus", () => promptNotebook(isNotebook(board.target) ? board.target : null));
+    m.add(t("folderNew"), "folder-plus", () => promptNotebook(isNotebook(board.target) ? board.target : null));
     m.add(t("todayShort"), "calendar-days", () => openToday(), { hint: t("createTodayHint") });
     m.showBelow(e.currentTarget, { match: true });
   });
@@ -239,7 +240,7 @@ function tabBar() {
   const bar = h("nav", { cls: "sn-tabbar", "aria-label": t("tabbar") },
     tab("board", "notebook", t("tabBoard"), () => { closeEditor(); setTarget(null); }),
     tab("search", "search", t("tabSearch"), () => quickOpen()),
-    tab("new", "plus", t("newShort"), async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", undefined, { open: true }); }));
+    tab("new", "plus", t("newShort"), async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", { open: true }); }));
   const last = new WeakMap();
   document.addEventListener("scroll", (e) => {
     const el = e.target === document ? document.scrollingElement : e.target;
@@ -294,11 +295,10 @@ export function settingsModal(tab) {
       item(t("setTheme"), null, select(UI.theme, [["auto", t("themeAuto")], ["light", t("themeLight")], ["dark", t("themeDark")]], (v) => { UI.theme = v; saveUI(); applyTheme(); })),
       item(t("setOpenNotes"), null, select(UI.openNotes === "edit" ? "edit" : "read", [["read", t("openRead")], ["edit", t("openEdit")]], (v) => { UI.openNotes = v; saveUI(); })),
       heading(t("setGroupView")),
-      item(t("setDefaultSort"), null, select(foldersMode() && S.defaultSort === "manual" ? "name" : S.defaultSort,
-        [["manual", t("sortManual")], ["name", t("sortName")], ["modified", t("sortModified")], ["created", t("sortCreated")]].filter(([v]) => !foldersMode() || v !== "manual"),
+      item(t("setDefaultSort"), null, select(S.defaultSort,
+        [["name", t("sortName")], ["modified", t("sortModified")], ["created", t("sortCreated")]],
         (v) => { S.defaultSort = v; save(); })),
-      vault.fs && item(t("setHierarchy"), t("setHierarchyDesc"), select(S.hierarchy === "folders" ? "folders" : "parents", [["parents", t("hierParents")], ["folders", t("hierFolders")]], async (v) => { S.hierarchy = v; await saveSettings(); close(); loadVault(vault.fs); })),
-      vault.fs && S.hierarchy !== "folders" && item(t("migButton"), t("migButtonDesc"), h("button", { cls: "sn-btn sn-mig-open", type: "button", text: t("migButton"), onClick: () => { close(); openFolderMigration(); } })),
+      vault.fs && needsFolderMigration() && item(t("migButton"), t("migButtonDesc"), h("button", { cls: "sn-btn sn-mig-open", type: "button", text: t("migButton"), onClick: () => { close(); openFolderMigration(); } })),
       item(t("setMaxCards"), null, text(S.maxCards, "1000", (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) { S.maxCards = Math.floor(n); save(); } }, "number")),
       storedIn(),
     ]],

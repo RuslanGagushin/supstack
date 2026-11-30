@@ -1,5 +1,5 @@
-// A large made-up vault for measuring the app (spec PERF-1): notebooks nested up to four levels, notes in one or two
-// notebooks, tags, wikilinks, checklists and daily notes. The same count and seed give the same vault.
+// A large made-up vault for measuring the app (spec PERF-1): notebooks (folders, each with its index.md) nested up to
+// four levels, notes in them, tags, wikilinks, checklists and daily notes. The same count and seed give the same vault.
 //
 //   node scripts/big-vault.mjs 10000 ../big-vault     writes the notes into that folder (it must be empty or missing)
 //
@@ -50,19 +50,17 @@ export function bigVault(count = 10000, { seed = 1, now = Date.UTC(2026, 10, 12,
     const name = "Notebook " + title(i);
     const parentPool = books.filter((b) => b.depth < 3);
     const parent = i < 4 || !parentPool.length ? null : pick(parentPool);
-    books.push({ name, depth: parent ? parent.depth + 1 : 0 });
-    const fm = parent ? `parents:\n  - "[[${parent.name}]]"\n` : `order: ${i}\n`;
-    out[`cards/${name}.md`] = { text: `---\n${fm}icon: folder\n---\n${cap(words(int(8, 20)))}.\n`, mtime: now - int(1, 400) * 86400000 };
+    const dir = parent ? `${parent.dir}/${name}` : name;
+    books.push({ name, dir, depth: parent ? parent.depth + 1 : 0 });
+    out[`${dir}/index.md`] = { text: `${cap(words(int(8, 20)))}.\n`, mtime: now - int(1, 400) * 86400000 };
   }
 
   const names = [];
   for (let i = 0; i < notes; i++) names.push(title(i));
   for (let i = 0; i < notes; i++) {
-    const parents = [pick(books).name];
-    if (rnd() < 0.15) parents.push(pick(books).name);
+    const book = pick(books);
     const tags = rnd() < 0.6 ? [...new Set(Array.from({ length: int(1, 3) }, () => pick(TAGS)))] : [];
-    let fm = `parents:\n${[...new Set(parents)].map((p) => `  - "[[${p}]]"`).join("\n")}\n`;
-    if (tags.length) fm += `tags: [${tags.join(", ")}]\n`;
+    const fm = tags.length ? `---\ntags: [${tags.join(", ")}]\n---\n` : "";
     const body = [];
     for (let p = int(1, 4); p > 0; p--) {
       let para = cap(words(int(15, 60))) + ".";
@@ -79,7 +77,7 @@ export function bigVault(count = 10000, { seed = 1, now = Date.UTC(2026, 10, 12,
       }
       body.push(lines.join("\n"));
     }
-    out[`cards/${names[i]}.md`] = { text: `---\n${fm}---\n# ${names[i]}\n\n${body.join("\n\n")}\n`, mtime: now - int(0, 365) * 86400000 - int(0, 86399999) };
+    out[`${book.dir}/${names[i]}.md`] = { text: `${fm}# ${names[i]}\n\n${body.join("\n\n")}\n`, mtime: now - int(0, 365) * 86400000 - int(0, 86399999) };
   }
 
   for (let i = 0; i < daily; i++) {

@@ -4,7 +4,7 @@
 import { LANG, t } from "../core/i18n.js";
 import { baseName } from "../core/util.js";
 import { board, editor, graph, S, saveUI, tree, UI, vault } from "../services/state.js";
-import { foldersMode, isNotebook, makeComparator, persistBoard, saveSettings } from "../services/vault.js";
+import { isNotebook, makeComparator, persistBoard, saveSettings, sortMode } from "../services/vault.js";
 import { $, h, ic, iconBtn, isMod } from "./dom.js";
 import { Menu, promptModal } from "./ui.js";
 import { applyView } from "./actions.js";
@@ -39,7 +39,7 @@ export function renderTree() {
   const pinModel = pins.map((p, i) => nodeModel(p, [p], cmp, { pinIndex: i, pinCount: pins.length, keyPrefix: "pin" }));
   const nbOpen = UI.notebooksOpen !== false;
   const roots = graph.sortedChildren(null, cmp);
-  const nbModel = { nbOpen, sort: foldersMode() && S.outlineSort === "manual" ? "name" : S.outlineSort, all: graph.countBelow(null), empty: !roots.length, roots: nbOpen ? roots.filter(isNotebook).map((r) => nodeModel(r, [r], cmp, {})) : [] };
+  const nbModel = { nbOpen, sort: sortMode(S.outlineSort), all: graph.countBelow(null), empty: !roots.length, roots: nbOpen ? roots.filter(isNotebook).map((r) => nodeModel(r, [r], cmp, {})) : [] };
   const views = S.savedViews.map((v) => [v.id, v.name]);
   const recent = recentModel();
   const tags = tagCloud();
@@ -113,7 +113,7 @@ function pinPart(model) {
 function notebooksPart(m) {
   // the tree's tools sit on its own heading ("Notebooks"), shown with the pointer over it; "New card" is the blue button above
   const header = h("div", { cls: "sn-sec-tools" });
-  const sortOpts = [["manual", t("sortManual"), "list-ordered"], ["name", t("sortName"), "arrow-down-a-z"], ["modified", t("sortModified"), "clock"], ["created", t("sortCreated"), "calendar-plus"]].filter(([v]) => !foldersMode() || v !== "manual");
+  const sortOpts = [["name", t("sortName"), "arrow-down-a-z"], ["modified", t("sortModified"), "clock"], ["created", t("sortCreated"), "calendar-plus"]];
   header.append(iconBtn(sortOpts.find(([v]) => v === m.sort)?.[2] || "arrow-up-down", t("treeSort"), (e) => {
     const menu = new Menu();
     for (const [v, label, icn] of sortOpts) menu.add(label, icn, () => { S.outlineSort = v; saveSettings(); renderTree(); }, { checked: v === m.sort });
@@ -146,7 +146,7 @@ export function notesButton() {
   const b = h("button", { id: "notes-btn", type: "button", cls: "sn-btn wb-notes", title: t("treeCountAll", { n }) },
     ic("", "notebook-text"), h("span", { cls: "wb-label", text: t("tabBoard") }), h("span", { cls: "wb-counts" }, h("span", { cls: "sb-count", text: String(n) })));
   b.addEventListener("click", () => setTarget(null));
-  dnd.dropTarget(b, () => ({ path: null, parent: null, zones: ["inside"], root: true }));
+  dnd.dropTarget(b, () => ({ path: null, parent: null, root: true }));
   return b;
 }
 function viewsPart() {
@@ -263,7 +263,7 @@ export function markOpenInTree() {
   }
   // a notebook in a folded branch has no row: the nearest one above it that shows takes the mark
   const shown = new Set([...host.querySelectorAll(".sn-tree-row[data-path]")].map((r) => r.dataset.path));
-  const cmp = makeComparator("manual");
+  const cmp = makeComparator("name");
   const mark = new Set(holders.filter((x) => x !== board.target).map((x) => [...graph.ancestry(x, cmp), x].reverse().find((y) => shown.has(y))).filter((x) => x && x !== board.target));
   for (const row of host.querySelectorAll(".sn-tree-row[data-path]")) row.classList.toggle("is-holding", mark.has(row.dataset.path));
   for (const row of host.querySelectorAll(".sn-tree-row[data-recent]")) row.classList.toggle("is-editing", row.dataset.recent === p);
@@ -356,7 +356,7 @@ async function movePin(path, delta) {
 /** Open the branches down to a card's notebook, so its row shows in the tree; a note is not in the tree, its notebook is. */
 export function expandTo(path) {
   if (!path || !graph.has(path)) return;
-  const chain = [...graph.ancestry(path, makeComparator("manual")), path];
+  const chain = [...graph.ancestry(path, makeComparator("name")), path];
   if (!isNotebook(path)) chain.pop();
   for (let i = 1; i < chain.length; i++) tree.expanded.add(chain.slice(0, i).join(SEP));
 }

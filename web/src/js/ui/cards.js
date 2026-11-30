@@ -1,15 +1,15 @@
 /* =========================================================
-   Card rendering: a note as a row of the list, its parent chip and menu
+   Card rendering: a note or a notebook as a row of the list, a note chip and the row's menu
    ========================================================= */
 import { LANG, t } from "../core/i18n.js";
 import { baseName, norm, plainText, previewText, hueOf } from "../core/util.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { checklistProgress, foldersMode, isFolderOnly, isNotebook, linkText } from "../services/vault.js";
+import { checklistProgress, isFolderOnly, isNotebook, linkText } from "../services/vault.js";
 import { filterActive } from "../core/board-model.js";
 import { attachmentUrl, firstImage } from "../services/attachments.js";
 import { $, $$, h, ic, isMod } from "./dom.js";
 import { Menu, notice, promptModal } from "./ui.js";
-import { addNotebookDescription, createCard, deleteCards, promptAddParent, promptAddTag, promptMove, promptNotebook, promptRemoveParent, promptTemplate, removeParent, renameCard, setChildTemplate, templateFor, togglePin } from "./actions.js";
+import { addNotebookDescription, createCard, deleteCards, promptAddTag, promptMove, promptNotebook, renameCard, togglePin } from "./actions.js";
 import { openTagView, setLastFocused, setTarget, toggleSelect } from "./board.js";
 import { dnd } from "./dnd.js";
 import { openEditor } from "./editor.js";
@@ -55,13 +55,9 @@ function highlight(root, tokens) {
 }
 /** Ids that tie a row to its description (aria-describedby). */
 let rowIds = 0;
-/** Whether `path` is a notebook (has children): it is a row of the notebooks at the top of a list. */
-const isFolder = isNotebook;
-/** A drop before or after a row reorders within its group (notebooks or notes); onto a row of the other group it can only go inside. */
+/** A drop onto a notebook's row moves the dragged notes and notebooks into it. */
 function rowDrop(path, via) {
-  const mine = isFolder(path);
-  const same = (dnd.drag || []).every((d) => isFolder(d.child) === mine);
-  return { path, parent: via, zones: same ? ["before", "inside", "after"] : ["inside"] };
+  return { path, parent: via };
 }
 /** A notebook as a compact row at the top of the list: its icon, its name and how many cards it holds. A click goes inside;
    a double click opens its own text. */
@@ -102,9 +98,9 @@ function renderFolderRow(path, via) {
   return row;
 }
 function wireRow(row, path, via) {
-  row.addEventListener("contextmenu", (e) => cardMenu(path, via).showAtEvent(e));
+  row.addEventListener("contextmenu", (e) => cardMenu(path).showAtEvent(e));
   row.addEventListener("focus", () => setLastFocused(path));
-  attachLongPress(row, (ev) => cardMenu(path, via).showAtEvent(ev));
+  attachLongPress(row, (ev) => cardMenu(path).showAtEvent(ev));
   dnd.draggable(row, () => ({ child: path, from: via }));
   dnd.dropTarget(row, () => rowDrop(path, via));
 }
@@ -225,33 +221,27 @@ export function attachLongPress(el, open) {
   el.addEventListener("touchend", cancel);
   el.addEventListener("touchcancel", cancel);
 }
-export function cardMenu(path, via = null) {
+export function cardMenu(path) {
   const m = new Menu();
-  const folders = foldersMode(), notebook = isNotebook(path), noDescription = isFolderOnly(path);
+  const notebook = isNotebook(path), noDescription = isFolderOnly(path);
   if (notebook) m.add(t("menuOpenNotebook"), "folder-open", () => setTarget(path));
   if (noDescription) m.add(t("folderDescription"), "file-plus", () => addNotebookDescription(path));
   else m.add(t("menuEdit"), "pencil", () => openEditor(path));
-  if (folders && notebook) m.add(t("folderRename"), "pencil", async () => {
-    const title = await promptModal(t("folderRename"), baseName(path));
+  m.add(t(notebook ? "folderRename" : "menuRename"), "pencil", async () => {
+    const title = await promptModal(t(notebook ? "folderRename" : "menuRename"), baseName(path));
     if (title) await renameCard(path, title);
   });
   m.sep();
-  if (!folders || notebook) m.add(t(folders ? "newCard" : "menuNewChild"), "plus", async () => { const title = await promptModal(t(folders ? "newCard" : "menuNewChild")); if (title) createCard(title, path); });
-  if (folders && notebook) m.add(t("folderNewInside"), "folder-plus", () => promptNotebook(path));
-  const tpl = templateFor(path);
-  if (!noDescription && (!folders || notebook)) m.add(tpl ? t("menuChangeTemplate", { name: baseName(tpl) }) : t("menuSetTemplate"), "layout-template", () => promptTemplate(path));
-  if (tpl) m.add(t("menuRemoveTemplate"), "x", () => setChildTemplate(path, null));
-  if (!folders) m.add(t("menuAddParent"), "git-merge", () => promptAddParent([path]));
-  m.add(t("menuMoveTo"), "folder-input", () => promptMove([{ child: path, from: via ?? graph.parentsOf(path)[0] ?? null }]));
-  if (!folders) {
-    if (via && graph.parentsOf(path).includes(via)) m.add(t("menuRemoveFrom", { name: baseName(via) }), "unlink", () => removeParent(path, via));
-    else if (graph.parentsOf(path).length || graph.unresolvedParentsOf(path).length) m.add(t("menuRemoveParent"), "unlink", () => promptRemoveParent(path));
+  if (notebook) {
+    m.add(t("newCard"), "plus", async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, path); });
+    m.add(t("folderNewInside"), "folder-plus", () => promptNotebook(path));
   }
+  m.add(t("menuMoveTo"), "folder-input", () => promptMove([{ child: path }]));
   if (!noDescription) m.add(t("menuAddTag"), "tag", () => promptAddTag([path]));
   m.sep();
   m.add(S.pinned.includes(path) ? t("unpin") : t("pin"), S.pinned.includes(path) ? "pin-off" : "pin", () => togglePin(path));
   if (!noDescription) m.add(t("menuCopyLink"), "link", () => { navigator.clipboard?.writeText(`[[${linkText(path)}]]`); notice(t("linkCopied")); });
   m.sep();
-  m.add(t(folders && notebook ? "folderTrash" : "menuDelete"), "trash-2", () => deleteCards([path]), { warning: true });
+  m.add(t(notebook ? "folderTrash" : "menuDelete"), "trash-2", () => deleteCards([path]), { warning: true });
   return m;
 }

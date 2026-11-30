@@ -31,10 +31,10 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 
 ## Why Supstack
 
-- 🗂️ **Notebooks, not folders.** Notes nest in notebooks of any depth, and one note can sit in several notebooks at once.
+- 🗂️ **Notebooks are folders.** A folder is a notebook, a folder of folders a stack, and tags cut across them: a strict hierarchy, plain on disk.
 - ✍️ **Live preview editor.** CodeMirror 6 renders Markdown as you type: callouts, tables, code blocks, checklists.
 - 🔄 **Git sync built in.** Commit, merge and push from the app; conflicting edits are kept side by side, never lost.
-- 📂 **Your files, untouched.** Supstack adds only the frontmatter it needs, so Obsidian, any editor, Git and Syncthing keep working on the same folder.
+- 📂 **Your files, untouched.** Notes are plain `.md` files in plain folders, so Obsidian, any editor, Git and Syncthing keep working on the same folder.
 - 💻📱 **Native and small.** Windows, macOS and Android apps built with [Tauri 2](https://v2.tauri.app); the Windows installer is about 10 MB.
 
 | Platform | Download | Vault access |
@@ -72,13 +72,14 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 ## What it does
 
 ### Notebooks and notes
-- **A notebook is a note that holds other notes.** Nothing to set up: a note becomes a notebook as soon as another note lists it in its `parents` frontmatter property, and it can have its own text too. A note can sit in several notebooks at once, say *Personal* and *Documents*.
+- **A notebook is a folder.** Every folder of the vault is a notebook and a folder of folders is a stack; a folder's `index.md` is the notebook's own text. A note sits in exactly one notebook, its folder; **tags** cut across notebooks. *New notebook…* (in Create and the command list) makes a folder, and a notebook's ⋮ makes one inside it, renames it (its folder) or moves it to the trash with everything in it. An empty notebook gets a hidden `.gitkeep`, so Git keeps it on every device.
 - **The sidebar lists the notebooks** first, nested, with how many notes each holds; **All notes** is the top level. The branch down to the notebook you are in stays open, and the notebook of a note opened from elsewhere is marked. Tags follow, and *Recent* (folded) comes last.
 - **The list and the note side by side.** A notebook opens as a list: its title with how many notebooks and notes it holds, its own text as a short description (when it has some), then the notebooks inside it as compact rows, then its notes, each with when it changed, its title, two lines of text, tags and the first image. The first note opens beside the list, as a mail app does: the arrow keys page through the notes, → and ← go into a notebook and back out, the handle between them sizes the list, and ⤢ gives the note the whole width. On phones a tap opens the note over the list.
-- **The note's header** shows the notebooks it sits in, each one a link to its list, with *+N* for its other places, then **Edit** (**Done** while editing) and **⋮**, which holds the outline, focus and source modes, *Move to…* and the rest of the note's actions. On phones it is just *‹ its notebook*, Edit and ⋮.
-- Sorting (manual, by name, recently modified or newest first; notebooks stay on top) and **saved views**, so a list you like is one tap away.
-- **Quick capture:** type into *Start typing a new note…* at the top of a list to create a note in that notebook. You can choose a **template note** for the notes of a notebook.
-- **Select mode:** select several notes to move, add to another notebook or delete them together. **Undo** reverts the last change.
+- **The note's header** shows the notebooks it sits in, each one a link to its list, then **Edit** (**Done** while editing) and **⋮**, which holds the outline, focus and source modes, *Move to…* and the rest of the note's actions. On phones it is just *‹ its notebook*, Edit and ⋮.
+- Sorting (by name, recently modified or newest first; notebooks stay on top) and **saved views**, so a list you like is one tap away.
+- **Quick capture:** type into *New note…* at the top of a list to create a note in that notebook.
+- **Moving:** drag a note or a notebook onto a notebook (in the list or the sidebar), or use *Move to…*; links that named it by its path follow. **Select mode** moves, tags or deletes several notes together. **Undo** reverts the last change to a note.
+- **A vault from before 0.53**, whose notebooks were notes in `cards/` with a `parents` frontmatter property, moves into folders once with **Settings › Appearance › Move into folders…**: it shows every move first, syncs with Git first when that is set up, copies each note it changes to `.supstack/backup/`, makes each notebook a folder with its text in `index.md`, turns a note's other parents into tags and drops `parents`, `order`, `child_order`, `icon` and `color`.
 
 ### Editor
 - **Live preview editing:** the note is one editor (CodeMirror 6) that shows its Markdown rendered: headings, bold, italic, highlights, code, links, tags, checkboxes and bullets read as they will look, and their Markdown shows only where the caret is. Callouts and code blocks render as blocks and open into their Markdown when you click or arrow into them; tables stay rendered and are edited a cell at a time. Click a link to follow it (Ctrl/Cmd+click opens the note in the editor), click a checklist box to tick it, select text for a floating format bar (bold, italic, highlight, code, link, heading, lists, quote). Undo and redo cover every edit. Your files stay plain Markdown.
@@ -141,15 +142,15 @@ Want to look around first? **Try the demo vault** loads sample notebooks in memo
 
 | What | Where |
 |---|---|
-| Notes and notebooks | plain `.md` files in the vault's `cards/` folder |
+| Notes | plain `.md` files anywhere in the vault (but `attachments/` and hidden folders) |
+| Notebooks | the vault's folders; a folder's `index.md` is the notebook's text; an empty one holds a hidden `.gitkeep` |
 | Daily notes | `daily notes/YYYY-MM-DD.md` |
 | Pasted, dropped and uploaded files | `attachments/` |
-| Which notebooks a note sits in | the `parents` frontmatter property in each note |
 | Vault settings: pins, saved views, list options | `.supstack/settings.json` in the vault (versions up to 0.15 kept them under `.obsidian/plugins/`; they move on first open) |
 | App settings, fold state | stored per installation, not in the vault |
 | Index cache: each note's text, frontmatter, tags and links, so reopening a vault reads only the notes that changed | stored per installation (IndexedDB), not in the vault; dropped and rebuilt when it doesn't match |
 
-**The three folders are the same in every vault**, so there is nothing to set up: Supstack creates them as needed, and a folder that already exists with other letter case (`Cards/`) is used as it is. Each time a vault is opened, notes outside them are moved into `cards/`, keeping their subfolders, so links to them keep working; files that are not notes stay where they are.
+**The app's own folders are the same in every vault**, so there is nothing to set up: `attachments/` and `daily notes/` are created as needed, and a folder that already exists with other letter case is used as it is. Every other folder is a notebook; Supstack never moves a note by itself.
 
 **Changes made outside the app**, in another editor or by a sync tool such as Syncthing, are picked up as they happen on Windows and macOS: the app watches the vault folder and reads only the files that changed, and looks over the whole vault once a minute in case something was missed. On Android, and in a browser, the vault is looked over every few seconds while the app is in front, and whenever you switch back to it. Desktop writes go through a temporary file and a rename, so other apps never see a half-written note.
 

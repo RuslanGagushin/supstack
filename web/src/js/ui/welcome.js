@@ -43,29 +43,27 @@ export async function loadCopy(fileList) {
   }
   await loadVault(fs);
 }
+/** The demo: notebooks are folders (a folder's index.md is its text), a folder of folders is a stack, tags cut across. */
 export function demoVault() {
   const fs = new MemoryFS("Demo vault", "demo");
   const now = Date.now();
   const d = (days) => now - days * 86400000;
-  const note = (name, fm, body, days = 3) => fs.add(`cards/${name}.md`, (fm ? `---\n${fm.trim()}\n---\n` : "") + body.trim() + "\n", d(days));
-  note("History", `icon: landmark\ncolor: orange\norder: 1`, `Everything about the past.\n\nSee also [[Knowledge]].`, 20);
-  note("Roman Empire", `parents:\n  - "[[History]]"\nicon: crown\nchild_order:\n  - "[[Colosseum]]"\n  - "[[Aqueducts]]"`, `The state that existed from 27 BC.\n\nSee also [[Colosseum]].`, 12);
-  note("Architecture", `icon: building-2\ncolor: blue\norder: 2`, `Buildings, bridges and the people who built them.`, 18);
-  note("Architectural Marvels", `parents:\n  - "[[Architecture]]"\nicon: sparkles`, `The most impressive structures ever made.`, 9);
-  note("Aqueducts", `parents:\n  - "[[Roman Empire]]"\n  - "[[Architectural Marvels]]"\ncolor: green\nicon: waves\ntags: [engineering]`, `This note sits in **two notebooks** — it shows up in both, together with the notes inside it.\n\n- gravity-fed channels\n- arched bridges\n\n> [!tip] Try it\n> Drag this note onto a notebook to move it there. Hold **Ctrl** or **Alt** to add it to that notebook as well.`, 1);
-  note("Pont du Gard", `parents:\n  - "[[Aqueducts]]"\nicon: milestone`, `A Roman aqueduct bridge in southern France, built in the 1st century AD.\n\n| Fact | Value |\n|---|---|\n| Height | 48.8 m |\n| Tiers | 3 |`, 6);
-  note("Colosseum", `parents:\n  - "[[Roman Empire]]"\n  - "[[Architectural Marvels]]"\nicon: castle\ncolor: yellow`, `An amphitheatre for 50,000 spectators.\n\n- [x] Read about the hypogeum\n- [ ] Visit at sunrise\n\n#travel`, 0.02);
-  note("Knowledge", `icon: book-open\ncolor: purple\norder: 3`, `How to learn and keep what you learn.`, 30);
-  note("Terms", `parents:\n  - "[[Knowledge]]"\nicon: book-a`, `Short definitions worth remembering.`, 25);
-  note("Choice paralysis", `parents:\n  - "[[Terms]]"\ncolor: cyan\nicon: brain\ntags:\n  - productivity\n  - definition`, `When there are too many options, choosing gets harder, not easier. Instead of a decision you get endless comparison — and no progress.`, 4);
-  note("Manual mode", `parents:\n  - "[[Terms]]"\nicon: wrench\ntags: [definition]`, `The simplest way to test a service is to do everything by hand behind the scenes for a while.\n\nIf people pay for the manual version, automation will surely pay off. If they don't, you've saved months of development.`, 2);
-  note("Back-of-napkin math", `parents:\n  - "[[Terms]]"\nicon: calculator\ntags: [definition]`, `A rough estimate that's good enough to decide whether an idea is worth a closer look.\n\n==Order of magnitude beats precision.==`, 7);
-  note("This week", `icon: calendar-check\ncolor: green\norder: 0\ntags: [plans]`, `Plans for the week, as a checklist: click a box to tick it, or press Ctrl+Enter on its line while editing.\n\n## Packing\n\n- [x] Passport\n- [ ] Camera\n- [ ] A guidebook on [[Aqueducts]]\n`, 0.01);
-  note("Cycle A", `parents:\n  - "[[Cycle B]]"\ncolor: red\nicon: refresh-cw`, `Notebooks A and B are inside each other. Their lists and a search must not hang.`, 10);
-  note("Cycle B", `parents:\n  - "[[Cycle A]]"\nicon: refresh-ccw`, `The other half of the cycle.`, 10);
-  note("Orphan", `parents:\n  - "[[A note that doesn't exist]]"\ncolor: grey`, `Its parent is missing: in the note's Properties its chip is dashed.`, 15);
-  note("Draft thoughts", `order: 4\nicon: pencil-line`, `Ideas that don't belong anywhere yet.\n\n1. A notebook per project\n2. Weekly review note\n\n\`\`\`js\n// code is rendered too\nconst cards = vault.filter(isCard);\n\`\`\``, 0.3);
-  fs.add("cards/Templates/Book.md", `---\nicon: book\ncolor: purple\ntags: [book]\n---\n**Author:** \n**Read:** {{date}}\n\n## Notes\n`, d(40));
+  const note = (path, fm, body, days = 3) => fs.add(`${path}.md`, (fm ? `---\n${fm.trim()}\n---\n` : "") + body.trim() + "\n", d(days));
+  note("History/index", "", `Everything about the past.\n\nSee also [[Knowledge]].`, 20);
+  note("History/Roman Empire/index", "", `The state that existed from 27 BC.\n\nSee also [[Colosseum]].`, 12);
+  note("History/Roman Empire/Colosseum", "", `An amphitheatre for 50,000 spectators.\n\n- [x] Read about the hypogeum\n- [ ] Visit at sunrise\n\n#travel`, 0.02);
+  note("History/Roman Empire/Aqueducts/index", "tags: [engineering]", `A notebook is a folder, and this text is its index.md.\n\n- gravity-fed channels\n- arched bridges\n\n> [!tip] Try it\n> Drag a note onto a notebook to move it there. A tag finds notes in every notebook.`, 1);
+  note("History/Roman Empire/Aqueducts/Pont du Gard", "tags: [engineering, travel]", `A Roman aqueduct bridge in southern France, built in the 1st century AD.\n\n| Fact | Value |\n|---|---|\n| Height | 48.8 m |\n| Tiers | 3 |`, 6);
+  note("Architecture/index", "", `Buildings, bridges and the people who built them.`, 18);
+  note("Architecture/Architectural Marvels", "tags: [engineering]", `The most impressive structures ever made: the [[Colosseum]], the [[Pont du Gard]].`, 9);
+  note("Knowledge/index", "", `How to learn and keep what you learn.`, 30);
+  note("Knowledge/Terms/index", "", `Short definitions worth remembering.`, 25);
+  note("Knowledge/Terms/Choice paralysis", "tags:\n  - productivity\n  - definition", `When there are too many options, choosing gets harder, not easier. Instead of a decision you get endless comparison — and no progress.`, 4);
+  note("Knowledge/Terms/Manual mode", "tags: [definition]", `The simplest way to test a service is to do everything by hand behind the scenes for a while.\n\nIf people pay for the manual version, automation will surely pay off. If they don't, you've saved months of development.`, 2);
+  note("Knowledge/Terms/Back-of-napkin math", "tags: [definition]", `A rough estimate that's good enough to decide whether an idea is worth a closer look.\n\n==Order of magnitude beats precision.==`, 7);
+  note("This week", "tags: [plans]", `Plans for the week, as a checklist: click a box to tick it, or press Ctrl+Enter on its line while editing.\n\n## Packing\n\n- [x] Passport\n- [ ] Camera\n- [ ] A guidebook on [[Aqueducts]]\n`, 0.01);
+  note("Draft thoughts", "", `Ideas that don't belong anywhere yet.\n\n1. A notebook per project\n2. Weekly review note\n\n\`\`\`js\n// code is rendered too\nconst notes = vault.filter(isNote);\n\`\`\``, 0.3);
+  note("Templates/Book", "tags: [book]", `**Author:** \n**Read:** {{date}}\n\n## Notes`, 40);
   return fs;
 }
 export async function showWelcome() {

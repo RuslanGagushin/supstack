@@ -93,5 +93,4 @@ export function composeBody(templateBody, typed) {
   if (!tpl) return extra ? extra + "\n" : "";
   return extra ? `${tpl}\n\n${extra}\n` : `${tpl}\n`;
 }
-export const TEMPLATE_SKIP_KEYS = new Set(["child_order", "child_template", "order", "position", "tags_template"]);
 

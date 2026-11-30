@@ -70,7 +70,7 @@ describe("the shortcuts in Settings (UI-28)", () => {
 });
 
 describe("the command palette (UI-29)", () => {
-  test("commands in groups; the four orders are one Sort… command that asks which", async () => {
+  test("commands in groups; the three orders are one Sort… command that asks which", async () => {
     await openVault();
     await page().keyboard.press("Control+p");
     await page().waitForSelector(".prompt .prompt-input");
@@ -81,10 +81,10 @@ describe("the command palette (UI-29)", () => {
     await page().keyboard.press("Enter");
     await page().waitForSelector(".prompt .prompt-input[placeholder='Sort…']");
     const orders = await ev(() => [...document.querySelectorAll(".prompt .suggestion-item")].map((x) => [x.querySelector(".suggestion-title").textContent, !!x.querySelector(".suggestion-check")]));
-    assert.deepEqual(orders, [["Manually (order field)", true], ["By name", false], ["Recently modified first", false], ["Newest first", false]]);
-    await page().fill(".prompt-input", "by name");
+    assert.deepEqual(orders, [["By name", true], ["Recently modified first", false], ["Newest first", false]]);
+    await page().fill(".prompt-input", "newest");
     await page().keyboard.press("Enter");
-    assert.equal(await ev(() => board.sort), "name");
+    assert.equal(await ev(() => board.sort), "created");
     noErrors();
   });
 });

@@ -15,7 +15,7 @@ import { lsGet, lsSet } from "./storage.js";
 import { emit } from "./events.js";
 import { IS_NATIVE, vinvoke } from "./native.js";
 import { vault } from "./state.js";
-import { foldersMode, pollChanges } from "./vault.js";
+import { pollChanges } from "./vault.js";
 
 export const GIT_DEFAULTS = { remote: "", branch: "main", username: "git", token: "", authorName: "", authorEmail: "", auto: true, minutes: 5 };
 export const SS = { ...GIT_DEFAULTS }; // this vault's settings, changed in place
@@ -87,7 +87,7 @@ export async function runSync({ quiet = false } = {}) {
   syncChanged();
   try {
     await emit("flush");
-    if (foldersMode()) await pollChanges({ force: true });
+    await pollChanges({ force: true }); // a folder emptied outside the app gets its .gitkeep before the commit
     sync.dirty = false;
     sync.writing = true;
     const r = await vinvoke("git_sync", { root: vault.fs.root, config: {

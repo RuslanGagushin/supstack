@@ -5,11 +5,11 @@
 import { HierarchyGraph } from "../core/graph.js";
 import { lsGet, lsSet } from "./storage.js";
 
+/** A list's orders. */
+export const SORTS = ["name", "modified", "created"];
 export const DEFAULTS = {
-  pinned: [], savedViews: [], language: "auto", defaultSort: "manual",
-  outlineSort: "manual", maxCards: 1000,
-  // where notebooks come from: "parents" — notes with notes in them (the parents: field); "folders" — the vault's folders
-  hierarchy: "parents",
+  pinned: [], savedViews: [], language: "auto", defaultSort: "name",
+  outlineSort: "name", maxCards: 1000,
 };
 export const UI = Object.assign({ theme: "auto", sideW: 256, editorW: 560, listW: 360, sideOpen: true, lang: "auto", openNotes: "read" }, lsGet("sn-ui", {}));
 delete UI.style; delete UI.font; delete UI.writeFont; // retired settings
@@ -29,11 +29,10 @@ export const vault = {
   watching: false, // the app watches the folder and reports changes (desktop); pollChanges then rarely lists it
   stats: { parsed: 0, cached: 0 }, // the last time the vault was read: notes parsed, notes taken from the index cache
 };
-/** The frontmatter property that lists a card's parents. */
-export const PARENTS_FIELD = "parents";
 export const S = { ...DEFAULTS }; // the vault's settings (services/vault.js keeps them in .supstack/settings.json)
 // the board's other layouts, its cards' look, its depth and grouping are gone; a vault's settings file that still has them loses them on the next save
-const RETIRED_SETTINGS = ["defaultLayout", "cardFace", "previewLength", "cardMaxHeight", "defaultDepth", "defaultGrouped"];
+// (0.53: notebooks are folders only, so the choice between notes with notes in them and folders is gone too)
+const RETIRED_SETTINGS = ["defaultLayout", "cardFace", "previewLength", "cardMaxHeight", "defaultDepth", "defaultGrouped", "hierarchy"];
 /** Settings of a newly opened vault: the defaults, then `saved`. */
 export function resetSettings(saved) {
   for (const k of Object.keys(S)) delete S[k];
@@ -43,7 +42,7 @@ export function resetSettings(saved) {
 export let graph = new HierarchyGraph();
 export const setGraph = (g) => { graph = g; };
 export const board = {
-  target: null, sort: "manual", compact: false,
+  target: null, sort: "name", compact: false,
   filter: { query: "", tags: [] }, searchOpen: false,
   history: [], selection: new Set(), selectMode: false, rendered: 60,
 };

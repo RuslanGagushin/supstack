@@ -110,8 +110,8 @@ describe("the formatting bar's edge (UI-7)", () => {
 
 describe("mentions under the note (UI-8)", () => {
   test("they follow the text 32px below it, without a rule; a note without them keeps room to click into", async () => {
-    await openVault({ openNotes: "read", demo: false, notes: { "cards/Colosseum.md": "An amphitheatre.\n", "cards/Rome.md": "See [[Colosseum]].\n", "cards/Alone.md": "Short.\n" } });
-    await ev(() => openEditor("cards/Colosseum.md", { focus: false, wide: false }));
+    await openVault({ openNotes: "read", demo: false, notes: { "History/Roman Empire/Colosseum.md": "An amphitheatre.\n", "cards/Rome.md": "See [[Colosseum]].\n", "cards/Alone.md": "Short.\n" } });
+    await ev(() => openEditor("History/Roman Empire/Colosseum.md", { focus: false, wide: false }));
     await settle();
     const r = await ev(() => {
       const foot = document.querySelector("#editor .sn-editor-foot"), p = document.querySelector("#editor .sn-reading > p:last-child");

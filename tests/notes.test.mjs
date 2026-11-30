@@ -120,8 +120,8 @@ describe("hierarchy", () => {
   test("children, roots, depth and repeats", async () => {
     const r = await ev(() => {
       const g = new HierarchyGraph();
-      g.setNode("A", [], [], [], []); g.setNode("B", ["A"], [], [], []); g.setNode("C", ["B"], [], [], []);
-      g.setNode("D", ["A", "B"], [], [], []); g.setNode("X", ["X"], [], [], []);
+      g.setNode("A", []); g.setNode("B", ["A"]); g.setNode("C", ["B"]);
+      g.setNode("D", ["A", "B"]); g.setNode("X", ["X"]);
       const cmp = (a, b) => a.localeCompare(b);
       return {
         roots: g.roots().sort(), kidsA: g.childrenOf("A").sort(),
@@ -146,45 +146,36 @@ describe("hierarchy", () => {
   test("a cycle of parents doesn't hang and has no roots", async () => {
     const r = await ev(() => {
       const g = new HierarchyGraph();
-      g.setNode("A", ["B"], [], [], []); g.setNode("B", ["A"], [], [], []);
+      g.setNode("A", ["B"]); g.setNode("B", ["A"]);
       return { roots: g.roots(), cards: g.collect("A", 0, () => 0).cards.map((c) => c.path), anc: g.ancestry("A", () => 0) };
     });
     assert.deepEqual(r, { roots: [], cards: ["B"], anc: ["B"] });
   });
 
-  test("the vault graph resolves parents and keeps unresolved ones", async () => {
+  test("the vault graph: a note is in its folder's notebook, a folder's index.md is the notebook, links are backlinks", async () => {
     const r = await ev(async () => {
-      await writeRaw("cards/Kid.md", '---\nparents:\n  - "[[Projects/Shop]]"\n  - "[[Nowhere]]"\n---\n');
+      await writeRaw("cards/Projects/Kid.md", '---\nparents:\n  - "[[Nowhere]]"\n---\n');
       setGraph(buildGraph());
-      return { ps: graph.parentsOf("cards/Kid.md"), un: graph.unresolvedParentsOf("cards/Kid.md"), back: graph.backlinksOf("cards/Projects/Shop.md") };
+      return { ps: graph.parentsOf("cards/Projects/Kid.md"), up: graph.parentsOf("cards/Projects/index.md"), back: graph.backlinksOf("cards/Projects/Shop.md") };
     });
-    assert.deepEqual(r, { ps: ["cards/Projects/Shop.md"], un: ["Nowhere"], back: ["cards/Projects/Home.md"] });
+    assert.deepEqual(r, { ps: ["cards/Projects/index.md"], up: ["cards/index.md"], back: ["cards/Projects/Home.md"] }, "a parents: field from an older version means nothing");
   });
 
-  test("cards are the notes in cards/ and daily notes/", async () => {
-    assert.deepEqual(await ev(() => ["cards/Projects/Home.md", "Cards/Old.md", "daily notes/2026-11-05.md", "attachments/a.md", "Elsewhere/x.md", "cards/pic.png"].map(isCard)),
-      [true, true, true, false, false, false]);
+  test("notes are the .md files outside hidden folders and attachments/", async () => {
+    assert.deepEqual(await ev(() => ["cards/Projects/Home.md", "Cards/Old.md", "daily notes/2026-11-05.md", "attachments/a.md", "Elsewhere/x.md", "cards/pic.png", ".trash/x.md"].map(isCard)),
+      [true, true, true, false, true, false, false]);
   });
 
-  test("manual order: child_order first, then order, then name", async () => {
+  test("orders: by name (numbers naturally), by when modified, by when created; anything else is by name", async () => {
     const r = await ev(async () => {
-      await writeRaw("cards/P.md", '---\nchild_order:\n  - "[[c3]]"\n  - "[[c1]]"\n---\n');
-      for (const [n, o] of [["c1", ""], ["c2", "order: 1\n"], ["c3", ""], ["c4", "order: 2\n"], ["c10", ""]]) await writeRaw("cards/" + n + ".md", `---\nparents: ["[[P]]"]\n${o}---\n`);
+      for (const [n, created] of [["c1", "2026-01-03"], ["c2", "2026-01-01"], ["c10", "2026-01-02"]]) await writeRaw("cards/P/" + n + ".md", `---\ncreated: ${created}\n---\n`);
       setGraph(buildGraph());
-      const kids = (mode) => graph.sortedChildren("cards/P.md", makeComparator(mode)).map(baseName);
-      return { manual: kids("manual"), name: kids("name") };
+      const kids = (mode) => graph.sortedChildren("cards/P/index.md", makeComparator(mode)).map(baseName);
+      return { name: kids("name"), created: kids("created"), manual: kids("manual") };
     });
-    assert.deepEqual(r.manual, ["c3", "c1", "c2", "c4", "c10"]);
-    assert.deepEqual(r.name, ["c1", "c2", "c3", "c4", "c10"], "numbers sort naturally");
-  });
-
-  test("reorderBlock", async () => {
-    assert.deepEqual(await ev(() => [
-      reorderBlock(["a", "b", "c", "d"], ["d"], "b", "before"),
-      reorderBlock(["a", "b", "c", "d"], ["a", "b"], "c", "after"),
-      reorderBlock(["a", "b"], ["c"], null),
-      reorderBlock(["a", "b"], ["a"], "a", "after"),
-    ]), [["a", "d", "b", "c"], ["c", "a", "b", "d"], ["a", "b", "c"], ["b", "a"]]);
+    assert.deepEqual(r.name, ["c1", "c2", "c10"], "numbers sort naturally");
+    assert.deepEqual(r.created, ["c1", "c10", "c2"], "newest first");
+    assert.deepEqual(r.manual, r.name, "the manual order of versions before 0.53 is by name");
   });
 });
 

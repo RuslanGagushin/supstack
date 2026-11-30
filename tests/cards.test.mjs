@@ -1,4 +1,5 @@
-// Card actions: create, parents, drag and drop, icon, rename, delete, undo, checklists, daily notes, settings.
+// Note actions: create, move between notebooks, rename, delete, undo, checklists, daily notes, settings.
+// Notebooks are folders (a folder's index.md is its text): tests/folders.test.mjs has the notebooks' own actions.
 import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { openVault, ev, raw, fsText } from "./harness.mjs";
@@ -6,136 +7,100 @@ import { openVault, ev, raw, fsText } from "./harness.mjs";
 const fmOf = (p) => ev((p) => vault.notes.get(p)?.fm ?? null, p);
 const parentsOf = (p) => ev((p) => { setGraph(buildGraph()); return graph.parentsOf(p).sort(); }, p);
 const NOTES = {
-  "cards/Home.md": "---\nicon: house\n---\nThe home card. See [[Garden]] and [[cards/Garden|my garden]] and ![[Garden#Beds]].\n",
-  "cards/Garden.md": '---\nparents:\n  - "[[Home]]"\n---\nBeds and trees.\n- [ ] water\n- [x] plant\n```\n- [ ] not a task\n```\n- [ ] weed\n',
-  "cards/Shed.md": '---\nparents: ["[[Home]]"]\n---\nTools.\n',
-  "cards/Tools/Saw.md": '---\nparents: ["[[Shed]]"]\n---\n',
-  "cards/Templates/Plant.md": "---\nicon: sprout\ntags: [plant]\nchild_order: [\"[[x]]\"]\nparents: [\"[[Elsewhere]]\"]\nnote: \"{{title}} on {{date:YYYY}}\"\n---\n# {{title}}\nPlanted: {{date}}\n",
+  "Home/index.md": "---\nicon: house\n---\nThe home notebook. See [[Garden]] and [[Home/Garden|my garden]] and ![[Garden#Beds]].\n",
+  "Home/Garden.md": "Beds and trees.\n- [ ] water\n- [x] plant\n```\n- [ ] not a task\n```\n- [ ] weed\n",
+  "Home/Rake.md": "A rake.\n",
+  "Home/Shed/index.md": "Tools.\n",
+  "Home/Shed/Saw.md": "A saw.\n",
 };
 
 describe("create", () => {
   beforeEach(() => openVault({ demo: false, notes: NOTES }));
 
-  test("a child card goes next to its parent and links it", async () => {
-    const p = await ev(() => createCard("Roses", "cards/Garden.md", "red ones"));
-    assert.equal(p, "cards/Roses.md");
-    assert.equal(await raw(p), '---\nparents:\n  - "[[Garden]]"\n---\nred ones\n');
-    assert.deepEqual(await parentsOf(p), ["cards/Garden.md"]);
+  test("a new note goes into the notebook's folder, plain: no parents field", async () => {
+    const p = await ev(() => createCard("Roses", "Home/index.md", "red ones"));
+    assert.equal(p, "Home/Roses.md");
+    assert.equal(await raw(p), "red ones\n");
+    assert.deepEqual(await parentsOf(p), ["Home/index.md"]);
+    assert.equal(await ev(() => createCard("Beside", "Home/Garden.md")), "Home/Beside.md", "given a note, it goes beside it");
+    assert.equal(await ev(() => createCard("Top", null)), "Top.md", "with no notebook, at the top of the vault");
   });
 
-  test("names stay unique and clean; empty titles get a name", async () => {
-    assert.equal(await ev(() => createCard("garden", "cards/Home.md")), "cards/garden 1.md", "cards/Garden.md exists: case-insensitive clash");
-    assert.equal(await ev(() => createCard("a/b?", null)), "cards/a b.md");
-    assert.equal(await ev(() => createCard("   ", null)), "cards/Untitled.md");
+  test("names stay unique and clean; empty titles get a name; index is the notebook's own", async () => {
+    assert.equal(await ev(() => createCard("garden", "Home/index.md")), "Home/garden 1.md", "Home/Garden.md exists: case-insensitive clash");
+    assert.equal(await ev(() => createCard("a/b?", null)), "a b.md");
+    assert.equal(await ev(() => createCard("   ", null)), "Untitled.md");
+    assert.equal(await ev(() => createCard("index", "Home/index.md")), "Home/index 1.md");
   });
 
-  test("new cards go into cards/: next to a parent there, else at its top", async () => {
-    assert.equal(await ev(() => createCard("Loose", null)), "cards/Loose.md");
-    await ev(() => writeRaw("cards/Sub/Deep.md", ""));
-    assert.equal(await ev(() => createCard("Child", "cards/Sub/Deep.md")), "cards/Sub/Child.md");
-    await ev(() => writeRaw("daily notes/2026-11-05.md", ""));
-    assert.equal(await ev(() => createCard("From the day", "daily notes/2026-11-05.md")), "cards/From the day.md", "a daily note's child goes into cards/");
+  test("a new note can take tags", async () => {
+    const p = await ev(() => createCard("Tulip", "Home/index.md", "", { tags: ["spring"] }));
+    assert.deepEqual(await fmOf(p), { tags: ["spring"] });
   });
 
-  test("a child template fills the new card but not its structure keys", async () => {
-    await ev(() => setChildTemplate("cards/Garden.md", "cards/Templates/Plant.md"));
-    assert.equal((await fmOf("cards/Garden.md")).child_template, "[[Plant]]");
-    const p = await ev(() => createCard("Tulip", "cards/Garden.md", "", undefined, { tags: ["spring"] }));
-    const year = String(new Date().getFullYear());
-    assert.deepEqual(await fmOf(p), { parents: ["[[Garden]]"], icon: "sprout", tags: ["plant", "spring"], note: `Tulip on ${year}` });
-    assert.match(await raw(p), /\n---\n# Tulip\nPlanted: \d{4}-\d\d-\d\d\n$/);
-  });
-
-  test("the composer creates a card on Enter, the first line is the title", async () => {
-    await ev(() => setTarget("cards/Garden.md"));
+  test("the composer creates a note on Enter in the open notebook, the first line is the title", async () => {
+    await ev(() => setTarget("Home/index.md"));
     const page = (await import("./harness.mjs")).page;
     await page.fill(".sn-composer textarea", "Pond\nwith fish");
     await page.press(".sn-composer textarea", "Enter");
-    await page.waitForFunction(() => vault.notes.has("cards/Pond.md"));
-    assert.equal(await raw("cards/Pond.md"), '---\nparents:\n  - "[[Garden]]"\n---\nwith fish\n');
+    await page.waitForFunction(() => vault.notes.has("Home/Pond.md"));
+    assert.equal(await raw("Home/Pond.md"), "with fish\n");
   });
 });
 
-describe("parents and moves", () => {
+describe("moves", () => {
   beforeEach(() => openVault({ demo: false, notes: NOTES }));
 
-  test("add and remove a parent; refuse cycles, self and duplicates", async () => {
-    await ev(() => addParent("cards/Shed.md", "cards/Garden.md"));
-    assert.deepEqual(await parentsOf("cards/Shed.md"), ["cards/Garden.md", "cards/Home.md"]);
-    const before = await raw("cards/Home.md");
-    await ev(() => addParent("cards/Home.md", "cards/Tools/Saw.md")); // Saw is under Home
-    await ev(() => addParent("cards/Home.md", "cards/Home.md"));
-    await ev(() => addParent("cards/Shed.md", "cards/Home.md"));
-    assert.equal(await raw("cards/Home.md"), before);
-    assert.deepEqual(await parentsOf("cards/Shed.md"), ["cards/Garden.md", "cards/Home.md"]);
-    await ev(() => removeParent("cards/Shed.md", "cards/Home.md"));
-    assert.deepEqual((await fmOf("cards/Shed.md")).parents, ["[[Garden]]"]);
-    await ev(() => removeParent("cards/Shed.md", "cards/Garden.md"));
-    assert.equal((await fmOf("cards/Shed.md")).parents, undefined, "the empty field is dropped");
+  test("a drop moves a note into a notebook or to the top, and links by path follow", async () => {
+    await ev(() => dropCards([{ child: "Home/Garden.md" }], "Home/Shed/index.md"));
+    assert.deepEqual(await parentsOf("Home/Shed/Garden.md"), ["Home/Shed/index.md"]);
+    assert.equal(await fsText("Home/Garden.md"), null);
+    assert.match(await raw("Home/index.md"), /See \[\[Garden\]\] and \[\[Home\/Shed\/Garden\|my garden\]\] and !\[\[Garden#Beds\]\]/);
+    await ev(() => dropCards([{ child: "Home/Shed/Garden.md" }], null));
+    assert.deepEqual(await parentsOf("Garden.md"), []);
   });
 
-  test("drop: move, add a parent, take to the root", async () => {
-    await ev(() => dropCards([{ child: "cards/Tools/Saw.md", from: "cards/Shed.md" }], "cards/Garden.md", true));
-    assert.deepEqual(await parentsOf("cards/Tools/Saw.md"), ["cards/Garden.md"]);
-    await ev(() => dropCards([{ child: "cards/Tools/Saw.md", from: "cards/Garden.md" }], "cards/Shed.md", false));
-    assert.deepEqual(await parentsOf("cards/Tools/Saw.md"), ["cards/Garden.md", "cards/Shed.md"]);
-    await ev(() => dropCards([{ child: "cards/Shed.md", from: "cards/Home.md" }], null, true));
-    assert.deepEqual(await parentsOf("cards/Shed.md"), []);
-  });
-
-  test("drop refuses to nest a card in its own descendant", async () => {
-    const before = await raw("cards/Home.md");
-    await ev(() => dropCards([{ child: "cards/Home.md", from: null }], "cards/Tools/Saw.md", true));
-    assert.equal(await raw("cards/Home.md"), before);
-  });
-
-  test("drop before a sibling writes child_order", async () => {
-    await ev(() => dropCards([{ child: "cards/Shed.md", from: "cards/Home.md" }], "cards/Home.md", true, { path: "cards/Garden.md", pos: "before" }));
-    assert.deepEqual((await fmOf("cards/Home.md")).child_order, ["[[Shed]]", "[[Garden]]"]);
-    assert.deepEqual(await ev(() => { setGraph(buildGraph()); return graph.sortedChildren("cards/Home.md", manualCmp); }), ["cards/Shed.md", "cards/Garden.md"]);
-  });
-
-  test("drop at the root numbers the order field", async () => {
-    await ev(() => dropCards([{ child: "cards/Garden.md", from: "cards/Home.md" }], null, true, { path: "cards/Home.md", pos: "before" }));
-    assert.equal((await fmOf("cards/Garden.md")).order, 1);
-    assert.equal((await fmOf("cards/Home.md")).order, 2);
+  test("a notebook never goes into itself or a notebook inside it, and a drop on a note does nothing", async () => {
+    await ev(() => dropCards([{ child: "Home/index.md" }], "Home/Shed/index.md"));
+    await ev(() => dropCards([{ child: "Home/Garden.md" }], "Home/Shed/Saw.md"));
+    assert.deepEqual(await ev(() => [...vault.notes.keys()].sort()), Object.keys(NOTES).sort());
   });
 
   test("an icon left in a note's frontmatter is kept in the file and not drawn", async () => {
-    assert.equal((await fmOf("cards/Home.md")).icon, "house");
-    await ev(() => addTags(["cards/Home.md"], ["home"]));
-    assert.equal((await fmOf("cards/Home.md")).icon, "house");
+    assert.equal((await fmOf("Home/index.md")).icon, "house");
+    await ev(() => addTags(["Home/index.md"], ["home"]));
+    assert.equal((await fmOf("Home/index.md")).icon, "house");
     assert.equal(await ev(() => typeof globalThis.cardIcon), "undefined");
   });
 
   test("a broken frontmatter is never overwritten", async () => {
-    await ev(() => writeRaw("cards/Bad.md", "---\na: [\n---\nkeep me\n"));
-    await ev(() => addTags(["cards/Bad.md"], ["star"]));
-    assert.equal(await raw("cards/Bad.md"), "---\na: [\n---\nkeep me\n");
+    await ev(() => writeRaw("Bad.md", "---\na: [\n---\nkeep me\n"));
+    await ev(() => addTags(["Bad.md"], ["star"]));
+    assert.equal(await raw("Bad.md"), "---\na: [\n---\nkeep me\n");
   });
 });
 
 describe("rename", () => {
   beforeEach(() => openVault({ demo: false, notes: NOTES }));
 
-  test("renames the file and every link to it, keeping aliases and headings", async () => {
-    await ev(async () => { S.pinned = ["cards/Garden.md"]; board.target = "cards/Garden.md"; });
-    const np = await ev(() => renameCard("cards/Garden.md", "Yard"));
-    assert.equal(np, "cards/Yard.md");
-    assert.equal(await raw("cards/Home.md"), "---\nicon: house\n---\nThe home card. See [[Yard]] and [[Yard|my garden]] and ![[Yard#Beds]].\n");
-    assert.equal(await fsText("cards/Garden.md"), null);
-    assert.match(await fsText("cards/Yard.md"), /Beds and trees/);
-    assert.deepEqual(await ev(() => [S.pinned, board.target]), [["cards/Yard.md"], "cards/Yard.md"]);
+  test("renames the file and every link to it, keeping aliases and headings; pins and the list follow", async () => {
+    await ev(async () => { S.pinned = ["Home/Garden.md"]; setTarget("Home/Garden.md"); });
+    const np = await ev(() => renameCard("Home/Garden.md", "Yard"));
+    assert.equal(np, "Home/Yard.md");
+    assert.equal(await raw("Home/index.md"), "---\nicon: house\n---\nThe home notebook. See [[Yard]] and [[Home/Yard|my garden]] and ![[Yard#Beds]].\n");
+    assert.equal(await fsText("Home/Garden.md"), null);
+    assert.match(await fsText("Home/Yard.md"), /Beds and trees/);
+    assert.deepEqual(await ev(() => [S.pinned, board.target]), [["Home/Yard.md"], "Home/Yard.md"]);
   });
 
-  test("children keep their parent after it is renamed", async () => {
-    await ev(() => renameCard("cards/Shed.md", "Barn"));
-    assert.deepEqual(await parentsOf("cards/Tools/Saw.md"), ["cards/Barn.md"]);
+  test("a notebook's name is its folder's: the notes in it go along", async () => {
+    assert.equal(await ev(() => renameCard("Home/Shed/index.md", "Barn")), "Home/Barn/index.md");
+    assert.deepEqual(await parentsOf("Home/Barn/Saw.md"), ["Home/Barn/index.md"]);
   });
 
   test("refuses a name that exists", async () => {
-    assert.equal(await ev(() => renameCard("cards/Shed.md", "garden")), "cards/Shed.md");
-    assert.notEqual(await raw("cards/Shed.md"), null);
+    assert.equal(await ev(() => renameCard("Home/Garden.md", "rake")), "Home/Garden.md");
+    assert.notEqual(await raw("Home/Garden.md"), null);
   });
 });
 
@@ -143,41 +108,41 @@ describe("delete and undo", () => {
   beforeEach(() => openVault({ demo: false, notes: NOTES }));
 
   test("undo reverts a change, then nothing is left to undo", async () => {
-    const before = await raw("cards/Shed.md");
-    await ev(() => addTags(["cards/Shed.md"], ["hammer"]));
+    const before = await raw("Home/Rake.md");
+    await ev(() => addTags(["Home/Rake.md"], ["hammer"]));
     await ev(() => undo());
-    assert.equal(await raw("cards/Shed.md"), before);
+    assert.equal(await raw("Home/Rake.md"), before);
     assert.equal(await ev(() => undoStack.length), 0);
   });
 
-  test("undo removes a created card", async () => {
+  test("undo removes a created note", async () => {
     await ev(() => createCard("Temp", null));
     await ev(() => undo());
-    assert.equal(await raw("cards/Temp.md"), null);
-    assert.equal(await fsText("cards/Temp.md"), null);
+    assert.equal(await raw("Temp.md"), null);
+    assert.equal(await fsText("Temp.md"), null);
   });
 
-  test("delete puts a copy in .trash on disk vaults, undo brings the card back", async () => {
+  test("delete puts a copy in .trash on disk vaults, undo brings the note back", async () => {
     await ev(() => { vault.fs.kind = "disk"; });
-    await ev(() => deleteCards(["cards/Shed.md"]));
-    const st = await ev(async () => ({ gone: !vault.notes.has("cards/Shed.md"), trash: await vault.fs.read(".trash/Shed.md") }));
+    await ev(() => deleteCards(["Home/Garden.md"]));
+    const st = await ev(async () => ({ gone: !vault.notes.has("Home/Garden.md"), trash: await vault.fs.read(".trash/Garden.md") }));
     await ev(() => { vault.fs.kind = "demo"; });
     assert.equal(st.gone, true);
-    assert.match(st.trash, /Tools\./);
+    assert.match(st.trash, /Beds and trees/);
     await ev(() => undo());
-    assert.match(await raw("cards/Shed.md"), /Tools\./);
+    assert.match(await raw("Home/Garden.md"), /Beds and trees/);
   });
 
-  test("deleting several cards asks first", async () => {
+  test("deleting several notes asks first", async () => {
     const page = (await import("./harness.mjs")).page;
-    const done = ev(() => deleteCards(["cards/Shed.md", "cards/Garden.md"]));
+    const done = ev(() => deleteCards(["Home/Rake.md", "Home/Garden.md"]));
     await page.click(".modal .is-danger");
     await done;
-    assert.deepEqual(await ev(() => [vault.notes.has("cards/Shed.md"), vault.notes.has("cards/Garden.md")]), [false, false]);
+    assert.deepEqual(await ev(() => [vault.notes.has("Home/Rake.md"), vault.notes.has("Home/Garden.md")]), [false, false]);
   });
 
   test("the undo stack keeps the last 20 actions", async () => {
-    await ev(async () => { for (let i = 0; i < 25; i++) await addTags(["cards/Shed.md"], [`t${i}`]); });
+    await ev(async () => { for (let i = 0; i < 25; i++) await addTags(["Home/Rake.md"], [`t${i}`]); });
     assert.equal(await ev(() => undoStack.length), 20);
   });
 });
@@ -186,34 +151,35 @@ describe("checklists, daily notes and settings", () => {
   beforeEach(() => openVault({ demo: false, notes: NOTES }));
 
   test("toggleBox ticks the n-th checkbox, skipping code blocks", async () => {
-    await ev(() => toggleBox("cards/Garden.md", 2, true));
-    assert.match(await raw("cards/Garden.md"), /- \[ \] water\n- \[x\] plant\n```\n- \[ \] not a task\n```\n- \[x\] weed\n/);
-    await ev(() => toggleBox("cards/Garden.md", 1, false));
-    assert.match(await raw("cards/Garden.md"), /- \[ \] plant/);
+    await ev(() => toggleBox("Home/Garden.md", 2, true));
+    assert.match(await raw("Home/Garden.md"), /- \[ \] water\n- \[x\] plant\n```\n- \[ \] not a task\n```\n- \[x\] weed\n/);
+    await ev(() => toggleBox("Home/Garden.md", 1, false));
+    assert.match(await raw("Home/Garden.md"), /- \[ \] plant/);
   });
 
-  test("checklist progress on a card counts checkboxes", async () => {
-    assert.deepEqual(await ev(() => checklistProgress("cards/Garden.md")), { done: 1, n: 3 });
-    assert.equal(await ev(() => checklistProgress("cards/Shed.md")), null);
+  test("checklist progress on a note counts checkboxes", async () => {
+    assert.deepEqual(await ev(() => checklistProgress("Home/Garden.md")), { done: 1, n: 3 });
+    assert.equal(await ev(() => checklistProgress("Home/Rake.md")), null);
   });
 
   test("a tasks file from before 0.51 stays as it was, and a note's task markup is its text", async () => {
     const TASKS = '{"id":"t1","state":" ","title":"Old task","sched":"<2026-10-29 Thu>"}\n';
     const NOTE = "- [/] [#A] Book the tour\n  SCHEDULED: <2026-11-05 Thu>\n- [ ] milk\n";
-    await openVault({ demo: false, notes: { "cards/Old.md": NOTE, ".supstack/tasks.jsonl": TASKS } });
-    await ev(() => toggleBox("cards/Old.md", 0));
-    assert.equal(await raw("cards/Old.md"), NOTE.replace("- [ ] milk", "- [x] milk"), "only [ ] and [x] are boxes");
+    await openVault({ demo: false, notes: { "Old.md": NOTE, ".supstack/tasks.jsonl": TASKS } });
+    await ev(() => toggleBox("Old.md", 0));
+    assert.equal(await raw("Old.md"), NOTE.replace("- [ ] milk", "- [x] milk"), "only [ ] and [x] are boxes");
     assert.equal(await fsText(".supstack/tasks.jsonl"), TASKS);
-    assert.deepEqual(await ev(() => checklistProgress("cards/Old.md")), { done: 1, n: 1 });
+    assert.deepEqual(await ev(() => checklistProgress("Old.md")), { done: 1, n: 1 });
   });
 
-  test("today's note is daily notes/YYYY-MM-DD.md, and a card", async () => {
+  test("today's note is daily notes/YYYY-MM-DD.md, a note in the daily notes notebook", async () => {
     await ev(() => openToday());
     const name = await ev(() => formatMoment(new Date(), "YYYY-MM-DD"));
     const p = `daily notes/${name}.md`;
     assert.equal(await raw(p), "");
     assert.equal(await ev(() => editor.path), p);
     assert.equal(await ev((p) => isCard(p), p), true);
+    assert.deepEqual(await parentsOf(p), ["daily notes/index.md"]);
     await ev(() => openToday());
     assert.equal(await ev((p) => [...vault.notes.keys()].filter((x) => x === p).length, p), 1, "opening it again doesn't make a second note");
   });
@@ -221,76 +187,65 @@ describe("checklists, daily notes and settings", () => {
   test("a vault on disk keeps its settings in .supstack/settings.json", async () => {
     await ev(async () => {
       vault.fs.kind = "disk";
-      S.pinned = ["cards/Home.md"];
+      S.pinned = ["Home/index.md"];
       await saveSettings();
       vault.fs.kind = "demo";
     });
     const data = JSON.parse(await fsText(".supstack/settings.json"));
-    assert.deepEqual(data.pinned, ["cards/Home.md"]);
-    assert.equal(data.defaultSort, "manual");
+    assert.deepEqual(data.pinned, ["Home/index.md"]);
+    assert.equal(data.defaultSort, "name");
     assert.equal(data.defaultDepth, undefined, "the board has no depth any more");
-    assert.equal(data.cardsFolder, undefined, "the folders are fixed, not settings");
+    assert.equal(data.hierarchy, undefined, "notebooks are folders: nothing to choose");
   });
 
   test("settings from where versions up to 0.15 kept them move to .supstack/settings.json", async () => {
-    await openVault({ demo: false, notes: { "cards/A.md": "a" } });
+    await openVault({ demo: false, notes: { "A.md": "a" } });
     const r = await ev(async () => {
       const fs = vault.fs;
       fs.kind = "disk";
-      fs.add(".obsidian/plugins/supsidian/data.json", JSON.stringify({ pinned: ["cards/A.md"], defaultSort: "name", parentsField: "up", unknown: 1 }));
+      fs.add(".obsidian/plugins/supsidian/data.json", JSON.stringify({ pinned: ["A.md"], defaultSort: "modified", parentsField: "up", unknown: 1 }));
       await loadVault(fs);
       fs.kind = "demo";
       return { pinned: S.pinned, sort: S.defaultSort };
     });
-    assert.deepEqual(r, { pinned: ["cards/A.md"], sort: "name" });
+    assert.deepEqual(r, { pinned: ["A.md"], sort: "modified" });
     const data = JSON.parse(await fsText(".supstack/settings.json"));
-    assert.deepEqual([data.pinned, data.defaultSort, data.parentsField, data.unknown], [["cards/A.md"], "name", undefined, undefined], "settings that no longer exist are dropped");
+    assert.deepEqual([data.pinned, data.defaultSort, data.parentsField, data.unknown], [["A.md"], "modified", undefined, undefined], "settings that no longer exist are dropped");
   });
 
-  test("a vault saved by a version with other board layouts and depths opens on the list of notes and drops their settings", async () => {
-    await openVault({ demo: false, notes: { "cards/A.md": "a", "cards/B.md": "---\nparents: [\"[[A]]\"]\n---\nb" } });
-    const r = await ev(async () => {
+  test("a vault saved by an older version drops the settings that are gone, and its manual order becomes by name", async () => {
+    await openVault({ demo: false, notes: { "A/index.md": "a", "A/B.md": "b" } });
+    const retired = ["defaultLayout", "cardFace", "previewLength", "cardMaxHeight", "defaultDepth", "defaultGrouped", "hierarchy"];
+    const r = await ev(async (retired) => {
       const fs = vault.fs;
       fs.kind = "disk";
-      fs.add(".supstack/settings.json", JSON.stringify({ pinned: [], defaultLayout: "columns", cardFace: "compact", previewLength: 200, cardMaxHeight: 100, defaultDepth: 0, defaultGrouped: true, defaultSort: "name" }));
-      localStorage.setItem("sn-board:disk:" + fs.name, JSON.stringify({ target: "cards/A.md", layout: "columns", heroCollapsed: true, depth: 0, grouped: true, sort: "name" }));
+      fs.add(".supstack/settings.json", JSON.stringify({ pinned: [], defaultLayout: "columns", cardFace: "compact", previewLength: 200, cardMaxHeight: 100, defaultDepth: 0, defaultGrouped: true, hierarchy: "parents", defaultSort: "manual", outlineSort: "manual" }));
+      localStorage.setItem("sn-board:disk:" + fs.name, JSON.stringify({ target: "A/index.md", layout: "columns", heroCollapsed: true, depth: 0, grouped: true, sort: "manual" }));
       await loadVault(fs);
       await saveSettings();
       fs.kind = "demo";
       return {
-        retired: ["defaultLayout", "cardFace", "previewLength", "cardMaxHeight", "defaultDepth", "defaultGrouped"].filter((k) => k in S), sort: S.defaultSort,
+        retired: retired.filter((k) => k in S), sorts: [S.defaultSort, S.outlineSort],
         board: [board.target, board.sort, ...["layout", "heroCollapsed", "depth", "grouped"].map((k) => k in board)],
         rows: [...document.querySelectorAll("#board .sn-rows .sn-row")].map((x) => x.dataset.path), notes: $("#app").classList.contains("notes-layout"),
       };
-    });
+    }, retired);
     assert.deepEqual(r.retired, []);
-    assert.equal(r.sort, "name", "the settings that stay are kept");
-    assert.deepEqual(r.board, ["cards/A.md", "name", false, false, false, false]);
-    assert.deepEqual(r.rows, ["cards/B.md"], "A's own text is the list's description, not a row");
+    assert.deepEqual(r.sorts, ["name", "name"]);
+    assert.deepEqual(r.board, ["A/index.md", "name", false, false, false, false]);
+    assert.deepEqual(r.rows, ["A/B.md"], "A's own text is the list's description, not a row");
     assert.equal(r.notes, true);
     const data = JSON.parse(await fsText(".supstack/settings.json"));
-    assert.deepEqual(["defaultLayout", "cardFace", "previewLength", "cardMaxHeight", "defaultDepth", "defaultGrouped"].filter((k) => k in data), []);
+    assert.deepEqual(retired.filter((k) => k in data), []);
   });
 
-  test("notes outside the three folders move into cards/ on open, and pins, the board and links follow", async () => {
+  test("notes stay where they are: every folder but the app's own is a notebook", async () => {
     await openVault({ demo: false, notes: {
-      "cards/Home.md": "home", "Top.md": "---\nparents: [\"[[Home]]\"]\n---\nsee [[Projects/Plan]]", "Projects/Plan.md": "plan",
-      "daily notes/2026-11-05.md": "day", "attachments/readme.md": "about the files",
+      "Top.md": "see [[Projects/Plan]]", "Projects/Plan.md": "plan", "daily notes/2026-11-05.md": "day", "attachments/readme.md": "about the files",
     } });
-    assert.deepEqual(await ev(() => [...vault.notes.keys()].sort()),
-      ["attachments/readme.md", "cards/Home.md", "cards/Projects/Plan.md", "cards/Top.md", "daily notes/2026-11-05.md"]);
-    assert.equal(await raw("cards/Top.md"), "---\nparents: [\"[[Home]]\"]\n---\nsee [[Projects/Plan]]", "the text is unchanged");
-    assert.deepEqual(await ev(() => [graph.parentsOf("cards/Top.md"), resolveLink("Projects/Plan", "cards/Top.md")]), [["cards/Home.md"], "cards/Projects/Plan.md"]);
+    assert.deepEqual(await ev(() => [...vault.notes.keys()].sort()), ["Projects/Plan.md", "Top.md", "attachments/readme.md", "daily notes/2026-11-05.md"]);
+    assert.deepEqual(await ev(() => [graph.parentsOf("Projects/Plan.md"), resolveLink("Projects/Plan", "Top.md"), graph.roots().sort()]),
+      [["Projects/index.md"], "Projects/Plan.md", ["Projects/index.md", "Top.md", "daily notes/index.md"]]);
     assert.equal(await ev(() => isCard("attachments/readme.md")), false);
-    // pins and the board follow on the next open
-    const r = await ev(async () => {
-      const fs = vault.fs;
-      fs.add("Later.md", "later");
-      S.pinned = ["Later.md"]; board.target = "Later.md"; persistBoard(); saveSettings();
-      await loadVault(fs);
-      return [S.pinned, board.target, vault.notes.has("cards/Later.md")];
-    });
-    assert.deepEqual(r, [["cards/Later.md"], "cards/Later.md", true]);
   });
-
 });

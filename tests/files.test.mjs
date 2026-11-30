@@ -214,7 +214,7 @@ describe("room for a preview (UI-4)", () => {
     await frame(100);
     let s = await state();
     assert.ok(!s.narrow && s.list >= 280 && s.preview >= 320, "no note open: side by side " + JSON.stringify(s));
-    await ev(() => openEditor("cards/This week.md", { focus: false, wide: false }));
+    await ev(() => openEditor("This week.md", { focus: false, wide: false }));
     await frame(100);
     s = await state();
     assert.ok(!s.narrow && s.list >= 280 && s.list < 380 && s.preview === 320, "a note beside: the list gives way, the preview keeps 320px " + JSON.stringify(s));

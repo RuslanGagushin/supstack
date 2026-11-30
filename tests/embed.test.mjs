@@ -12,7 +12,7 @@ const embeds = () => ev(() => {
   // the text as read: without the fold controls of headings (their "…" shows only when folded)
   const bodyText = (el) => { const c = el.cloneNode(true); c.querySelectorAll(".org-ellipsis, .org-fold").forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); };
   return {
-    drawn: [...document.querySelectorAll("#editor .sn-note-embed")].map((e) => [e.dataset.embedPath.replace(/^cards\/|\.md$/g, ""), bodyText(e.querySelector(".sn-embed-body"))]),
+    drawn: [...document.querySelectorAll("#editor .sn-note-embed")].map((e) => [baseName(e.dataset.embedPath), bodyText(e.querySelector(".sn-embed-body"))]),
     stopped: [...document.querySelectorAll("#editor .internal-embed.is-embed-stopped")].map((e) => [e.textContent.trim(), e.title]),
   };
 });

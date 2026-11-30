@@ -12,7 +12,7 @@ const { t, pluralIndex, setLang, LANG } = await import("../web/src/js/core/i18n.
 const { baseName, dirName, norm, esc, plainText } = await import("../web/src/js/core/util.js");
 const { formatMoment } = await import("../web/src/js/core/dates.js");
 const fm = await import("../web/src/js/core/frontmatter.js");
-const { HierarchyGraph, reorderBlock } = await import("../web/src/js/core/graph.js");
+const { HierarchyGraph } = await import("../web/src/js/core/graph.js");
 const { computeModel, filterActive } = await import("../web/src/js/core/board-model.js");
 const checklist = await import("../web/src/js/core/checklist.js");
 const tables = await import("../web/src/js/core/tables.js");
@@ -73,19 +73,17 @@ describe("frontmatter", () => {
 describe("hierarchy graph", () => {
   // Home ← Garden ← Shed, Home ← Kitchen; Shed also under Kitchen (two parents)
   const g = new HierarchyGraph();
-  g.setNode("Home", [], [], [], ["Kitchen", "Garden"]);
-  g.setNode("Garden", ["Home"], [], ["Shed"], []);
-  g.setNode("Kitchen", ["Home"], ["Missing"], [], []);
-  g.setNode("Shed", ["Garden", "Kitchen"], [], [], []);
+  g.setNode("Home", []);
+  g.setNode("Garden", ["Home"], ["Shed"]);
+  g.setNode("Kitchen", ["Home"]);
+  g.setNode("Shed", ["Garden", "Kitchen"]);
   const byName = (a, b) => a.localeCompare(b);
 
   test("parents, children, roots, backlinks", () => {
     assert.deepEqual(g.roots(), ["Home"]);
     assert.deepEqual(g.parentsOf("Shed").sort(), ["Garden", "Kitchen"]);
     assert.deepEqual(g.childrenOf("Home").sort(), ["Garden", "Kitchen"]);
-    assert.deepEqual(g.unresolvedParentsOf("Kitchen"), ["Missing"]);
     assert.deepEqual(g.backlinksOf("Shed"), ["Garden"]);
-    assert.equal(g.positionIn("Home", "Garden"), 1);
     assert.ok(g.isDescendant("Home", "Shed"));
     assert.ok(!g.isDescendant("Shed", "Home"));
   });
@@ -104,22 +102,17 @@ describe("hierarchy graph", () => {
     assert.equal(g.countBelow("Home"), 3, "Shed once although it has two parents");
     assert.equal(g.counts.get("Home"), 3);
     const c = new HierarchyGraph();
-    c.setNode("A", ["B"], [], [], []); c.setNode("B", ["A"], [], [], []); c.setNode("C", ["A"], [], [], []);
+    c.setNode("A", ["B"]); c.setNode("B", ["A"]); c.setNode("C", ["A"]);
     assert.equal(c.countBelow("A"), c.collect("A", 0, byName).cards.length, "a cycle ends");
-    c.setNode("D", ["C"], [], [], []);
+    c.setNode("D", ["C"]);
     assert.equal(c.countBelow("A"), 3, "a new card clears the kept counts");
   });
 
-  test("reorderBlock", () => {
-    assert.deepEqual(reorderBlock(["a", "b", "c", "d"], ["d"], "b", "before"), ["a", "d", "b", "c"]);
-    assert.deepEqual(reorderBlock(["a", "b", "c", "d"], ["a", "b"], "c", "after"), ["c", "a", "b", "d"]);
-    assert.deepEqual(reorderBlock(["a", "b"], ["c"], null), ["a", "b", "c"]);
-  });
 });
 
 describe("board model", () => {
   const g = new HierarchyGraph();
-  for (const [p, parents] of [["Home", []], ["Red one", ["Home"]], ["Blue one", ["Home"]], ["Deep", ["Red one"]]]) g.setNode(p, parents, [], [], []);
+  for (const [p, parents] of [["Home", []], ["Red one", ["Home"]], ["Blue one", ["Home"]], ["Deep", ["Red one"]]]) g.setNode(p, parents);
   const cards = { cmp: (a, b) => a.localeCompare(b), tagsOf: (p) => (p === "Deep" ? ["#x"] : []), textOf: (p) => p + "\nbody of " + p, maxCards: 100 };
   const view = (o = {}) => ({ target: "Home", ...o, filter: { query: "", tags: [], ...o.filter } });
   const paths = (m) => m.shown.map((c) => c.path);
@@ -293,7 +286,7 @@ describe("moving notebooks into folders (core/folder-migration.js)", async () =>
   const { planFolders, tagOf } = await import("../web/src/js/core/folder-migration.js");
   const graphOf = (parents) => {
     const g = new HierarchyGraph();
-    for (const [p, ps] of Object.entries(parents)) g.setNode(p, ps, [], [], []);
+    for (const [p, ps] of Object.entries(parents)) g.setNode(p, ps);
     return g;
   };
   const plan = (parents, o = {}) => planFolders(graphOf(parents), Object.keys(parents), { nameOf: baseName, ...o });
@@ -329,9 +322,9 @@ describe("moving notebooks into folders (core/folder-migration.js)", async () =>
   });
 
   test("daily notes stay where they are and keep their parents as tags; a name as a tag", () => {
-    const r = plan({ "daily notes/2026-01-01.md": ["cards/Pont du Gard.md"], "cards/Pont du Gard.md": [] }, { keep: (p) => p.startsWith("daily notes/") });
+    const r = plan({ "daily notes/2026-01-01.md": ["History/Roman Empire/Aqueducts/Pont du Gard.md"], "History/Roman Empire/Aqueducts/Pont du Gard.md": [] }, { keep: (p) => p.startsWith("daily notes/") });
     assert.equal(r.moves.has("daily notes/2026-01-01.md"), false);
-    assert.equal(r.moves.get("cards/Pont du Gard.md"), "Pont du Gard.md", "a parent that is only kept notes' is no folder");
+    assert.equal(r.moves.get("History/Roman Empire/Aqueducts/Pont du Gard.md"), "Pont du Gard.md", "a parent that is only kept notes' is no folder");
     assert.deepEqual(r.tags.get("daily notes/2026-01-01.md"), ["Pont-du-Gard"]);
     assert.equal(tagOf("Ремонт: кухня!"), "Ремонт-кухня");
     assert.equal(tagOf("2026"), null);

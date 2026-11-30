@@ -168,7 +168,7 @@ function autosize(ta) { if (ta.cmView) return; const sc = $(".sn-editor-scroll")
 /** Where a note sits: the chain of notebooks down to it (through the list's notebook when it was opened from there,
    otherwise as the list's breadcrumbs go) and the other notebooks it is in as well. */
 function notePlaces(path) {
-  const cmp = makeComparator("manual");
+  const cmp = makeComparator("name");
   const parents = graph.parentsOf(path).filter((p) => graph.has(p));
   const here = parents.includes(board.target) && !board.tagView ? board.target : null;
   const chain = here ? [...graph.ancestry(here, cmp), here] : graph.has(path) ? graph.ancestry(path, cmp) : [];

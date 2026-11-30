@@ -29,11 +29,11 @@ describe("tap targets (UI-9)", () => {
   test("in the list and a note being read or edited, every button is at least 40px, a checklist's box 32px", async () => {
     await openVault(PHONE);
     assert.deepEqual(await smallTargets(), [], "the list");
-    await ev(() => openEditor("cards/This week.md", { focus: false }));
+    await ev(() => openEditor("This week.md", { focus: false }));
     await settle();
     assert.deepEqual(await smallTargets(), [], "a note being read (fold chevrons beside the boxes)");
     await ev(() => closeEditor());
-    await ev(() => openEditor("cards/This week.md", { edit: true, focus: false }));
+    await ev(() => openEditor("This week.md", { edit: true, focus: false }));
     await settle();
     assert.deepEqual(await smallTargets(), [], "a note being edited");
     noErrors();
@@ -43,7 +43,7 @@ describe("tap targets (UI-9)", () => {
 describe("the formatting bar (UI-10)", () => {
   test("it scrolls sideways, and its edge fades where more buttons are past it", async () => {
     await openVault({ ...PHONE, viewport: { width: 280, height: 800 } }); // a narrow phone: the bar holds more than fits
-    await ev(() => openEditor("cards/This week.md", { edit: true, focus: false }));
+    await ev(() => openEditor("This week.md", { edit: true, focus: false }));
     await settle();
     const state = () => ev(() => { const b = document.querySelector(".sn-ed-toolbar"); return { scrolls: b.scrollWidth > b.clientWidth, start: b.classList.contains("fade-start"), end: b.classList.contains("fade-end"), mask: getComputedStyle(b).maskImage !== "none" }; });
     assert.deepEqual(await state(), { scrolls: true, start: false, end: true, mask: true });

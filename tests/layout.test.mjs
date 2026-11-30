@@ -19,7 +19,7 @@ const measure = () => ev(() => {
   };
 });
 const resize = async (width) => { await page().setViewportSize({ width, height: 800 }); await settle(); await settle(); };
-const openNote = async () => { await ev(() => openEditor("cards/This week.md", { focus: false, wide: false })); await settle(); };
+const openNote = async () => { await ev(() => openEditor("This week.md", { focus: false, wide: false })); await settle(); };
 
 describe("the note beside the list (UI-1)", () => {
   test("at 1280, 1100, 1024, 900 and 830 the note is at least 480px wide and its text at least 400px", async () => {
@@ -98,7 +98,7 @@ describe("the sidebar under 1180px (UI-2)", () => {
     let m = await measure();
     assert.deepEqual([m.sideOpen, m.sideOver], [true, true]);
     assert.ok(m.note >= 480, "the note keeps its room under the drawer");
-    await ev(() => openEditor("cards/Draft thoughts.md", { focus: false, wide: false }));
+    await ev(() => openEditor("Draft thoughts.md", { focus: false, wide: false }));
     await settle();
     assert.equal((await measure()).sideOpen, true, "kept while notes change");
     await resize(1050);
@@ -118,15 +118,15 @@ describe("the sidebar under 1180px (UI-2)", () => {
 describe("the note over the list under 960px (UI-3)", () => {
   test("the note covers the list with ‹ its notebook, which goes back to the list", async () => {
     await openVault({ viewport: { width: 900, height: 800 }, openNotes: "read" });
-    await ev(() => setTarget("cards/Roman Empire.md"));
-    await ev(() => openEditor("cards/Colosseum.md", { focus: false, wide: false }));
+    await ev(() => setTarget("History/Roman Empire/index.md"));
+    await ev(() => openEditor("History/Roman Empire/Colosseum.md", { focus: false, wide: false }));
     await settle();
     const m = await measure();
     assert.deepEqual([m.note, m.noteLeft, m.back], [900, 0, true]);
     assert.equal(await ev(() => document.querySelector("#editor a.sn-editor-back").textContent.trim()), "Roman Empire");
     await page().click("#editor a.sn-editor-back");
     await settle();
-    assert.deepEqual(await ev(() => [editor.path, board.target]), [null, "cards/Roman Empire.md"]);
+    assert.deepEqual(await ev(() => [editor.path, board.target]), [null, "History/Roman Empire/index.md"]);
     await resize(1000);
     await openNote();
     assert.equal((await measure()).back, false, "at 960 and over, the note is beside the list again");

@@ -1,5 +1,6 @@
-// Folder mode (Settings › Notebooks › Folders, docs/folders-migration.md stage 2): a folder is a notebook, a folder of
-// folders a stack, a folder's index.md its text; a note is in its folder, whatever its parents: field says.
+// Notebooks are folders (docs/folders-migration.md): a folder is a notebook, a folder of folders a stack, a folder's
+// index.md its text; a note is in its folder, whatever a parents: field left from an older version says.
+// Also the move of a vault from before 0.53 into folders.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { openNativeApp, openVault, ev, fsText, raw, settle } from "./harness.mjs";
@@ -15,9 +16,9 @@ const NOTES = {
   "attachments/readme.md": "not a note of the board\n",
   ".supstack/notes.md": "hidden\n",
 };
-const open = (o = {}) => openVault({ demo: false, notes: NOTES, settings: { hierarchy: "folders" }, ...o });
+const open = (o = {}) => openVault({ demo: false, notes: NOTES, ...o });
 
-describe("folder mode", () => {
+describe("notebooks are folders", () => {
   test("folders are notebooks in the folder above them; notes are in their folder; nothing is moved into cards/", async () => {
     await open();
     const g = await ev(() => ({
@@ -172,15 +173,7 @@ describe("folder mode", () => {
     noErrors();
   });
 
-  test("Settings › Notebooks switches the mode and reopens the vault", async () => {
-    await openVault({ demo: false, notes: { "cards/A.md": "a\n", "cards/B/index.md": "b\n", "cards/B/C.md": "c\n" } });
-    assert.deepEqual(await ev(() => graph.parentsOf("cards/B/C.md")), [], "notes with notes in them: the folder means nothing");
-    await ev(() => settingsModal("appearance"));
-    await H.page.selectOption(".sn-set-body select:has(option[value=folders])", "folders");
-    await H.page.waitForFunction(() => S.hierarchy === "folders" && graph.has("cards/B/index.md"));
-    assert.deepEqual(await ev(() => graph.parentsOf("cards/B/C.md")), ["cards/B/index.md"]);
-    noErrors();
-  });
+
 });
 
 describe("moving notebooks into folders (stage 3)", () => {
@@ -208,7 +201,7 @@ describe("moving notebooks into folders (stage 3)", () => {
     assert.match(text, /3 notebooks become folders/);
     assert.match(text, /Home\/Shed\/Saw\.md← cards\/Tools\/Saw\.md/);
     await H.page.click(".sn-mig .is-primary");
-    await H.page.waitForFunction(() => S.hierarchy === "folders" && graph.has("Home/index.md"));
+    await H.page.waitForFunction(() => graph.has("Home/index.md") && !vault.notes.has("cards/Home.md"));
     assert.deepEqual(await files(), [
       "Home/Garden/Beds.md", "Home/Garden/index.md", "Home/Shed/Saw.md", "Home/Shed/index.md", "Home/index.md", "Loose.md",
       "attachments/pic.png", "daily notes/2026-01-01.md",
@@ -247,7 +240,7 @@ describe("moving notebooks into folders (stage 3)", () => {
     noErrors();
   });
 
-  test("Settings offers the move only while notebooks are notes; the palette has it too", async () => {
+  test("Settings offers the move only for a vault from before 0.53 (cards/ or parents:)", async () => {
     await openVault({ demo: false, notes: VAULT });
     await ev(() => settingsModal("appearance"));
     assert.equal(await ev(() => !!document.querySelector(".sn-mig-open")), true);
@@ -255,9 +248,9 @@ describe("moving notebooks into folders (stage 3)", () => {
     assert.equal(await ev(() => !!document.querySelector(".sn-mig")), true);
     await H.page.keyboard.press("Escape");
     assert.deepEqual(await files(), Object.keys(VAULT).sort(), "closing the dialog changes nothing");
-    await openVault({ demo: false, notes: VAULT, settings: { hierarchy: "folders" } });
+    await openVault({ demo: false, notes: { "Home/index.md": "home\n", "Home/Garden.md": "g\n" } });
     await ev(() => settingsModal("appearance"));
-    assert.equal(await ev(() => !!document.querySelector(".sn-mig-open")), false);
+    assert.equal(await ev(() => !!document.querySelector(".sn-mig-open")), false, "a vault of folders has nothing to move");
     noErrors();
   });
 });

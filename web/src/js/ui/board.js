@@ -5,10 +5,10 @@ import { LANG, t } from "../core/i18n.js";
 import { baseName, debounce, plainText } from "../core/util.js";
 import { filterActive } from "../core/board-model.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { boardModel, cardTags, foldersMode, makeComparator, persistBoard } from "../services/vault.js";
+import { boardModel, cardTags, makeComparator, persistBoard } from "../services/vault.js";
 import { $, $$, h, ic, iconBtn } from "./dom.js";
 import { defaultEcho, Menu } from "./ui.js";
-import { createCard, deleteCards, dropCards, promptAddParent, promptAddTag, promptMove, saveCurrentView } from "./actions.js";
+import { createCard, deleteCards, promptAddTag, promptMove, saveCurrentView } from "./actions.js";
 import { attachLongPress, cardMenu, renderRow, syncRowStates } from "./cards.js";
 import { dnd } from "./dnd.js";
 import { expandTo, markNotes, renderTree } from "./tree.js";
@@ -243,8 +243,8 @@ function countLine(model) {
   countText(model).split(" · ").forEach((part, i) => { if (i) el.append(" · "); el.append(h("span", { cls: "sn-list-count-part", text: part })); });
   return el;
 }
-const SORTS = () => [["manual", t("sortManual"), "list-ordered", t("sortShortManual")], ["name", t("sortName"), "arrow-down-a-z", t("sortShortName")],
-  ["modified", t("sortModified"), "clock", t("sortShortModified")], ["created", t("sortCreated"), "calendar-plus", t("sortShortCreated")]].filter(([v]) => !foldersMode() || v !== "manual");
+const SORTS = () => [["name", t("sortName"), "arrow-down-a-z", t("sortShortName")],
+  ["modified", t("sortModified"), "clock", t("sortShortModified")], ["created", t("sortCreated"), "calendar-plus", t("sortShortCreated")]];
 /** "⇅ Manual ▾": the list's order in words; its menu picks another and turns the rows' previews off or on. */
 function renderSortButton() {
   const sorts = SORTS(), cur = sorts.find(([v]) => v === board.sort) || sorts[0];
@@ -270,7 +270,7 @@ function renderListDesc(path) {
   el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); openEditor(path, { focus: true, edit: true, wide: false }); } });
   el.addEventListener("contextmenu", (e) => cardMenu(path, null).showAtEvent(e));
   attachLongPress(el, (ev) => cardMenu(path, null).showAtEvent(ev));
-  dnd.dropTarget(el, () => ({ path, parent: null, zones: ["inside"] })); // a note dropped on it goes into this notebook
+  dnd.dropTarget(el, () => ({ path, parent: null })); // a note dropped on it goes into this notebook
   return el;
 }
 /** What the list holds: "1 notebook · 2 notes" at its own level; with a filter, in a tag's list or cut short, how many of how many. */
@@ -297,7 +297,7 @@ function boardSig(model) {
 }
 export function cardSig(path) {
   const n = vault.notes.get(path);
-  return [n?.raw, n?.mtime, graph.childrenOf(path).length, graph.backlinksOf(path).length, graph.unresolvedParentsOf(path).join(","),
+  return [n?.raw, n?.mtime, graph.childrenOf(path).length, graph.backlinksOf(path).length,
     graph.parentsOf(path).join(","), board.selection.has(path), editor.path === path].join("\u0001");
 }
 /** Update the board after a note change: replace only the rows that changed, keep scroll and focus. */
@@ -325,7 +325,7 @@ export function patchBoard() {
 }
 function renderToolbar() {
   const bar = h("div", { cls: "sn-topbar" });
-  const cmp = makeComparator("manual");
+  const cmp = makeComparator("name");
   const nav = h("div", { cls: "sn-nav" });
   const backBtn = iconBtn("arrow-left", t("back"), () => goBack());
   backBtn.disabled = !board.history.length;
@@ -439,7 +439,7 @@ function renderComposer() {
     if (!text) return;
     const [first, ...rest] = text.split("\n");
     ta.value = ""; grow();
-    createCard(first, board.target, rest.join("\n").trim(), undefined, { tags: board.tagView ? [board.tagView] : [] }).then(() => setTimeout(() => $(".sn-composer textarea")?.focus(), 0));
+    createCard(first, board.target, rest.join("\n").trim(), { tags: board.tagView ? [board.tagView] : [] }).then(() => setTimeout(() => $(".sn-composer textarea")?.focus(), 0));
   });
   return { el: box, input: ta, grow };
 }
@@ -453,9 +453,7 @@ function renderSelbar() {
   const btn = (icn, label, fn, warn) => { const b = h("button", { cls: "clickable-icon sn-selbar-btn" + (warn ? " is-warn" : ""), type: "button" }, ic("", icn), h("span", { text: label })); b.addEventListener("click", fn); bar.append(b); };
   const viaOf = (p) => $(`.sn-card[data-path="${CSS.escape(p)}"]`)?.dataset.via || null;
   btn("tag", t("selAddTag"), () => promptAddTag(sel));
-  if (!foldersMode()) btn("git-merge", t("selAddParent"), () => promptAddParent(sel));
   btn("folder-input", t("selMove"), () => promptMove(sel.map((p) => ({ child: p, from: viaOf(p) }))));
-  if (!foldersMode() && board.target) btn("unlink", t("selRemoveFrom"), () => dropCards(sel.filter((p) => graph.parentsOf(p).includes(board.target)).map((p) => ({ child: p, from: board.target })), null, true, null));
   btn("trash-2", t("selDelete"), () => deleteCards(sel), true);
   bar.append(iconBtn("x", t("selClear"), () => { board.selection.clear(); renderBoard(); }));
   host.append(bar);

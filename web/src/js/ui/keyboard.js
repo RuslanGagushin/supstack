@@ -2,7 +2,7 @@
    Keyboard on the board
    ========================================================= */
 import { board, editor, graph, UI, vault } from "../services/state.js";
-import { manualCmp } from "../services/vault.js";
+import { makeComparator } from "../services/vault.js";
 import { undo } from "../services/save.js";
 import { $, $$, isMod } from "./dom.js";
 import { closeMenu, modalStack, openMenuEl } from "./ui.js";
@@ -73,7 +73,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key.startsWith("Arrow")) {
     if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); goBack(); return; }
-    if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); if (board.target) { const ps = graph.parentsOf(board.target).filter((p) => graph.has(p)).sort(manualCmp); setTarget(ps[0] ?? null); } return; }
+    if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); if (board.target) { const ps = graph.parentsOf(board.target).filter((p) => graph.has(p)).sort(makeComparator("name")); setTarget(ps[0] ?? null); } return; }
     // in the list of notes → goes into a note with children and ← back out to the parent's list
     if (!board.view && !e.altKey && !isMod(e) && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
       e.preventDefault();

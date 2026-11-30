@@ -343,7 +343,7 @@ export function wireRendered(el, sourcePath) {
       const file = p ? null : resolveFileLink(lp, sourcePath);
       if (file) openAttachment(file);
       else if (p) { if (isMod(e) || !graph.has(p)) openEditor(p); else setTarget(p); }
-      else createCard(lp || a.textContent, null, "", undefined, { open: true });
+      else createCard(lp || a.textContent, null, "", { open: true });
       return;
     }
     const tg = e.target.closest("a.tag");

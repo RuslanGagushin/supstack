@@ -1,20 +1,37 @@
 /* =========================================================
-   Notebooks as folders (docs/folders-migration.md stage 3): the vault's notes with notes in them become folders,
-   once, by Settings › Notebooks › Move into folders…. core/folder-migration.js makes the plan; this reads the vault
+   A vault from before 0.53, whose notes were all in cards/ with their notebooks in the parents: field, moves into
+   folders, once, by Settings › Move into folders…. core/folder-migration.js makes the plan; this reads the vault
    for it, works out each note's new text and writes it all, with a copy of every note it changes in .supstack/backup/.
    ========================================================= */
 import { baseName, dirName } from "../core/util.js";
 import { planFolders } from "../core/folder-migration.js";
-import { dumpYaml, splitNote } from "../core/frontmatter.js";
-import { board, graph, S, tree, vault } from "./state.js";
-import { DAILY, inFolder } from "./folders.js";
-import { foldersMode, persistBoard, resolveLink, saveSettings } from "./vault.js";
+import { dumpYaml, parentLinkpaths, splitNote } from "../core/frontmatter.js";
+import { HierarchyGraph } from "../core/graph.js";
+import { board, S, tree, vault } from "./state.js";
+import { inFolder } from "./folders.js";
+import { isCard, persistBoard, resolveLink, saveSettings } from "./vault.js";
 import { syncHook } from "./sync.js";
 import { FOLDER_LITTER } from "./fs.js";
 
 /** Frontmatter that means nothing once notebooks are folders: the hierarchy, the manual order, a note's icon and colour. */
 export const DROPPED_FIELDS = ["parents", "child_order", "order", "icon", "color"];
 
+/** Where versions before 0.53 kept every note. */
+const OLD_CARDS = "cards";
+/** The vault still has notes as versions before 0.53 kept them: in cards/, or in notebooks by a parents: field. */
+export function needsFolderMigration() {
+  for (const n of vault.notes.values()) if (isCard(n.path) && (inFolder(n.path, OLD_CARDS) || "parents" in n.fm || "child_order" in n.fm)) return true;
+  return false;
+}
+/** The notebooks as versions before 0.53 saw them: each note in the notes its parents: field names. */
+function parentsGraph() {
+  const g = new HierarchyGraph();
+  for (const n of vault.notes.values()) {
+    if (!isCard(n.path)) continue;
+    g.setNode(n.path, parentLinkpaths(n.fm.parents).map((lp) => resolveLink(lp, n.path)).filter(Boolean));
+  }
+  return g;
+}
 function tagList(fm) {
   const v = fm.tags ?? fm.tag;
   const raw = Array.isArray(v) ? v.flat() : typeof v === "string" ? v.split(/[,\s]+/) : [];
@@ -34,15 +51,15 @@ function withFrontmatter(n, add) {
 }
 
 /**
- * What moving into folders would do to this vault, read in its present mode (notes with notes in them):
+ * What moving into folders would do to this vault (its notebooks read from the parents: field):
  * { moves: old → new path, tags: path → tags added, texts: path → new text (the notes whose text changes),
  *   notebooks, cut (core/folder-migration.js), links: how many links are rewritten }.
  */
 export function folderPlan() {
-  if (foldersMode()) throw new Error("the vault already has folders as notebooks");
+  const graph = parentsGraph();
   const paths = [...graph.nodes].filter((p) => vault.notes.has(p)).sort();
   const taken = new Set([...vault.allPaths].map((p) => p.toLowerCase()));
-  const plan = planFolders(graph, paths, { nameOf: baseName, keep: (p) => inFolder(p, DAILY), taken: (p) => taken.has(p.toLowerCase()) });
+  const plan = planFolders(graph, paths, { nameOf: baseName, keep: (p) => !inFolder(p, OLD_CARDS), taken: (p) => taken.has(p.toLowerCase()) });
   // a link by name still finds a note that moved under the same name; one by path, or to a name now held twice, is rewritten
   const finalPath = (p) => plan.moves.get(p) ?? p;
   const names = new Map();
@@ -106,7 +123,6 @@ export async function migrateToFolders(plan) {
   const m = (p) => plan.moves.get(p) ?? p;
   S.pinned = S.pinned.map(m);
   S.savedViews = S.savedViews.map((v) => (v.target ? { ...v, target: m(v.target) } : v));
-  S.hierarchy = "folders";
   board.target = board.target && m(board.target);
   board.history = [];
   tree.expanded = new Set();

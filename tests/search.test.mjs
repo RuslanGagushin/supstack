@@ -14,7 +14,7 @@ const search = (query, scope = "all", tags = []) => ev(([query, scope, tags]) =>
 
 describe("search snippets (SRCH-4)", () => {
   const WEEK = "Plans.\n\n- [ ] Book the tour\n- [ ] Plan the Rome trip\n- [x] Packed\n";
-  beforeEach(() => openVault({ demo: false, notes: { "cards/This week.md": WEEK } }));
+  beforeEach(() => openVault({ demo: false, notes: { "This week.md": WEEK } }));
 
   test("the line under a found note has no checklist boxes", async () => {
     const rows = await search("rome");
@@ -27,11 +27,11 @@ describe("search snippets (SRCH-4)", () => {
 
 describe("search order, tags and scope (SRCH-1, SRCH-2, SRCH-3)", () => {
   const notes = {
-    "cards/Trips.md": "Where to go next.\n",
-    "cards/Rome.md": "---\nparents: [\"[[Trips]]\"]\ntags: [travel]\n---\nThe city.\n",
-    "cards/Diary.md": "---\ntags: [travel, draft]\n---\nWe saw Rome at night.\n",
-    "cards/Guide.md": "---\nparents: [\"[[Trips]]\"]\ntags: [travel]\n---\n# Rome in a day\n\nStart early.\n",
-    "cards/Work.md": "---\ntags: [work]\n---\nRome office.\n",
+    "Trips/index.md": "Where to go next.\n",
+    "Trips/Rome.md": "---\ntags: [travel]\n---\nThe city.\n",
+    "Diary.md": "---\ntags: [travel, draft]\n---\nWe saw Rome at night.\n",
+    "Trips/Guide.md": "---\ntags: [travel]\n---\n# Rome in a day\n\nStart early.\n",
+    "Work.md": "---\ntags: [work]\n---\nRome office.\n",
   };
   beforeEach(() => openVault({ demo: false, notes }));
   const titles = async (...a) => (await search(...a)).map((r) => r.title);
@@ -49,19 +49,19 @@ describe("search order, tags and scope (SRCH-1, SRCH-2, SRCH-3)", () => {
   });
 
   test("Here searches the notebook you are in, Everywhere the whole vault", async () => {
-    await ev(() => setTarget("cards/Trips.md"));
+    await ev(() => setTarget("Trips/index.md"));
     assert.deepEqual(await titles("rome", "here"), ["Rome", "Guide"]);
     assert.deepEqual((await titles("rome", "all")).length, 4);
   });
 
   test("the index follows notes as they are saved, renamed and deleted", async () => {
     assert.deepEqual(await titles("gelato"), []);
-    await ev(() => writeRaw("cards/Work.md", "---\ntags: [work]\n---\nGelato near the office.\n"));
+    await ev(() => writeRaw("Work.md", "---\ntags: [work]\n---\nGelato near the office.\n"));
     assert.deepEqual(await titles("gelato"), ["Work"]);
-    await ev(() => renameCard("cards/Work.md", "Office"));
+    await ev(() => renameCard("Work.md", "Office"));
     await settle(); // the list's notebooks follow on the next frame
     assert.deepEqual(await titles("gelato"), ["Office"]);
-    await ev(() => removeNote("cards/Office.md"));
+    await ev(() => removeNote("Office.md"));
     await settle();
     assert.deepEqual(await titles("gelato"), []);
   });
@@ -69,15 +69,15 @@ describe("search order, tags and scope (SRCH-1, SRCH-2, SRCH-3)", () => {
 
 describe("an empty search offers the way out (#28)", () => {
   test("in a notebook, Search everywhere widens it and keeps the query; with tags on, Clear tags drops them", async () => {
-    await openVault({ demo: false, notes: { "cards/Box.md": "inside", "cards/Kid.md": "---\nparents: ['[[Box]]']\n---\nnothing", "cards/Far.md": "the aqueduct is here", "cards/Tagged.md": "#rome only" } });
-    await ev(() => { setTarget("cards/Box.md"); toggleSearch(true); });
+    await openVault({ demo: false, notes: { "Box/index.md": "inside", "Box/Kid.md": "nothing", "Far.md": "the aqueduct is here", "Tagged.md": "#rome only" } });
+    await ev(() => { setTarget("Box/index.md"); toggleSearch(true); });
     await H.page.fill(".sn-search-input", "aqueduct");
     await H.page.waitForTimeout(400);
     const btns = () => ev(() => [...document.querySelectorAll("#board .sn-empty-acts button")].map((b) => b.textContent));
     assert.deepEqual(await btns(), ["Search everywhere"]);
     await H.page.click("#board .sn-empty-acts button");
     await H.page.waitForTimeout(200);
-    assert.deepEqual(await ev(() => [board.filter.scope, board.filter.query, boardModel().shown.map((c) => c.path)]), ["all", "aqueduct", ["cards/Far.md"]]);
+    assert.deepEqual(await ev(() => [board.filter.scope, board.filter.query, boardModel().shown.map((c) => c.path)]), ["all", "aqueduct", ["Far.md"]]);
     await ev(() => { board.filter = { query: "aqueduct", tags: ["rome"], scope: "all" }; renderBoard(); });
     assert.deepEqual(await btns(), ["Clear tags"], "at the vault's whole there is nowhere wider; the tags can go");
     await H.page.click("#board .sn-empty-acts button");

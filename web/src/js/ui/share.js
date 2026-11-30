@@ -8,6 +8,7 @@ import { lsGet, lsSet } from "../services/storage.js";
 import { on } from "../services/events.js";
 import { IS_ANDROID, vinvoke } from "../services/native.js";
 import { graph, vault } from "../services/state.js";
+import { isNotebook } from "../services/vault.js";
 import { dailyNotePath } from "../services/daily-notes.js";
 import { txn, writeRaw } from "../services/save.js";
 import { h, iconBtn } from "./dom.js";
@@ -30,7 +31,7 @@ export function sharedParts({ text = "", subject = "" }) {
 }
 /** Where shared text can go: today's note, the top level, then every notebook by name. */
 function destinations() {
-  const books = [...vault.notes.keys()].filter((p) => graph.childrenOf(p).length).sort((a, b) => baseName(a).localeCompare(baseName(b)));
+  const books = [...graph.nodes].filter(isNotebook).sort((a, b) => baseName(a).localeCompare(baseName(b)));
   return [["daily", t("shareDaily")], ["root", t("shareRoot")], ...books.map((p) => ["book:" + p, t("shareIn", { name: baseName(p) })])];
 }
 
@@ -62,7 +63,7 @@ export function shareDialog(shared) {
       await txn(t("shareSaved", { note: baseName(path) }), () => writeRaw(path, next));
     } else {
       const parent = to.value.startsWith("book:") ? to.value.slice(5) : null;
-      await createCard(head, parent, text ? text + "\n" : "", undefined, { open: false });
+      await createCard(head, parent, text ? text + "\n" : "", { open: false });
       echo(t("shareSaved", { note: parent ? baseName(parent) : t("allCards") }));
     }
   };

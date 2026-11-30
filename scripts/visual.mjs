@@ -23,9 +23,9 @@ const phone = { ...devices["Pixel 7"], deviceScaleFactor: 1 };
 const SCREENS = [
   { name: "board-light", theme: "light", opts: desktop },
   { name: "board-dark", theme: "dark", opts: desktop },
-  { name: "note-light", theme: "light", opts: desktop, go: () => openEditor("cards/This week.md", { focus: false, wide: true }) },
+  { name: "note-light", theme: "light", opts: desktop, go: () => openEditor("This week.md", { focus: false, wide: true }) },
   { name: "phone-board-light", theme: "light", opts: phone },
-  { name: "phone-note-dark", theme: "dark", opts: phone, go: () => openEditor("cards/Aqueducts.md") },
+  { name: "phone-note-dark", theme: "dark", opts: phone, go: () => openEditor("History/Roman Empire/Aqueducts/index.md") },
 ];
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });

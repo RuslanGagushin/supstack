@@ -108,14 +108,6 @@
 /* ---------- Drag & drop */
 .sn-card.is-dragging, .sn-tree-row.is-dragging { opacity: 0.4; }
 .sn-card.is-drop-inside, .sn-tree-row.is-drop-inside { outline: 2px solid var(--accent); outline-offset: 2px; }
-.sn-card.is-drop-before::after, .sn-card.is-drop-after::after,
-.sn-tree-row.is-drop-before::after, .sn-tree-row.is-drop-after::after {
-  content: ""; position: absolute; left: 8px; right: 8px; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none;
-}
-.sn-card.is-drop-before::after { top: -8px; }
-.sn-card.is-drop-after::after { bottom: -8px; }
-.sn-tree-row.is-drop-before::after { top: -2px; }
-.sn-tree-row.is-drop-after::after { bottom: -2px; }
 .sn-card[draggable="true"] { cursor: grab; }
 .sn-drag-ghost {
   position: fixed; top: -100px; left: -100px;

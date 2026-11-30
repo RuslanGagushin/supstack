@@ -14,7 +14,7 @@ describe("palettes, settings, language and themes", () => {
     await page().keyboard.press("Control+o");
     await page().keyboard.type("pont");
     await page().keyboard.press("Enter");
-    assert.equal(await ev(() => board.target), "cards/Pont du Gard.md");
+    assert.equal(await ev(() => board.target), "History/Roman Empire/Aqueducts/Pont du Gard.md");
   });
 
   test("the command palette runs a command", async () => {
@@ -138,7 +138,7 @@ describe("phone layout", () => {
 
   test("the board's toolbar fits a 360px phone, with no depth switch", async () => {
     await page().setViewportSize({ width: 360, height: 760 });
-    const r = await ev(() => { setTarget("cards/History.md"); return { right: $(".sn-tools").getBoundingClientRect().right, segs: document.querySelectorAll(".sn-tools .sn-seg").length }; });
+    const r = await ev(() => { setTarget("History/index.md"); return { right: $(".sn-tools").getBoundingClientRect().right, segs: document.querySelectorAll(".sn-tools .sn-seg").length }; });
     assert.ok(r.right <= 360, `the tools end at ${r.right}px`);
     assert.equal(r.segs, 0, "no depth switch");
     noErrors();
@@ -146,14 +146,14 @@ describe("phone layout", () => {
 
   test("the sidebar starts closed and the editor fills the screen", async () => {
     assert.equal(await ev(() => $("#app").classList.contains("side-closed")), true);
-    await ev(() => openEditor("cards/History.md"));
+    await ev(() => openEditor("History/index.md"));
     const box = await page().locator("#editor").boundingBox();
     assert.ok(box.width >= 370, `editor width ${box.width}`);
     noErrors();
   });
 
   test("the note's text uses the editor's width, not the desktop margins", async () => {
-    await ev(() => openEditor("cards/History.md"));
+    await ev(() => openEditor("History/index.md"));
     const pad = await ev(() => { const s = getComputedStyle($(".sn-editor-page")); return [parseFloat(s.paddingLeft), parseFloat(s.paddingRight)]; });
     assert.ok(pad.every((p) => p <= 16), `side padding ${pad}`);
     const box = await page().locator(".sn-editor-page .cm-content").boundingBox();
@@ -163,7 +163,7 @@ describe("phone layout", () => {
   test("the sidebar opens as a drawer and closes on navigation", async () => {
     await ev(() => setSide(true));
     assert.equal(await ev(() => $("#app").classList.contains("side-closed")), false);
-    await ev(() => setTarget("cards/History.md"));
+    await ev(() => setTarget("History/index.md"));
     assert.equal(await ev(() => $("#app").classList.contains("side-closed")), true);
   });
 

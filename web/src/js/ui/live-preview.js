@@ -411,7 +411,7 @@ function lpOpenLink(el, e) {
   const lp = extractLinkpath(`[[${href}]]`), p = resolveLink(lp, editor.path), file = p ? null : resolveFileLink(lp, editor.path);
   if (file) openAttachment(file);
   else if (p) { if (isMod(e) || !graph.has(p)) openEditor(p); else setTarget(p); }
-  else createCard(lp || el.textContent, null, "", undefined, { open: true });
+  else createCard(lp || el.textContent, null, "", { open: true });
 }
 /** Table cells, entered with the arrows from the line above or below the table. */
 function lpTableArrow(e, view) {

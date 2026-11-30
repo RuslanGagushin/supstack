@@ -27,8 +27,8 @@ const SCALE = [12, 14, 16, 20, 24];
 
 describe("five sizes of type (UI-20, UI-21)", () => {
   const screens = [
-    ["the list and a note being read", { viewport: { width: 1280, height: 900 } }, () => openEditor("cards/This week.md", { focus: false, wide: false })],
-    ["a note being edited", { viewport: { width: 1280, height: 900 } }, () => openEditor("cards/This week.md", { focus: false, edit: true, wide: false })],
+    ["the list and a note being read", { viewport: { width: 1280, height: 900 } }, () => openEditor("This week.md", { focus: false, wide: false })],
+    ["a note being edited", { viewport: { width: 1280, height: 900 } }, () => openEditor("This week.md", { focus: false, edit: true, wide: false })],
     ["a phone's list", { viewport: { width: 412, height: 915 }, touch: true }, () => closeEditor(true)],
   ];
   for (const [name, o, act] of screens) {
@@ -65,15 +65,17 @@ describe("a row of the list (UI-22, UI-23)", () => {
     }));
     for (const r of rows) assert.deepEqual([r.order, r.oneLine], [[true, true], true], JSON.stringify(r));
     assert.deepEqual(rows.find((r) => r.title === "This week").line, ["sn-row-date", "sn-task-prog", "sn-row-tags"]);
-    assert.equal(rows.find((r) => r.title === "Book").snippet, null, "a template's empty labels and heading are not a preview");
+    await ev(() => setTarget("Templates/index.md"));
+    assert.equal(await ev(() => document.querySelector('#board .sn-row[data-path="Templates/Book.md"] .sn-row-snippet')), null, "a template's empty labels and heading are not a preview");
     assert.doesNotMatch(rows.find((r) => r.title === "This week").snippet, /Packing/, "headings are left out of a preview");
   });
 
   test("a row picked has the padding and the height it had", async () => {
     await openVault({ viewport: { width: 1280, height: 900 } });
-    const row = () => ev(() => { const r = document.querySelector('#board .sn-row[data-path="cards/Templates/Book.md"]'), c = getComputedStyle(r); return { picked: r.classList.contains("is-editing"), h: Math.round(r.getBoundingClientRect().height * 10) / 10, pad: c.padding, border: c.borderTopWidth }; });
+    await ev(() => { setTarget("Templates/index.md"); closeEditor(true); });
+    const row = () => ev(() => { const r = document.querySelector('#board .sn-row[data-path="Templates/Book.md"]'), c = getComputedStyle(r); return { picked: r.classList.contains("is-editing"), h: Math.round(r.getBoundingClientRect().height * 10) / 10, pad: c.padding, border: c.borderTopWidth }; });
     const before = await row();
-    await ev(() => openEditor("cards/Templates/Book.md", { focus: false, wide: false }));
+    await ev(() => openEditor("Templates/Book.md", { focus: false, wide: false }));
     await settle();
     const after = await row();
     assert.deepEqual([before.picked, after.picked], [false, true]);
@@ -85,7 +87,7 @@ describe("the tree's counts (UI-24)", () => {
   test("All notes and every notebook count the notes on all levels below them", async () => {
     for (const [lang, all, inside] of [["en", "16 notes on all levels", "4 notes on all levels"], ["ru", "16 заметок на всех уровнях", "4 заметки на всех уровнях"]]) {
       await openVault({ lang });
-      const r = await ev(() => { const rows = [...document.querySelectorAll("#tree .sn-tree-row")]; return [document.querySelector("#notes-btn").title, rows.find((x) => x.dataset.path === "cards/History.md").querySelector(".sn-tree-count").title]; });
+      const r = await ev(() => { const rows = [...document.querySelectorAll("#tree .sn-tree-row")]; return [document.querySelector("#notes-btn").title, rows.find((x) => x.dataset.path === "History/index.md").querySelector(".sn-tree-count").title]; });
       assert.deepEqual(r, [all, inside], lang);
     }
   });

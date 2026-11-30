@@ -4,15 +4,15 @@
    ========================================================= */
 import { t } from "../core/i18n.js";
 import { baseName, dirName } from "../core/util.js";
-import { fmInner, noteLinks, noteTags, parentLinkpaths, parseYaml, splitNote } from "../core/frontmatter.js";
+import { fmInner, noteLinks, noteTags, parseYaml, splitNote } from "../core/frontmatter.js";
 import { HierarchyGraph } from "../core/graph.js";
 import { computeModel } from "../core/board-model.js";
 import { noteChecklist } from "../core/checklist.js";
 import { headingsText, WordIndex } from "../core/search.js";
 import { lsGet, lsSet } from "./storage.js";
 import { emit } from "./events.js";
-import { board, DEFAULTS, graph, PARENTS_FIELD, resetSettings, S, setGraph, tree, undoStack, vault } from "./state.js";
-import { ATTACHMENTS, CARDS, DAILY, inFolder, vaultFolder } from "./folders.js";
+import { board, DEFAULTS, graph, resetSettings, S, setGraph, SORTS, tree, undoStack, vault } from "./state.js";
+import { ATTACHMENTS, inFolder } from "./folders.js";
 import { dropAttachment } from "./attachments.js";
 import { stopSync, sync, syncHook } from "./sync.js";
 import { flushIndexCache, loadIndexCache, scheduleIndexFlush } from "./index-cache.js";
@@ -28,21 +28,18 @@ export function checklistProgress(path) {
   return c.prog.n ? c.prog : null;
 }
 export function isMd(p) { return /\.md$/i.test(p); }
-/** Notebooks are the vault's folders (Settings › Notebooks), not notes with notes in them. */
-export const foldersMode = () => S.hierarchy === "folders";
 const isHidden = (p) => p.split("/").some((s) => s.startsWith("."));
+/** A note of the board: a .md file anywhere in the vault but in hidden folders and attachments/. */
 export function isCard(path) {
-  if (!isMd(path)) return false;
-  if (foldersMode()) return !isHidden(path) && !inFolder(path, ATTACHMENTS);
-  if (!inFolder(path, CARDS) && !inFolder(path, DAILY)) return false;
-  return true;
+  return isMd(path) && !isHidden(path) && !inFolder(path, ATTACHMENTS);
 }
 /** A folder's own note: index.md inside it (any letter case), the notebook's description. */
 export const isIndexNote = (p) => p.includes("/") && /^index\.md$/i.test(p.slice(p.lastIndexOf("/") + 1));
-export const isNotebook = (p) => !!p && (foldersMode() ? isIndexNote(p) && graph.has(p) : graph.childrenOf(p).length > 0);
+/** A notebook is a folder: in the graph, its index.md (there or not). */
+export const isNotebook = (p) => !!p && isIndexNote(p) && graph.has(p);
 export const isNotebookDir = (p) => !!p && !isHidden(p) && p.toLowerCase() !== ATTACHMENTS && !inFolder(p, ATTACHMENTS);
-/** In folder mode a notebook is its folder's index.md, whether the file is there or not; one that is not is only in the graph. */
-export const isFolderOnly = (p) => foldersMode() && isIndexNote(p) && !vault.notes.has(p);
+/** A notebook whose folder has no index.md: it is only in the graph. */
+export const isFolderOnly = (p) => isIndexNote(p) && !vault.notes.has(p);
 /** A note from its text. `cached` (from services/index-cache.js, for this same text) skips parsing the frontmatter, tags and links. */
 export function parseNote(path, raw, mtime, cached = null) {
   const { fm: fmRaw, body } = splitNote(raw);
@@ -111,8 +108,8 @@ export function linkText(path) {
   const name = baseName(path);
   return (vault.byName.get(name.toLowerCase()) || []).length > 1 ? path.replace(/\.md$/i, "") : name;
 }
-/** Folder mode: each folder is a notebook (its index.md, there or not) in the folder above it; each note is in its folder. */
-function buildFolderGraph() {
+/** The notebooks: each folder is one (its index.md, there or not) in the folder above it; each note is in its folder. */
+export function buildGraph() {
   const g = new HierarchyGraph();
   const cards = [...vault.notes.keys()].filter(isCard);
   const nodeOf = new Map(); // folder -> its notebook's path
@@ -121,60 +118,32 @@ function buildFolderGraph() {
   const linksOf = (p) => (vault.notes.get(p)?.links ?? []).map((lp) => resolveLink(lp, p)).filter(Boolean);
   const dirs = new Set([...vault.dirs].filter(isNotebookDir));
   for (const p of cards) for (let d = dirName(p); d && !dirs.has(d); d = dirName(d)) dirs.add(d);
-  for (const d of dirs) { const up = dirName(d); g.setNode(node(d), up ? [node(up)] : [], [], linksOf(node(d)), []); }
-  for (const p of cards) { if (isIndexNote(p)) continue; const d = dirName(p); g.setNode(p, d ? [node(d)] : [], [], linksOf(p), []); }
-  return g;
-}
-export function buildGraph() {
-  if (foldersMode()) return buildFolderGraph();
-  const g = new HierarchyGraph();
-  const field = PARENTS_FIELD;
-  for (const n of vault.notes.values()) {
-    if (!isCard(n.path)) continue;
-    const parents = [], unresolved = [];
-    for (const lp of parentLinkpaths(n.fm[field])) {
-      const r = resolveLink(lp, n.path);
-      if (r) parents.push(r); else unresolved.push(lp);
-    }
-    const order = parentLinkpaths(n.fm.child_order).map((lp) => resolveLink(lp, n.path)).filter(Boolean);
-    const links = n.links.map((lp) => resolveLink(lp, n.path)).filter(Boolean);
-    g.setNode(n.path, parents, unresolved, links, order);
-  }
+  for (const d of dirs) { const up = dirName(d); g.setNode(node(d), up ? [node(up)] : [], linksOf(node(d))); }
+  for (const p of cards) { if (isIndexNote(p)) continue; const d = dirName(p); g.setNode(p, d ? [node(d)] : [], linksOf(p)); }
   return g;
 }
 export function cardTags(path) { return (vault.notes.get(path)?.tags || []).map((x) => x.replace(/^#/, "").toLowerCase()); }
 function sortInfo(path) {
   const n = vault.notes.get(path);
-  const o = Number(n?.fm?.order);
-  return { order: Number.isFinite(o) ? o : Number.MAX_SAFE_INTEGER, name: baseName(path), mtime: n?.mtime ?? 0, ctime: n?.ctime ?? 0 };
+  return { name: baseName(path), mtime: n?.mtime ?? 0, ctime: n?.ctime ?? 0 };
 }
+/** A list's order: one of SORTS (by name for anything else, as the manual order of versions before 0.53). */
+export const sortMode = (mode) => (SORTS.includes(mode) ? mode : "name");
 /** Names compare as localeCompare(…, { numeric: true, sensitivity: "base" }) does, with one collator made once. */
 const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 /** A comparator for one sort: make a new one for each, as it remembers each note's sort keys while it sorts. */
 export function makeComparator(mode) {
-  if (mode === "manual" && foldersMode()) mode = "name";
+  mode = sortMode(mode);
   const byName = (a, b) => nameCollator.compare(a.name, b.name);
   const infos = new Map();
   const infoOf = (p) => { let i = infos.get(p); if (!i) infos.set(p, (i = sortInfo(p))); return i; };
-  return (pa, pb, parent) => {
-    if (mode === "manual" && parent) {
-      const ia = graph.positionIn(parent, pa), ib = graph.positionIn(parent, pb);
-      if (ia >= 0 || ib >= 0) {
-        if (ia < 0) return 1;
-        if (ib < 0) return -1;
-        if (ia !== ib) return ia - ib;
-      }
-    }
+  return (pa, pb) => {
     const a = infoOf(pa), b = infoOf(pb);
-    switch (mode) {
-      case "name": return byName(a, b);
-      case "modified": return b.mtime - a.mtime || byName(a, b);
-      case "created": return b.ctime - a.ctime || byName(a, b);
-      default: return a.order - b.order || byName(a, b);
-    }
+    if (mode === "modified") return b.mtime - a.mtime || byName(a, b);
+    if (mode === "created") return b.ctime - a.ctime || byName(a, b);
+    return byName(a, b);
   };
 }
-export const manualCmp = (a, b, p) => makeComparator("manual")(a, b, p);
 
 /** A note's text. A file that is not UTF-8 is refused (the native side refuses it too): decoded with replacement
  *  characters, it would be damaged by its next save. */
@@ -246,7 +215,6 @@ export async function readVault(fs) {
   indexNames();
   await loadSettings();
   await keepFolders();
-  const moved = foldersMode() ? new Map() : await gatherNotes();
   const saved = lsGet(boardKey(), null);
   Object.assign(board, {
     target: null, sort: S.defaultSort, compact: false,
@@ -254,12 +222,12 @@ export async function readVault(fs) {
   });
   if (saved) {
     for (const k of ["target", "sort", "compact", "tagView", "view"]) if (saved[k] !== undefined) board[k] = saved[k];
+    board.sort = sortMode(board.sort);
     if (board.view === "tasks") board.view = null; // the agenda of versions before 0.51
     if (saved.filter) board.filter = { query: saved.filter.query || "", tags: saved.filter.tags || [], scope: saved.filter.scope === "all" ? "all" : "here" };
     board.searchOpen = !!(board.filter.query || board.filter.tags.length);
     tree.expanded = new Set(saved.treeExpanded || []);
   } else tree.expanded = new Set();
-  if (moved.size) await followMoves(moved);
   undoStack.length = 0;
   setGraph(buildGraph());
   flushIndexCache(vault.notes, vault.sizes);
@@ -284,27 +252,6 @@ export function persistBoard() {
     filter: board.filter, tagView: board.tagView || null, view: board.view || null, treeExpanded: [...tree.expanded],
   });
 }
-/** Notes outside cards/ and daily notes/ (attachments/ aside) move into cards/, keeping their subfolders, so links
- *  by name or by path (cards/Folder/Note ends with Folder/Note) still resolve. Returns old path → new path. */
-async function gatherNotes() {
-  const moved = new Map();
-  const cards = vaultFolder(CARDS);
-  for (const [p, n] of [...vault.notes]) {
-    if (inFolder(p, CARDS) || inFolder(p, DAILY) || inFolder(p, ATTACHMENTS)) continue;
-    let to = cards + "/" + p, i = 1;
-    while (vault.allPaths.has(to)) to = `${cards}/${p.replace(/\.md$/i, "")} ${i++}.md`;
-    try {
-      const mtime = await vault.fs.write(to, n.raw);
-      await vault.fs.remove(p);
-      vault.notes.delete(p); vault.allPaths.delete(p);
-      vault.notes.set(to, parseNote(to, n.raw, mtime || n.mtime)); vault.allPaths.add(to);
-      vault.sizes.set(to, vault.sizes.get(p) ?? n.raw.length); vault.sizes.delete(p);
-      moved.set(p, to);
-    } catch (e) { console.warn("could not move into " + cards, p, e); }
-  }
-  if (moved.size) indexNames();
-  return moved;
-}
 /** Pins, saved views, the board and the tree follow notes that moved. */
 export function followMoves(moved) {
   const m = (p) => moved.get(p) ?? p;
@@ -321,14 +268,16 @@ export const SETTINGS_PATH = ".supstack/settings.json";
 export const OLD_SETTINGS_PATH = ".obsidian/plugins/supsidian/data.json"; // where versions up to 0.15 kept them; moved on first open
 async function loadSettings() {
   resetSettings(lsGet("sn-settings:" + vault.fs.name, {}));
-  if (vault.fs.kind === "demo") return;
   let saved = null, moved = false;
-  try { saved = JSON.parse(await vault.fs.read(SETTINGS_PATH)); } catch {
-    try { saved = JSON.parse(await vault.fs.read(OLD_SETTINGS_PATH)); moved = true; } catch { /* none yet */ }
+  if (vault.fs.kind !== "demo") {
+    try { saved = JSON.parse(await vault.fs.read(SETTINGS_PATH)); } catch {
+      try { saved = JSON.parse(await vault.fs.read(OLD_SETTINGS_PATH)); moved = true; } catch { /* none yet */ }
+    }
   }
   if (saved) for (const k of Object.keys(DEFAULTS)) if (saved[k] !== undefined) S[k] = saved[k];
   if (!Array.isArray(S.pinned)) S.pinned = [];
   if (!Array.isArray(S.savedViews)) S.savedViews = [];
+  S.defaultSort = sortMode(S.defaultSort); S.outlineSort = sortMode(S.outlineSort);
   if (moved) await saveSettings();
 }
 /** This device keeps a copy; a vault on disk also gets them in SETTINGS_PATH. */
@@ -403,9 +352,10 @@ function recordFolders(list) {
   return vault.dirs.size !== size;
 }
 /** Keep an empty folder in Git: a notebook with no files and no notebooks in it gets a .gitkeep (Git keeps a folder
- *  only for what is in it). Markers never enter the notes or attachments index. */
+ *  only for what is in it). Markers never enter the notes or attachments index. True when a folder turned out gone. */
 async function keepFolders() {
-  if (!foldersMode() || sync.writing) return;
+  if (sync.writing) return false;
+  let dropped = false;
   const fs = vault.fs;
   const filled = new Set();
   const fill = (d) => { for (; d && !filled.has(d); d = dirName(d)) filled.add(d); };
@@ -414,12 +364,14 @@ async function keepFolders() {
   for (const dir of vault.dirs) {
     if (!isNotebookDir(dir) || vault.keptDirs.has(dir) || filled.has(dir)) continue;
     try {
-      if (!(await fs.exists(dir))) continue;
+      // a folder known only from the files that were in it, and gone with them
+      if (!(await fs.exists(dir))) { vault.dirs.delete(dir); dropped = true; continue; }
       const marker = `${dir}/${KEEP_FILE}`;
       if (!(await fs.exists(marker))) { await fs.write(marker, ""); syncHook(); }
       vault.keptDirs.add(dir);
     } catch (e) { emit("notice", t("folderKeepFailed", { name: dir, msg: e.message || e })); }
   }
+  return dropped;
 }
 async function pickUpNow(list, gone) {
   let changed = false;
@@ -469,7 +421,7 @@ async function pickUpNow(list, gone) {
     syncHook(n ? "modify" : "create", f.path);
     changed = true;
   }
-  await keepFolders();
+  if (await keepFolders()) changed = true;
   reportUnreadable(failed);
   if (changed) {
     indexNames();
