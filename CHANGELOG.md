@@ -2,6 +2,11 @@
 
 One line per release, newest first: what changed for you.
 
+## 0.53.0
+
+- Notebooks are the vault's folders: every folder is a notebook (its text in `index.md`), a folder of folders a stack, a note sits in its folder and tags cut across them. New notebook makes a folder, dragging or Move to… moves the file or the whole notebook, renaming a notebook renames its folder and deleting one sends the folder to `.trash`; an empty notebook keeps a hidden `.gitkeep` so Git carries it to your other devices. A vault from before 0.53 is moved once with Settings › Move into folders…: it shows every move first, syncs, keeps a copy of each note it changes in `.supstack/backup/`, turns extra parents into tags and rewrites links by path.
+- Gone with it: a note's parents, the manual order, child templates and a note's own icon and colour — every note shows the same page icon, and `icon:` or `color:` in the frontmatter stay in the file. The app loads a smaller icon set (29 KB instead of 356 KB).
+
 ## 0.52.0
 
 - A new look, after the Harbor notes app: cool blue-grey surfaces, navy text and a calmer blue; the list of notes is white cards on a grey lane with the open note ringed in blue; the note's title, headings and text are larger (16px text), blocks sit closer together, links to notes are blue chips and quotes, code and menus are quieter. The sidebar is laid out as Harbor's: Create (a new note or today's note), Notes and Files, then Recent, the notebooks — a notebook of notebooks is a stack that folds by its icon — and Tags, with the vault, its settings and the theme at the bottom. On a desktop the window always has three columns: with no note open, the note's side says "Select a note" and offers a new one.
