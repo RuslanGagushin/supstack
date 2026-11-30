@@ -59,15 +59,15 @@ describe("board", () => {
   });
 
   test("open a notebook as the list: its title, no breadcrumbs, back and up; the open note's header has the path", async () => {
-    await ev(() => setTarget("History/Roman Empire/index.md"));
-    assert.deepEqual(await titles(), ["Aqueducts", "Colosseum"], "Aqueducts holds Pont du Gard, so it comes first as a notebook");
+    await ev(() => setTarget("History/Roman Empire/"));
+    assert.deepEqual(await titles(), ["Aqueducts", "Colosseum", "Roman Empire"], "Aqueducts holds Pont du Gard, so it comes first as a notebook");
     assert.equal(await page().textContent(".sn-list-title"), "Roman Empire");
     assert.equal(await ev(() => document.querySelectorAll("#board .sn-topbar .sn-crumb").length), 0, "no breadcrumbs above the list");
-    assert.deepEqual(await ev(() => [[...document.querySelectorAll("#editor .sn-editor-path a.sn-editor-crumb")].map((a) => a.textContent).join("/"), document.querySelector("#editor .sn-editor-self").textContent]), ["History", "Roman Empire"], "the notebook beside the list names its parent, then itself");
+    assert.deepEqual(await ev(() => [[...document.querySelectorAll("#editor .sn-editor-path a.sn-editor-crumb")].map((a) => a.textContent).join("/"), document.querySelector("#editor .sn-editor-self").textContent]), ["History/Roman Empire", "Colosseum"], "the first note opens beside the list, its header naming its notebooks");
     await page().keyboard.press("Alt+ArrowUp");
-    assert.equal(await ev(() => board.target), "History/index.md");
+    assert.equal(await ev(() => board.target), "History/");
     await page().keyboard.press("Alt+ArrowLeft");
-    assert.equal(await ev(() => board.target), "History/Roman Empire/index.md");
+    assert.equal(await ev(() => board.target), "History/Roman Empire/");
     // nor above Files: its title says where it is
     for (const open of [() => openFilesView()]) {
       await ev(open);
@@ -88,7 +88,7 @@ describe("board", () => {
   });
 
   test("a note opens beside the list; from Files it opens as a page", async () => {
-    await ev(() => setTarget("History/Roman Empire/index.md"));
+    await ev(() => setTarget("History/Roman Empire/"));
     await ev(() => openEditor("History/Roman Empire/Colosseum.md"));
     assert.equal(await ev(() => editor.wide), false);
     await ev(() => { closeEditor(); openFilesView(); openEditor("History/Roman Empire/Colosseum.md"); });
@@ -97,7 +97,7 @@ describe("board", () => {
   });
 
   test("no status line under the board or the note; code in a code block has no grey chip", async () => {
-    await ev(() => setTarget("History/Roman Empire/index.md"));
+    await ev(() => setTarget("History/Roman Empire/"));
     await ev(() => openEditor("History/Roman Empire/Colosseum.md", { mode: "read" }));
     assert.equal(await ev(() => document.querySelectorAll(".modeline").length), 0);
     const bg = await ev(() => {
@@ -118,8 +118,10 @@ describe("board", () => {
   test("search filters the board, Escape closes it", async () => {
     await page().keyboard.press("Control+f");
     await page().keyboard.type("aqueduct");
-    await page().waitForFunction(() => board.filter.query === "aqueduct" && document.querySelectorAll("#board .sn-rows .sn-card").length === 3);
-    assert.deepEqual(await titles(), ["Aqueducts", "Pont du Gard", "This week"], "titles and text both match, the title first");
+    await page().waitForFunction(() => board.filter.query === "aqueduct" && document.querySelectorAll("#board .sn-rows .sn-card").length === 4);
+    const found = await titles();
+    assert.deepEqual(found.slice(0, 2), ["Aqueducts", "Aqueducts"], "the notebook and the note named Aqueducts match by title, so they come first");
+    assert.deepEqual(found.slice(2), ["Pont du Gard", "This week"], "then the notes whose text matches");
     await page().keyboard.press("Escape");
     await page().keyboard.press("Escape");
     assert.equal(await ev(() => board.searchOpen), false);
@@ -158,73 +160,60 @@ describe("list of notes", () => {
   beforeEach(() => openVault({ notes: { "History/Pics.md": "Some **photo** here\n\n![[pic.png]]\n" } }));
   const rows = () => ev(() => [...document.querySelectorAll("#board .sn-rows .sn-row")].map((r) => baseName(r.dataset.path)));
 
-  test("the list shows the notebook's children and opens the notebook's own text beside them", async () => {
+  test("the list shows the notebook's children and keeps the open note beside them", async () => {
     await ev(() => openEditor("History/Pics.md", { focus: false, wide: false }));
-    await ev(() => setTarget("History/index.md"));
-    assert.deepEqual(await rows(), ["Roman Empire", "Pics"], "its notebooks, then its notes; its own text is not a row");
+    await ev(() => setTarget("History/"));
+    assert.deepEqual(await rows(), ["Roman Empire", "Pics"], "its notebooks, then its notes");
     const r = await ev(() => ({
       path: editor.path, wide: editor.wide, app: document.getElementById("app").className,
       list: document.querySelector(".sn-main").getBoundingClientRect().width, note: document.querySelector(".sn-editor").getBoundingClientRect().width,
-      own: document.querySelector(".sn-list-head + .sn-list-desc")?.textContent, snippet: document.querySelector('.sn-row[data-path="History/Pics.md"] .sn-row-snippet').textContent,
-       editing: document.querySelector(".sn-list-desc.is-editing")?.dataset.path, count: document.querySelector(".sn-list-count").textContent,
+      snippet: document.querySelector('.sn-row[data-path="History/Pics.md"] .sn-row-snippet').textContent,
+      editing: document.querySelector(".sn-row.is-editing")?.dataset.path, count: document.querySelector(".sn-list-count").textContent,
     }));
-    assert.equal(r.path, "History/index.md");
+    assert.equal(r.path, "History/Pics.md");
     assert.equal(r.wide, false);
     assert.match(r.app, /notes-layout/);
     assert.equal(Math.round(r.list), 360);
     assert.ok(r.note > 500, "the note takes the rest of the width");
-    assert.match(r.own, /^Everything about the past/);
     assert.equal(r.count, "1 notebook · 1 note here · 5 in all");
     assert.equal(await page().textContent("#tree .sn-tree-row.is-active .sn-tree-count"), "5", "the same number as History's row in the sidebar");
     assert.equal(r.snippet, "Some photo here");
-    assert.equal(r.editing, "History/index.md");
+    assert.equal(r.editing, "History/Pics.md");
     noErrors();
   });
 
-  test("a click or the arrow keys open a note beside the list; a notebook only takes the focus; the description opens the notebook's own note", async () => {
-    await ev(() => setTarget("History/index.md"));
+  test("a click or the arrow keys open a note beside the list; a notebook only takes the focus", async () => {
+    await ev(() => setTarget("History/"));
     await page().click('.sn-row[data-path="History/Pics.md"]');
     assert.equal(await ev(() => editor.path), "History/Pics.md");
     await page().keyboard.press("ArrowUp");
-    assert.deepEqual(await ev(() => [editor.path, document.activeElement.dataset.path]), ["History/Pics.md", "History/Roman Empire/index.md"], "the notebook doesn't open beside the list");
-    await page().click(".sn-list-desc");
-    assert.deepEqual(await ev(() => [editor.path, editor.wide, document.querySelector(".sn-list-desc").classList.contains("is-editing"), document.querySelectorAll(".sn-row.is-editing").length]),
-      ["History/index.md", false, true, 0], "it opens beside the list and is marked as the open one");
-    // Enter on it puts the caret in the note
-    await page().focus(".sn-list-desc");
-    await page().keyboard.press("Enter");
-    await page().waitForFunction(() => !!document.activeElement.closest(".sn-editor"));
-    // typing in it updates the description, without redrawing the list
-    await ev(async () => { document.querySelector(".sn-list-head").dataset.mark = "1"; const n = vault.notes.get("History/index.md"); await writeRaw("History/index.md", n.raw.replace("Everything about the past", "All of the past")); refresh(); });
-    await page().waitForFunction(() => document.querySelector(".sn-list-desc")?.textContent.startsWith("All of the past"));
-    assert.equal(await ev(() => document.querySelector(".sn-list-head").dataset.mark), "1", "the list was patched, not drawn again");
+    assert.deepEqual(await ev(() => [editor.path, document.activeElement.dataset.path]), ["History/Pics.md", "History/Roman Empire/"], "the notebook doesn't open beside the list");
     noErrors();
   });
 
-  test("the count says how many notebooks and notes the list holds, and a notebook with no text has no description", async () => {
-    await openVault({ demo: false, notes: { "A/index.md": "", "A/B/index.md": "", "A/B/C.md": "c", "A/D.md": "d", "A/E.md": "e" } });
+  test("the count says how many notebooks and notes the list holds; a notebook is no note", async () => {
+    await openVault({ demo: false, notes: { "A/B/C.md": "c", "A/D.md": "d", "A/E.md": "e" } });
     const count = () => page().textContent(".sn-list-count");
-    await ev(() => setTarget("A/index.md"));
-    assert.equal(await count(), "1 notebook · 2 notes here · 4 in all", "and, with notebooks in it, every note on all levels, as its row in the sidebar says; the notes at this level say \"here\"");
-    assert.equal(await page().textContent("#tree .sn-tree-row.is-active .sn-tree-count"), "4");
-    assert.equal(await ev(() => document.querySelectorAll(".sn-list-desc").length), 0);
-    await ev(() => setTarget("A/B/index.md"));
+    await ev(() => setTarget("A/"));
+    assert.equal(await count(), "1 notebook · 2 notes here · 3 in all", "and, with notebooks in it, every note on all levels, as its row in the sidebar says; the notes at this level say \"here\"");
+    assert.equal(await page().textContent("#tree .sn-tree-row.is-active .sn-tree-count"), "3");
+    await ev(() => setTarget("A/B/"));
     assert.equal(await count(), "1 note");
     await ev(() => setTarget(null));
-    assert.equal(await count(), "1 notebook · 5 in all", "only notebooks: no \"0 notes\"; all of them, as All notes counts them");
+    assert.equal(await count(), "1 notebook · 3 in all", "only notebooks: no \"0 notes\"; all of them, as All notes counts them");
     noErrors();
   });
 
   test("the first image of a note is its thumbnail", async () => {
     await ev(async (b64) => { const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); vault.fs.add("attachments/pic.png", new Blob([bin], { type: "image/png" })); await loadVault(vault.fs); }, PNG);
-    await ev(() => setTarget("History/index.md"));
+    await ev(() => setTarget("History/"));
     await page().waitForFunction(() => document.querySelector('.sn-row[data-path="History/Pics.md"] .sn-row-thumb')?.naturalWidth === 2);
     assert.equal(await ev(() => document.querySelectorAll(".sn-row-thumb").length), 1);
     noErrors();
   });
 
   test("expanding the note hides the list; closing it leaves the list its width and the note's column waiting (as Harbor)", async () => {
-    await ev(() => setTarget("History/index.md"));
+    await ev(() => setTarget("History/"));
     await ev(() => document.querySelector(".sn-editor-head .clickable-icon:nth-child(2)").click());
     assert.deepEqual(await ev(() => [editor.wide, getComputedStyle(document.querySelector(".sn-main")).display]), [true, "none"]);
     await ev(() => document.querySelector(".sn-editor-head .clickable-icon:nth-child(2)").click());
@@ -246,28 +235,28 @@ describe("list of notes", () => {
 
   test("on a phone the list fills the screen, a tap on a notebook goes inside and a tap on a note opens it", async () => {
     await openVault({ viewport: { width: 390, height: 800 } });
-    await ev(() => setTarget("History/index.md"));
+    await ev(() => setTarget("History/"));
     assert.equal(await ev(() => editor.path), null, "nothing opens by itself over the list");
-    await page().click('.sn-row[data-path="History/Roman Empire/index.md"]');
-    assert.deepEqual(await ev(() => [board.target, editor.path]), ["History/Roman Empire/index.md", null]);
+    await page().click('.sn-row[data-path="History/Roman Empire/"]');
+    assert.deepEqual(await ev(() => [board.target, editor.path]), ["History/Roman Empire/", null]);
     await page().click('.sn-row[data-path="History/Roman Empire/Colosseum.md"]');
     assert.equal(await ev(() => editor.path), "History/Roman Empire/Colosseum.md");
     noErrors();
   });
 
-  test("a notebook's own text is no row of its list; the notebook a note sits in shows only in a search; a drop on a notebook goes inside", async () => {
-    await openVault({ demo: false, notes: { "Work/index.md": "", "Work/Proton/index.md": "", "Work/Proton/Radar.md": "radar", "Work/Invoice.md": "an invoice" } });
-    await ev(() => setTarget("Work/index.md"));
+  test("the notebook a note sits in shows only in a search; a drop on a notebook goes inside", async () => {
+    await openVault({ demo: false, notes: { "Work/Proton/Radar.md": "radar", "Work/Invoice.md": "an invoice" } });
+    await ev(() => setTarget("Work/"));
     const list = () => ev(() => [...document.querySelectorAll("#board .sn-rows .sn-row")].map((r) => [baseName(r.dataset.path), r.classList.contains("is-folder"), r.querySelector(".sn-row-parent")?.textContent ?? null]));
     assert.deepEqual(await list(), [["Proton", true, null], ["Invoice", false, null]], "no empty Work row; Invoice doesn't name Proton here");
     assert.equal(await ev(() => editor.path), "Work/Invoice.md", "the first note opens, not the notebook");
     await ev(() => { setTarget(null); board.filter = { query: "invoice", tags: [], scope: "here" }; board.searchOpen = true; renderBoard(); });
     assert.deepEqual(await list(), [["Invoice", false, "Work"]], "in a search it says which card each note sits in");
-    await ev(() => setTarget("Work/index.md"));
+    await ev(() => setTarget("Work/"));
     const zones = await ev(() => {
       board.filter = { query: "", tags: [] }; board.searchOpen = false; renderBoard();
       const fire = (el, type) => { const dt = new DataTransfer(); const r = el.getBoundingClientRect(); el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 10, clientY: r.top + 2 })); };
-      const folder = document.querySelector('.sn-row[data-path="Work/Proton/index.md"]'), note = document.querySelector('.sn-row[data-path="Work/Invoice.md"]');
+      const folder = document.querySelector('.sn-row[data-path="Work/Proton/"]'), note = document.querySelector('.sn-row[data-path="Work/Invoice.md"]');
       fire(note, "dragstart");
       fire(folder, "dragover");
       const r = [...folder.classList].filter((c) => c.startsWith("is-drop"));
@@ -279,7 +268,7 @@ describe("list of notes", () => {
   });
 
   test("the note's header shows the notebooks it sits in; Move and Open notebook are in ⋮; no Children block", async () => {
-    await openVault({ demo: false, notes: { "Work/index.md": "", "Work/Proton/index.md": "", "Work/Proton/Invoice.md": "an invoice", "Home.md": "" } });
+    await openVault({ demo: false, notes: { "Work/Proton/Invoice.md": "an invoice", "Home.md": "" } });
     await ev(() => openEditor("Work/Proton/Invoice.md", { focus: false, wide: false }));
     const crumbs = () => ev(() => [...document.querySelectorAll("#editor .sn-editor-path a.sn-editor-crumb")].map((a) => a.textContent).join("/"));
     const menu = async () => { await page().click("#editor .sn-editor-more"); const items = await page().$$eval(".menu .menu-item", (xs) => xs.map((x) => x.textContent.trim())); await page().keyboard.press("Escape"); return items; };
@@ -290,30 +279,32 @@ describe("list of notes", () => {
     assert.ok(items.includes("Move to…"), "Move to… is in ⋮");
     assert.ok(!items.includes("Open notebook"), "a note has no Open notebook");
     await page().click(".sn-editor-path a.sn-editor-crumb >> text=Work");
-    assert.equal(await ev(() => board.target), "Work/index.md", "a notebook in the path opens its list");
-    await ev(() => openEditor("Work/Proton/index.md", { focus: false, wide: false }));
-    assert.ok((await menu()).includes("Open notebook"), "a notebook opens as its list from ⋮");
+    assert.equal(await ev(() => board.target), "Work/", "a notebook in the path opens its list");
+    await page().click('#board .sn-row[data-path="Work/Proton/"]', { button: "right" });
+    const nbItems = await page().$$eval(".menu .menu-item", (xs) => xs.map((x) => x.textContent.trim()));
+    await page().keyboard.press("Escape");
+    assert.ok(nbItems.includes("Open notebook") && !nbItems.includes("Edit"), "a notebook opens as its list from its menu, and has no text to edit");
     await ev(() => openEditor("Home.md", { focus: false, wide: false }));
     assert.equal(await crumbs(), "All notes", "a note at the top sits in All notes");
     noErrors();
   });
 
   test("a notebook is a tile that goes inside on a click or →, and ← comes back out on it", async () => {
-    await ev(() => setTarget("History/index.md"));
+    await ev(() => setTarget("History/"));
     const r = await ev(() => ({
       gap: getComputedStyle(document.querySelector(".sn-rows")).rowGap, folders: [...document.querySelectorAll(".sn-row.is-folder")].map((x) => x.dataset.path),
       row: document.querySelector(".sn-row.is-folder").textContent, snippet: !!document.querySelector(".sn-row.is-folder .sn-row-snippet"),
     }));
     assert.equal(r.gap, "8px");
-    assert.deepEqual(r.folders, ["History/Roman Empire/index.md"]);
-    assert.equal(r.row, "Roman Empire3 notes", "its name and every note on all levels inside it, as its row in the sidebar counts them");
+    assert.deepEqual(r.folders, ["History/Roman Empire/"]);
+    assert.equal(r.row, "Roman Empire4 notes", "its name and every note on all levels inside it, as its row in the sidebar counts them");
     assert.equal(r.snippet, false);
-    await page().click('.sn-row[data-path="History/Roman Empire/index.md"]');
-    assert.equal(await ev(() => board.target), "History/Roman Empire/index.md");
+    await page().click('.sn-row[data-path="History/Roman Empire/"]');
+    assert.equal(await ev(() => board.target), "History/Roman Empire/");
     await page().keyboard.press("ArrowLeft");
-    assert.deepEqual(await ev(() => [board.target, editor.path, document.activeElement.dataset.path]), ["History/index.md", "History/index.md", "History/Roman Empire/index.md"], "back on the notebook, with the parent notebook's text open beside the list");
+    assert.deepEqual(await ev(() => [board.target, editor.path, document.activeElement.dataset.path]), ["History/", "History/Pics.md", "History/Roman Empire/"], "back on the notebook, with the parent notebook's first note open beside the list");
     await page().keyboard.press("ArrowRight");
-    assert.equal(await ev(() => board.target), "History/Roman Empire/index.md");
+    assert.equal(await ev(() => board.target), "History/Roman Empire/");
     assert.ok(await ev(() => document.activeElement.classList.contains("sn-row")), "a row of the new list has the focus, so the arrows go on");
     noErrors();
   });
@@ -335,14 +326,14 @@ describe("sidebar", () => {
 
   test("the tree lists only notebooks, under the Notebooks heading, with how many cards each holds on all levels", async () => {
     await openVault({ demo: false, notes: {
-      "Work/index.md": "", "Work/Proton/index.md": "", "Work/Proton/Radar.md": "radar", "Work/Invoice.md": "an invoice", "Loose.md": "a note with no notebook",
+      "Work/Proton/Radar.md": "radar", "Work/Invoice.md": "an invoice", "Loose.md": "a note with no notebook",
     } });
     const rows = () => ev(() => [...document.querySelectorAll("#tree .sn-aria-tree > .tree-item .sn-tree-row[data-path], #tree .sn-tree-children .sn-tree-row[data-path]")]
       .map((r) => [baseName(r.dataset.path), r.querySelector(".sn-tree-count")?.textContent ?? ""]));
     assert.match(await page().textContent("#tree .sn-tree-section.has-tools"), /^Notebooks/);
-    assert.deepEqual(await rows(), [["Work", "3"]], "Loose and the notes inside Work are not in the tree; Work counts Radar inside Proton too");
+    assert.deepEqual(await rows(), [["Work", "2"]], "Loose and the notes inside Work are not in the tree; Work counts Radar inside Proton too");
     await ev(() => revealInTree("Work/Proton/Radar.md"));
-    assert.deepEqual(await rows(), [["Work", "3"], ["Proton", "1"]], "revealing a note opens the notebooks it sits in; the note itself stays in the list");
+    assert.deepEqual(await rows(), [["Work", "2"], ["Proton", "1"]], "revealing a note opens the notebooks it sits in; the note itself stays in the list");
     noErrors();
   });
 
@@ -360,20 +351,20 @@ describe("sidebar", () => {
 
   test("moving to a notebook from the list opens its branch in the tree and marks it", async () => {
     await openVault({ demo: false, notes: {
-      "Work/index.md": "", "Work/Proton/index.md": "", "Work/Proton/Radar/index.md": "", "Work/Proton/Radar/Spec.md": "a spec", "Home/index.md": "", "Home/Lamp.md": "a lamp",
+      "Work/Proton/Radar/Spec.md": "a spec", "Home/Lamp.md": "a lamp",
     } });
     const active = () => ev(() => [...document.querySelectorAll("#tree .sn-tree-row.is-active[data-path]")].map((r) => r.dataset.path));
-    await ev(() => { tree.expanded.clear(); setTarget("Work/index.md"); });
-    await page().click('#board .sn-row.is-folder[data-path="Work/Proton/index.md"]');
-    await page().click('#board .sn-row.is-folder[data-path="Work/Proton/Radar/index.md"]');
-    assert.deepEqual(await active(), ["Work/Proton/Radar/index.md"], "the tree opened Work and Proton to show Radar");
+    await ev(() => { tree.expanded.clear(); setTarget("Work/"); });
+    await page().click('#board .sn-row.is-folder[data-path="Work/Proton/"]');
+    await page().click('#board .sn-row.is-folder[data-path="Work/Proton/Radar/"]');
+    assert.deepEqual(await active(), ["Work/Proton/Radar/"], "the tree opened Work and Proton to show Radar");
     // a note from another notebook, opened beside this list: its notebook's row is marked, the list's stays current
     await ev(() => openEditor("Home/Lamp.md"));
-    assert.deepEqual(await ev(() => [...document.querySelectorAll("#tree .sn-tree-row.is-holding")].map((r) => r.dataset.path)), ["Home/index.md"]);
+    assert.deepEqual(await ev(() => [...document.querySelectorAll("#tree .sn-tree-row.is-holding")].map((r) => r.dataset.path)), ["Home/"]);
     // its notebook in a folded branch: the nearest row that shows takes the mark
     await ev(() => { setTarget(null); tree.expanded.clear(); renderTree(); openEditor("Work/Proton/Radar/Spec.md"); });
-    assert.deepEqual(await ev(() => [...document.querySelectorAll("#tree .sn-tree-row.is-holding")].map((r) => r.dataset.path)), ["Work/index.md"]);
-    await ev(() => { setTarget("Work/Proton/Radar/index.md"); openEditor("Work/Proton/Radar/Spec.md"); });
+    assert.deepEqual(await ev(() => [...document.querySelectorAll("#tree .sn-tree-row.is-holding")].map((r) => r.dataset.path)), ["Work/"]);
+    await ev(() => { setTarget("Work/Proton/Radar/"); openEditor("Work/Proton/Radar/Spec.md"); });
     assert.equal(await ev(() => document.querySelectorAll("#tree .sn-tree-row.is-holding").length), 0, "a note of the list beside it marks nothing");
     await ev(() => { openEditor("Home/Lamp.md"); closeEditor(); });
     assert.equal(await ev(() => document.querySelectorAll("#tree .sn-tree-row.is-holding").length), 0, "nor does a closed note");

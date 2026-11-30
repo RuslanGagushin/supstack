@@ -312,13 +312,6 @@ button.sn-btn.sn-idle-new.is-quiet { height: var(--ctl-l); padding: 0 var(--sp-1
 .sn-list-head button.sn-btn.sn-list-sort { height: var(--ctl-s); gap: var(--sp-4); margin-inline-end: calc(var(--sp-6) * -1); padding: 0 var(--sp-6); font-size: var(--fs-ui); }
 .sn-list-sort svg { width: var(--icon-s); height: var(--icon-s); }
 .sn-list-sort .sn-list-sort-caret svg { width: var(--icon-xs); height: var(--icon-xs); }
-/* the notebook's own text, under its title: three lines that open it beside the list (board.js renderListDesc) */
-.sn-list-desc { margin: calc(var(--sp-6) * -1) 0 var(--sp-12); padding: var(--sp-6) var(--sp-8); border-radius: var(--r-s); color: var(--muted); line-height: var(--lh-ui); cursor: pointer; }
-.sn-list-desc-text { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-@media (hover: hover) { .sn-list-desc:hover { background: var(--hover-bg); color: var(--fg); } }
-.sn-list-desc.is-editing { background: var(--sel); color: var(--fg); }
-.sn-list-desc:focus { outline: none; }
-.sn-list-desc:focus-visible { box-shadow: var(--ring); }
 .sn-board.is-notes .sn-composer { margin: 0 0 var(--sp-20); }
 .sn-board.is-notes .sn-composer textarea { height: 40px; min-height: 40px; padding: var(--sp-10) var(--sp-12) var(--sp-10) calc(var(--sp-12) + var(--icon-m) + var(--sp-8)); line-height: 20px; }
 .sn-board.is-notes .sn-composer-plus { top: var(--sp-12); inset-inline-start: var(--sp-12); }
@@ -545,10 +538,3 @@ html button.is-primary:active:not([disabled]) { background: var(--cta-hover); }
 @media (forced-colors: active) {
   .sn-composer, .sn-card, :is(.sn-chip, .markdown-rendered a.tag).is-outline { border: 1px solid CanvasText; }
 }
-/* Settings › Notebooks › Move into folders…: what happens, then each move, new path over old */
-.sn-mig-facts { padding-inline-start: var(--sp-16); }
-.sn-mig-facts li + li { margin-top: var(--sp-4); }
-.sn-mig-list { list-style: none; margin-top: 0; padding: var(--sp-8) var(--sp-10); border: 1px solid var(--line); border-radius: var(--r-s); font-family: var(--font-code); font-size: var(--fs-sm); }
-.sn-mig-list li { display: flex; flex-direction: column; padding-block: var(--sp-4); }
-.sn-mig-to { color: var(--fg); overflow-wrap: anywhere; }
-.sn-mig-from, .sn-mig-more { color: var(--faint); overflow-wrap: anywhere; }

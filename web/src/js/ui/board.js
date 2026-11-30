@@ -2,15 +2,14 @@
    Board view
    ========================================================= */
 import { LANG, t } from "../core/i18n.js";
-import { baseName, debounce, plainText } from "../core/util.js";
+import { baseName, debounce } from "../core/util.js";
 import { filterActive } from "../core/board-model.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { boardModel, cardTags, makeComparator, persistBoard } from "../services/vault.js";
+import { boardModel, cardTags, isNotebook, makeComparator, persistBoard } from "../services/vault.js";
 import { $, $$, h, ic, iconBtn } from "./dom.js";
 import { defaultEcho, Menu } from "./ui.js";
 import { createCard, deleteCards, promptAddTag, promptMove, saveCurrentView } from "./actions.js";
-import { attachLongPress, cardMenu, renderRow, syncRowStates } from "./cards.js";
-import { dnd } from "./dnd.js";
+import { renderRow, syncRowStates } from "./cards.js";
 import { expandTo, markNotes, renderTree } from "./tree.js";
 import { closeEditor, openEditor, refreshNotebookPath } from "./editor.js";
 import { setSide, sideToggle } from "./shell.js";
@@ -47,8 +46,14 @@ export function openTagView(tag, push = true) {
   renderTree();
   if (innerWidth <= 820) setSide(false);
 }
+/** Show the list of a notebook (null: the top of the vault). Given a note, the list of its notebook, with the note open beside it. */
 export function setTarget(path, push = true) {
   if (path && !graph.has(path)) path = null;
+  if (path && !isNotebook(path)) {
+    setTarget(graph.parentsOf(path)[0] ?? null, push);
+    openEditor(path, { focus: false, wide: false });
+    return;
+  }
   if (path === board.target && !board.tagView && !board.view) { $("#board")?.querySelector(".sn-scroll")?.scrollTo({ top: 0 }); return; }
   if (push) board.history.push(navEntry());
   leaveTagView();
@@ -149,15 +154,12 @@ export function renderBoard(resetScroll = false) {
 }
 /** The board as a list of notes with the open note beside it (not the files, which have their own list). */
 export const isNotesLayout = () => !board.view;
-/** When moving to another list, show the notebook's own text beside its children if it has any.
-    Otherwise keep the open note if it is in the new list, or open the first non-notebook note.
+/** When moving to another list, keep the open note if it is in the new list, or open the first non-notebook note.
     On a phone the note would cover the list, so nothing opens there. */
 function openDefaultNote(model) {
   if (innerWidth <= 820) return;
-  const inList = (p) => p === board.target || model.shown.some((c) => c.path === p);
-  const keep = editor.path && inList(editor.path) ? editor.path : null;
-  const own = board.target && !board.tagView && hasText(board.target) ? board.target : null;
-  const path = own || keep || model.shown.find((c) => !c.folder)?.path;
+  const keep = editor.path && model.shown.some((c) => c.path === editor.path) ? editor.path : null;
+  const path = keep || model.shown.find((c) => !c.folder)?.path;
   // an empty list: the note's column waits empty, as Harbor's, rather than keep a note from elsewhere
   if (!path) { if (editor.path) closeEditor(); return; }
   if (path === editor.path && !editor.wide) return;
@@ -181,14 +183,9 @@ function lazyAdd(page, scroll, list, add) {
   }, { root: scroll, rootMargin: "600px" });
   sentinelObs.observe(sentinel);
 }
-/** Most notebooks are empty headings; the ones with text of their own show it under the list's title. */
-const hasText = (path) => !!vault.notes.get(path)?.body?.trim();
-const descText = (path) => plainText(vault.notes.get(path)?.body || "", 400);
-/** Notes as rows of a list: its notebooks, then its notes; a note opens beside the list. The notebook's own text is not a row
-   but its description, under the title. */
+/** Notes as rows of a list: its notebooks, then its notes; a note opens beside the list. */
 function renderRows(page, scroll, model, composer) {
   page.append(renderListHead(model));
-  if (board.target && !board.tagView && hasText(board.target)) page.append(renderListDesc(board.target));
   page.append(composer.el);
   const rows = [];
   // a list box of notes, named as the list's title says (spec A11Y-1)
@@ -260,19 +257,6 @@ function renderSortButton() {
   });
   return b;
 }
-/** The notebook's own text, three lines of it: a click opens it beside the list, a double click (or Enter) to edit. */
-function renderListDesc(path) {
-  const el = h("div", { cls: "sn-list-desc" + (editor.path === path ? " is-editing" : ""), tabindex: "0", role: "button", title: t("listDescOpen") },
-    h("span", { cls: "sn-list-desc-text", text: descText(path) }));
-  el.dataset.path = path;
-  el.addEventListener("click", () => openEditor(path, { focus: false, wide: false }));
-  el.addEventListener("dblclick", () => openEditor(path, { focus: true, edit: true, wide: false }));
-  el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); openEditor(path, { focus: true, edit: true, wide: false }); } });
-  el.addEventListener("contextmenu", (e) => cardMenu(path, null).showAtEvent(e));
-  attachLongPress(el, (ev) => cardMenu(path, null).showAtEvent(ev));
-  dnd.dropTarget(el, () => ({ path, parent: null })); // a note dropped on it goes into this notebook
-  return el;
-}
 /** What the list holds: "1 notebook · 2 notes" at its own level; with a filter, in a tag's list or cut short, how many of how many. */
 function countText(model) {
   const shown = model.shown.length, total = model.total;
@@ -284,8 +268,8 @@ function countText(model) {
     // with notebooks in it, the notes on all levels too: the number its row in the sidebar shows
     const deep = books ? graph.countBelow(board.target || null) : 0;
     // "4 notes here · 16 in all": with the total beside it, the notes at this level say they are only these
-    const here = deep > shown ? t("cardsHere", { n: notes }) : t("cardsCount", { n: notes });
-    return [books ? t("notebooksCount", { n: books }) : "", notes || !books ? here : "", deep > shown ? t("countInAll", { n: deep }) : ""].filter(Boolean).join(" · ");
+    const here = deep > notes ? t("cardsHere", { n: notes }) : t("cardsCount", { n: notes });
+    return [books ? t("notebooksCount", { n: books }) : "", notes || !books ? here : "", deep > notes ? t("countInAll", { n: deep }) : ""].filter(Boolean).join(" · ");
   }
   const count = total === shown && !model.active ? t("cardsCount", { n: total }) : t("cardsOf", { shown, n: total });
   return model.active ? t("filteredSuffix", { count }) : count;
@@ -293,7 +277,7 @@ function countText(model) {
 
 function boardSig(model) {
   return JSON.stringify([board.target, board.sort, !!board.compact, board.searchOpen, board.selectMode, board.filter, board.lang = LANG,
-    model.shown.map((c) => `${c.path}|${c.via ?? ""}|${c.folder ? 1 : 0}`), hasText(board.target || ""), model.total, model.all.skippedRepeats, model.truncated, graph.ancestry(board.target || "", makeComparator("manual"))]);
+    model.shown.map((c) => `${c.path}|${c.via ?? ""}|${c.folder ? 1 : 0}`), model.total, model.all.skippedRepeats, model.truncated, graph.ancestry(board.target || "", makeComparator("manual"))]);
 }
 export function cardSig(path) {
   const n = vault.notes.get(path);
@@ -308,9 +292,6 @@ export function patchBoard() {
   if (board.target && !graph.has(board.target)) return renderBoard();
   const model = boardModel();
   if (boardSig(model) !== board.sig) return renderBoard();
-  // the notebook's own text, as it is being written beside the list
-  const desc = $(".sn-list-desc-text", root);
-  if (desc && board.target) { const d = descText(board.target); if (desc.textContent !== d) desc.textContent = d; }
   const focused = document.activeElement?.closest?.(".sn-card")?.dataset.path;
   for (const el of $$(".sn-card", root)) {
     const p = el.dataset.path;

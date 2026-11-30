@@ -61,9 +61,9 @@ describe("the note beside the list (UI-1)", () => {
   });
 
   test("an empty notebook closes a note from elsewhere and shows the waiting column, as Harbor", async () => {
-    await openVault({ demo: false, viewport: { width: 1440, height: 900 }, openNotes: "read", notes: { "cards/Empty.md": "", "cards/Inner.md": "---\nparents: [\"[[Empty]]\"]\n---\n", "cards/Loose.md": "loose" } });
-    await ev(() => openEditor("cards/Loose.md", { focus: false, wide: false }));
-    await ev(() => setTarget("cards/Inner.md"));
+    await openVault({ demo: false, viewport: { width: 1440, height: 900 }, openNotes: "read", notes: { "Empty/.gitkeep": "", "Loose.md": "loose" } });
+    await ev(() => openEditor("Loose.md", { focus: false, wide: false }));
+    await ev(() => setTarget("Empty/"));
     await settle();
     assert.equal(await ev(() => editor.path), null);
     assert.equal(await ev(() => !!document.querySelector("#editor .sn-idle")), true);
@@ -118,7 +118,7 @@ describe("the sidebar under 1180px (UI-2)", () => {
 describe("the note over the list under 960px (UI-3)", () => {
   test("the note covers the list with ‹ its notebook, which goes back to the list", async () => {
     await openVault({ viewport: { width: 900, height: 800 }, openNotes: "read" });
-    await ev(() => setTarget("History/Roman Empire/index.md"));
+    await ev(() => setTarget("History/Roman Empire/"));
     await ev(() => openEditor("History/Roman Empire/Colosseum.md", { focus: false, wide: false }));
     await settle();
     const m = await measure();
@@ -126,7 +126,7 @@ describe("the note over the list under 960px (UI-3)", () => {
     assert.equal(await ev(() => document.querySelector("#editor a.sn-editor-back").textContent.trim()), "Roman Empire");
     await page().click("#editor a.sn-editor-back");
     await settle();
-    assert.deepEqual(await ev(() => [editor.path, board.target]), [null, "History/Roman Empire/index.md"]);
+    assert.deepEqual(await ev(() => [editor.path, board.target]), [null, "History/Roman Empire/"]);
     await resize(1000);
     await openNote();
     assert.equal((await measure()).back, false, "at 960 and over, the note is beside the list again");

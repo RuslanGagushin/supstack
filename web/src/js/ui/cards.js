@@ -4,12 +4,12 @@
 import { LANG, t } from "../core/i18n.js";
 import { baseName, norm, plainText, previewText, hueOf } from "../core/util.js";
 import { board, editor, graph, S, vault } from "../services/state.js";
-import { checklistProgress, isFolderOnly, isNotebook, linkText } from "../services/vault.js";
+import { checklistProgress, isNotebook, linkText } from "../services/vault.js";
 import { filterActive } from "../core/board-model.js";
 import { attachmentUrl, firstImage } from "../services/attachments.js";
 import { $, $$, h, ic, isMod } from "./dom.js";
 import { Menu, notice, promptModal } from "./ui.js";
-import { addNotebookDescription, createCard, deleteCards, promptAddTag, promptMove, promptNotebook, renameCard, togglePin } from "./actions.js";
+import { createCard, deleteCards, promptAddTag, promptMove, promptNotebook, renameCard, togglePin } from "./actions.js";
 import { openTagView, setLastFocused, setTarget, toggleSelect } from "./board.js";
 import { dnd } from "./dnd.js";
 import { openEditor } from "./editor.js";
@@ -223,9 +223,8 @@ export function attachLongPress(el, open) {
 }
 export function cardMenu(path) {
   const m = new Menu();
-  const notebook = isNotebook(path), noDescription = isFolderOnly(path);
+  const notebook = isNotebook(path);
   if (notebook) m.add(t("menuOpenNotebook"), "folder-open", () => setTarget(path));
-  if (noDescription) m.add(t("folderDescription"), "file-plus", () => addNotebookDescription(path));
   else m.add(t("menuEdit"), "pencil", () => openEditor(path));
   m.add(t(notebook ? "folderRename" : "menuRename"), "pencil", async () => {
     const title = await promptModal(t(notebook ? "folderRename" : "menuRename"), baseName(path));
@@ -237,10 +236,10 @@ export function cardMenu(path) {
     m.add(t("folderNewInside"), "folder-plus", () => promptNotebook(path));
   }
   m.add(t("menuMoveTo"), "folder-input", () => promptMove([{ child: path }]));
-  if (!noDescription) m.add(t("menuAddTag"), "tag", () => promptAddTag([path]));
+  if (!notebook) m.add(t("menuAddTag"), "tag", () => promptAddTag([path]));
   m.sep();
   m.add(S.pinned.includes(path) ? t("unpin") : t("pin"), S.pinned.includes(path) ? "pin-off" : "pin", () => togglePin(path));
-  if (!noDescription) m.add(t("menuCopyLink"), "link", () => { navigator.clipboard?.writeText(`[[${linkText(path)}]]`); notice(t("linkCopied")); });
+  if (!notebook) m.add(t("menuCopyLink"), "link", () => { navigator.clipboard?.writeText(`[[${linkText(path)}]]`); notice(t("linkCopied")); });
   m.sep();
   m.add(t(notebook ? "folderTrash" : "menuDelete"), "trash-2", () => deleteCards([path]), { warning: true });
   return m;

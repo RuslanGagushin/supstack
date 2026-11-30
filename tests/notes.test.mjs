@@ -152,13 +152,13 @@ describe("hierarchy", () => {
     assert.deepEqual(r, { roots: [], cards: ["B"], anc: ["B"] });
   });
 
-  test("the vault graph: a note is in its folder's notebook, a folder's index.md is the notebook, links are backlinks", async () => {
+  test("the vault graph: a note is in its folder's notebook, a folder is the notebook, links are backlinks", async () => {
     const r = await ev(async () => {
       await writeRaw("cards/Projects/Kid.md", '---\nparents:\n  - "[[Nowhere]]"\n---\n');
       setGraph(buildGraph());
-      return { ps: graph.parentsOf("cards/Projects/Kid.md"), up: graph.parentsOf("cards/Projects/index.md"), back: graph.backlinksOf("cards/Projects/Shop.md") };
+      return { ps: graph.parentsOf("cards/Projects/Kid.md"), up: graph.parentsOf("cards/Projects/"), back: graph.backlinksOf("cards/Projects/Shop.md") };
     });
-    assert.deepEqual(r, { ps: ["cards/Projects/index.md"], up: ["cards/index.md"], back: ["cards/Projects/Home.md"] }, "a parents: field from an older version means nothing");
+    assert.deepEqual(r, { ps: ["cards/Projects/"], up: ["cards/"], back: ["cards/Projects/Home.md"] }, "a parents: field from an older version means nothing");
   });
 
   test("notes are the .md files outside hidden folders and attachments/", async () => {
@@ -170,12 +170,12 @@ describe("hierarchy", () => {
     const r = await ev(async () => {
       for (const [n, created] of [["c1", "2026-01-03"], ["c2", "2026-01-01"], ["c10", "2026-01-02"]]) await writeRaw("cards/P/" + n + ".md", `---\ncreated: ${created}\n---\n`);
       setGraph(buildGraph());
-      const kids = (mode) => graph.sortedChildren("cards/P/index.md", makeComparator(mode)).map(baseName);
+      const kids = (mode) => graph.sortedChildren("cards/P/", makeComparator(mode)).map(baseName);
       return { name: kids("name"), created: kids("created"), manual: kids("manual") };
     });
     assert.deepEqual(r.name, ["c1", "c2", "c10"], "numbers sort naturally");
     assert.deepEqual(r.created, ["c1", "c10", "c2"], "newest first");
-    assert.deepEqual(r.manual, r.name, "the manual order of versions before 0.53 is by name");
+    assert.deepEqual(r.manual, r.name, "an order it doesn't know is by name");
   });
 });
 

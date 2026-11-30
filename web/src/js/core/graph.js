@@ -1,6 +1,5 @@
 /* =========================================================
-   Hierarchy graph: notes and notebooks with their parents (a notebook's folder; services/migrate-folders.js also
-   reads the parents: field of older vaults, where a note can have several), children, roots and backlinks
+   Hierarchy graph: notes and notebooks with their parents (a notebook's folder), children, roots and backlinks
    ========================================================= */
 const INFINITE_DEPTH_CAP = 64;
 export class HierarchyGraph {
@@ -39,8 +38,9 @@ export class HierarchyGraph {
     return { cards, skippedRepeats, truncated };
   }
   /**
-   * How many cards collect(target, 0) lists, without sorting them: the number beside a notebook in the sidebar and on its
-   * tile, and the "in all" of a list. Kept per graph: the vault builds a new graph when a note changes, so a count never goes stale.
+   * How many notes collect(target, 0) lists, without sorting them: the number beside a notebook in the sidebar and on its
+   * tile, and the "in all" of a list. A notebook (a folder: its path ends in "/") is not a note and is not counted.
+   * Kept per graph: the vault builds a new graph when a note changes, so a count never goes stale.
    * Breadth first, so a card counts at its shallowest level; collect's walk agrees except past INFINITE_DEPTH_CAP levels.
    */
   countBelow(target) {
@@ -55,7 +55,7 @@ export class HierarchyGraph {
       for (const p of level) {
         if (seen.has(p)) continue;
         seen.add(p);
-        n++;
+        if (!p.endsWith("/")) n++;
         if (d < INFINITE_DEPTH_CAP) for (const c of this.children.get(p) ?? []) if (this.nodes.has(c) && !seen.has(c)) next.push(c);
       }
       level = next;

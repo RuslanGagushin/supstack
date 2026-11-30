@@ -1,4 +1,4 @@
-// A large made-up vault for measuring the app (spec PERF-1): notebooks (folders, each with its index.md) nested up to
+// A large made-up vault for measuring the app (spec PERF-1): notebooks (folders) nested up to
 // four levels, notes in them, tags, wikilinks, checklists and daily notes. The same count and seed give the same vault.
 //
 //   node scripts/big-vault.mjs 10000 ../big-vault     writes the notes into that folder (it must be empty or missing)
@@ -28,7 +28,7 @@ function random(seed) {
 
 /**
  * The vault as { path: { text, mtime } }.
- * - count: how many notes (notebooks, notes and daily notes together)
+ * - count: how many notes (notes and daily notes together; the notebooks are their folders)
  * - now: the clock the dates are made from (ms)
  */
 export function bigVault(count = 10000, { seed = 1, now = Date.UTC(2026, 10, 12, 9) } = {}) {
@@ -42,7 +42,7 @@ export function bigVault(count = 10000, { seed = 1, now = Date.UTC(2026, 10, 12,
   const out = {};
   const daily = Math.round(count * 0.05);
   const notebooks = Math.max(4, Math.round(count * 0.05));
-  const notes = count - daily - notebooks;
+  const notes = count - daily;
 
   // notebooks: the first ones at the top level, each later one inside an earlier one, so the tree is up to four deep
   const books = [];
@@ -52,7 +52,6 @@ export function bigVault(count = 10000, { seed = 1, now = Date.UTC(2026, 10, 12,
     const parent = i < 4 || !parentPool.length ? null : pick(parentPool);
     const dir = parent ? `${parent.dir}/${name}` : name;
     books.push({ name, dir, depth: parent ? parent.depth + 1 : 0 });
-    out[`${dir}/index.md`] = { text: `${cap(words(int(8, 20)))}.\n`, mtime: now - int(1, 400) * 86400000 };
   }
 
   const names = [];

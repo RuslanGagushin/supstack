@@ -6,7 +6,7 @@ import { nt, t } from "../core/i18n.js";
 import { HandleFS, idb, MemoryFS } from "../services/fs.js";
 import { IS_ANDROID, IS_NATIVE, lastNative } from "../services/native.js";
 import { saveUI, UI, vault } from "../services/state.js";
-import { OLD_SETTINGS_PATH, SETTINGS_PATH } from "../services/vault.js";
+import { SETTINGS_PATH } from "../services/vault.js";
 import { $, h, ic, iconBtn } from "./dom.js";
 import { Menu, notice } from "./ui.js";
 import { applyLanguage, applyTheme, loadVault } from "./shell.js";
@@ -38,26 +38,22 @@ export async function loadCopy(fileList) {
     const rel = (f.webkitRelativePath || f.name).split("/").slice(1).join("/");
     if (!rel) continue;
     if (/\.md$/i.test(rel)) fs.add(rel, await f.text(), f.lastModified);
-    else if (rel === SETTINGS_PATH || rel === OLD_SETTINGS_PATH) fs.add(rel, await f.text(), f.lastModified); // the settings (also where they were kept before)
+    else if (rel === SETTINGS_PATH) fs.add(rel, await f.text(), f.lastModified); // the settings
     else fs.add(rel, f, f.lastModified);
   }
   await loadVault(fs);
 }
-/** The demo: notebooks are folders (a folder's index.md is its text), a folder of folders is a stack, tags cut across. */
+/** The demo: notebooks are folders, a folder of folders is a stack, tags cut across. */
 export function demoVault() {
   const fs = new MemoryFS("Demo vault", "demo");
   const now = Date.now();
   const d = (days) => now - days * 86400000;
   const note = (path, fm, body, days = 3) => fs.add(`${path}.md`, (fm ? `---\n${fm.trim()}\n---\n` : "") + body.trim() + "\n", d(days));
-  note("History/index", "", `Everything about the past.\n\nSee also [[Knowledge]].`, 20);
-  note("History/Roman Empire/index", "", `The state that existed from 27 BC.\n\nSee also [[Colosseum]].`, 12);
+  note("History/Roman Empire/Roman Empire", "", `The state that existed from 27 BC.\n\nSee also [[Colosseum]].`, 12);
   note("History/Roman Empire/Colosseum", "", `An amphitheatre for 50,000 spectators.\n\n- [x] Read about the hypogeum\n- [ ] Visit at sunrise\n\n#travel`, 0.02);
-  note("History/Roman Empire/Aqueducts/index", "tags: [engineering]", `A notebook is a folder, and this text is its index.md.\n\n- gravity-fed channels\n- arched bridges\n\n> [!tip] Try it\n> Drag a note onto a notebook to move it there. A tag finds notes in every notebook.`, 1);
+  note("History/Roman Empire/Aqueducts/Aqueducts", "tags: [engineering]", `How Rome carried water across valleys.\n\n- gravity-fed channels\n- arched bridges\n\n> [!tip] Try it\n> A notebook is a folder. Drag a note onto a notebook to move it there. A tag finds notes in every notebook.`, 1);
   note("History/Roman Empire/Aqueducts/Pont du Gard", "tags: [engineering, travel]", `A Roman aqueduct bridge in southern France, built in the 1st century AD.\n\n| Fact | Value |\n|---|---|\n| Height | 48.8 m |\n| Tiers | 3 |`, 6);
-  note("Architecture/index", "", `Buildings, bridges and the people who built them.`, 18);
   note("Architecture/Architectural Marvels", "tags: [engineering]", `The most impressive structures ever made: the [[Colosseum]], the [[Pont du Gard]].`, 9);
-  note("Knowledge/index", "", `How to learn and keep what you learn.`, 30);
-  note("Knowledge/Terms/index", "", `Short definitions worth remembering.`, 25);
   note("Knowledge/Terms/Choice paralysis", "tags:\n  - productivity\n  - definition", `When there are too many options, choosing gets harder, not easier. Instead of a decision you get endless comparison — and no progress.`, 4);
   note("Knowledge/Terms/Manual mode", "tags: [definition]", `The simplest way to test a service is to do everything by hand behind the scenes for a while.\n\nIf people pay for the manual version, automation will surely pay off. If they don't, you've saved months of development.`, 2);
   note("Knowledge/Terms/Back-of-napkin math", "tags: [definition]", `A rough estimate that's good enough to decide whether an idea is worth a closer look.\n\n==Order of magnitude beats precision.==`, 7);

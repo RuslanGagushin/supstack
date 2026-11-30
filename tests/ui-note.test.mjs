@@ -10,19 +10,20 @@ const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.st
 describe("opening a note", () => {
   test("a note opens for reading; a double click, Enter, a new note and today's note open it for editing", async () => {
     await openVault({ openNotes: "read" });
-    await ev(() => setTarget("History/index.md"));
+    await ev(() => setTarget("History/"));
     const mode = () => ev(() => [(editor.path ? baseName(editor.path) : null), editor.mode, !!document.querySelector("#editor .sn-reading")]);
-    await page().click('.sn-row[data-path="History/Roman Empire/index.md"]');
+    await page().click('.sn-row[data-path="History/Roman Empire/"]');
     await page().click('.sn-row[data-path="History/Roman Empire/Colosseum.md"]');
     assert.deepEqual(await mode(), ["Colosseum", "read", true], "a click opens to read");
     await page().dblclick('.sn-row[data-path="History/Roman Empire/Colosseum.md"]');
     assert.deepEqual((await mode()).slice(0, 2), ["Colosseum", "edit"], "a double click on the open note switches it to editing");
-    await page().click(".sn-list-desc"); // Roman Empire's own text, under the list's title
+    const other = '.sn-row[data-path="History/Roman Empire/Roman Empire.md"]';
+    await page().click(other);
     assert.deepEqual((await mode()).slice(0, 2), ["Roman Empire", "read"], "the next note opens to read again");
-    await page().focus(".sn-list-desc");
+    await page().focus(other);
     await page().keyboard.press("Enter");
     assert.equal((await mode())[1], "edit", "Enter opens it to edit");
-    await ev(() => createCard("Fresh", "History/Roman Empire/index.md", "", { open: true }));
+    await ev(() => createCard("Fresh", "History/Roman Empire/", "", { open: true }));
     assert.deepEqual((await mode()).slice(0, 2), ["Fresh", "edit"], "a new note opens to edit");
     await ev(() => openToday());
     assert.equal((await mode())[1], "edit", "so does today's note");
@@ -87,16 +88,16 @@ describe("opening a note", () => {
 
   test("on a phone the header says only \"‹ notebook\", which goes back to its list", async () => {
     await openVault({ demo: false, viewport: { width: 390, height: 800 }, notes: {
-      "Work/index.md": "", "Work/Proton/index.md": "", "Work/Proton/Invoice.md": "an invoice", "Top.md": "at the top",
+      "Work/Proton/Invoice.md": "an invoice", "Top.md": "at the top",
     } });
-    await ev(() => setTarget("Work/Proton/index.md"));
+    await ev(() => setTarget("Work/Proton/"));
     await page().click('.sn-row[data-path="Work/Proton/Invoice.md"]');
     const shownIn = (sel) => ev((s) => { const el = document.querySelector(s); return !!el && getComputedStyle(el).display !== "none"; }, sel);
     assert.equal(await page().textContent("#editor .sn-editor-back"), "Proton");
     assert.deepEqual([await shownIn("#editor .sn-editor-back"), await shownIn("#editor .sn-editor-path"), await shownIn("#editor .sn-editor-places"), await shownIn("#editor .sn-editor-close")],
       [true, false, false, false], "no path, +N or ×");
     await page().click("#editor .sn-editor-back");
-    assert.deepEqual(await ev(() => [editor.path, board.target]), [null, "Work/Proton/index.md"], "it closes the note onto its notebook's list");
+    assert.deepEqual(await ev(() => [editor.path, board.target]), [null, "Work/Proton/"], "it closes the note onto its notebook's list");
     await ev(() => { setTarget(null); openEditor("Top.md", { focus: false }); });
     assert.equal(await page().textContent("#editor .sn-editor-back"), "All notes", "a note at the top goes back to All notes");
     noErrors();
@@ -413,7 +414,7 @@ describe("the note's panel", () => {
     assert.deepEqual(p.secs, ["props", "tasks", "outline", "links", "info"]);
     assert.deepEqual(await ev(() => [$("#editor .sn-insp [data-sec=tasks] .sn-insp-count").textContent, $$("#editor .sn-insp .sn-insp-toc-item").map((b) => b.textContent)]),
       ["1/3", ["Packing"]], "the checklist's ticked boxes of all, and the note's headings");
-    await ev(() => openEditor("History/Roman Empire/Aqueducts/index.md", { focus: false }));
+    await ev(() => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md", { focus: false }));
     await settle();
     p = await panel();
     assert.deepEqual(p.secs, ["props", "links", "info"], "no checklist and no headings: those sections are left out");
@@ -472,7 +473,7 @@ describe("the note's panel", () => {
 
   test("on a phone it is a sheet from the bottom that the ⓘ button opens and the dim behind closes; nothing about the note sits under its title", async () => {
     await openVault({ openNotes: "read", viewport: { width: 390, height: 800 }, touch: true });
-    await ev(() => openEditor("History/Roman Empire/Aqueducts/index.md", { focus: false }));
+    await ev(() => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md", { focus: false }));
     await settle();
     let p = await panel();
     assert.deepEqual([p.shown, p.facts], [false, false], "no facts line under the title");
@@ -484,7 +485,7 @@ describe("the note's panel", () => {
     assert.ok(Math.abs(box.y + box.height - 800) < 2 && box.width === 390, "along the bottom edge, the screen's width");
     await page().mouse.click(195, 40); // the dim above the sheet
     assert.equal((await panel()).shown, false);
-    await ev(() => openEditor("History/Roman Empire/Aqueducts/index.md", { focus: false, edit: true }));
+    await ev(() => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md", { focus: false, edit: true }));
     await settle();
     assert.equal((await panel()).facts, false, "editing has no Properties block under the title either");
     noErrors();
@@ -509,8 +510,8 @@ describe("the side panel's properties (#26)", () => {
   });
 
   test("a child_order left from a version before 0.53 is only its YAML; the tag field's placeholder is in --faint", async () => {
-    await openVault({ demo: false, viewport: { width: 1440, height: 900 }, notes: { "Book/index.md": "---\nchild_order:\n  - \"[[Two]]\"\n  - \"[[One]]\"\n---\n", "Book/One.md": "" } });
-    await ev(() => { openEditor("Book/index.md"); if (!document.querySelector(".sn-insp")) toggleInspector(); });
+    await openVault({ demo: false, viewport: { width: 1440, height: 900 }, notes: { "Book/Book.md": "---\nchild_order:\n  - \"[[Two]]\"\n  - \"[[One]]\"\n---\n", "Book/One.md": "" } });
+    await ev(() => { openEditor("Book/Book.md"); if (!document.querySelector(".sn-insp")) toggleInspector(); });
     await H.page.waitForTimeout(300);
     const r = await ev(() => {
       const row = [...document.querySelectorAll(".sn-insp .sn-prop")].find((x) => x.querySelector(".sn-prop-key").textContent === "child_order");

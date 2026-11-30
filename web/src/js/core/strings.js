@@ -7,7 +7,7 @@ export const STR = {
     allCards: "All notes", edit: "Edit", more: "More", back: "Back", toParent: "To parent", 
     searchAndFilters: "Search and filters (Ctrl+F)", selectMode: "Select mode", selectModeOff: "Exit select mode",
     saveView: "Save this list as a view", sorting: "Sort", 
-    listDescOpen: "Open the notebook's own note", notebooksCount: ["{n} notebook", "{n} notebooks"], rowEnter: "Open notebook ({n})",
+    notebooksCount: ["{n} notebook", "{n} notebooks"], rowEnter: "Open notebook ({n})",
     sortName: "By name", sortModified: "Recently modified first", sortCreated: "Newest first",
     sortShortName: "Name", sortShortModified: "Modified", sortShortCreated: "Newest", showPreviews: "Show previews",
     composerPlaceholder: "New note…", composerHint: "Enter — create · Shift+Enter — new line · the first line becomes the title",
@@ -31,22 +31,22 @@ export const STR = {
     
     undo: "Undo", undone: "Undone: {label}", undoneAny: "Undone",
     folderNew: "New notebook…", folderNewInside: "New notebook inside…", folderName: "Notebook name", folderRename: "Rename notebook…",
-    folderDescription: "Add notebook description", folderInvalidName: "Choose a valid name. Hidden folders, the vault’s attachments folder, and index.md inside a notebook are reserved.",
+    folderInvalidName: "Choose a valid name. Hidden folders and the vault’s attachments folder are reserved.",
     folderTrashTitle: "Move notebook to Trash?", folderTrashBody: "“{name}” and everything in it, including notes, files, and subfolders, will move to Trash.",
     folderTrash: "Move to Trash", folderCancel: "Cancel", folderFailed: "Folder action failed: {msg}", folderKeepFailed: "Couldn’t keep “{name}” in Git: {msg}",
     folderSyncBusy: "Wait for Git sync to finish, then try again.", folderSaveFirst: "Save the open note first, then try again.",
     folderMissing: "The folder “{name}” no longer exists.",
     folderLinkChanged: "A file was moved, but a link in “{name}” could not be updated because the file changed on disk.",
     
-    migButton: "Move into folders…", migButtonDesc: "Once: every note with notes in it becomes a folder, and the vault switches to folders.",
-    migTitle: "Move notebooks into folders", migGo: "Move into folders", migRunning: "Moving…",
-    migNotebooks: ["{n} notebook becomes a folder, its text in index.md", "{n} notebooks become folders, their text in index.md"],
-    migMoves: ["{n} note moves", "{n} notes move"], migTags: ["{n} other parent becomes a tag", "{n} other parents become tags"],
-    migLinks: ["{n} link by path is rewritten", "{n} links by path are rewritten"], migFields: "Left out of the frontmatter: {fields}",
-    migCut: ["{n} loop of parents is cut, its parent kept as a tag", "{n} loops of parents are cut, their parents kept as tags"],
-    migBackup: "Every note that changes is copied to .supstack/backup/ first", migSync: "Git sync runs first, so the vault as it is now is a commit",
-    migMore: "…and {n} more", migDone: "Moved into folders: {n} notes changed, copies in {backup}", migFailed: "Moving into folders stopped: {msg}",
-    migSyncFailed: "Git sync failed, nothing was moved: {msg}", nothingToUndo: "Nothing to undo", 
+    
+    
+    
+    
+    
+    
+    
+    
+    nothingToUndo: "Nothing to undo", 
     cardCreated: "Created “{name}”", untitled: "Untitled",
     treeCountAll: ["{n} note on all levels", "{n} notes on all levels"],
     countInAll: "{n} in all",
@@ -74,7 +74,7 @@ export const STR = {
     tbLink: "Link to a note ([[ or Ctrl+L)", tbList: "Bulleted list", tbNum: "Numbered list", tbTask: "Checklist", tbQuote: "Quote", tbBlock: "Code block",
     k_palette: "Command palette", k_reading: "Toggle reading view (in the editor)", k_link: "Link to a note (in the editor)", k_parent: "Go to the parent notebook",
     k_click: "Focus a note · with the editor open, show it there", k_dbl: "Edit the note", k_back: "Back",
-    cmdEditTarget: "Edit the current notebook", cmdSort: "Sort: {s}", deletedUndo: "Deleted “{name}” (copy in .trash)", openShort: "Open", newShort: "New note", vaultLabel: "Vault",
+    cmdSort: "Sort: {s}", deletedUndo: "Deleted “{name}” (copy in .trash)", openShort: "Open", newShort: "New note", vaultLabel: "Vault",
     setDefaultSort: "Default sort",
     setMaxCards: "Maximum notes in a list",
     settingsShared: "Vault options are stored in the vault (.supstack/settings.json), so they go with it to your other devices.",
@@ -103,7 +103,7 @@ export const STR = {
     allCards: "Все заметки", edit: "Редактировать", more: "Ещё", back: "Назад", toParent: "К родителю", 
     searchAndFilters: "Поиск и фильтры (Ctrl+F)", selectMode: "Режим выбора", selectModeOff: "Выйти из режима выбора",
     saveView: "Сохранить список как вид", sorting: "Сортировка", 
-    listDescOpen: "Открыть заметку блокнота", notebooksCount: ["{n} блокнот", "{n} блокнота", "{n} блокнотов"], rowEnter: "Открыть блокнот ({n})",
+    notebooksCount: ["{n} блокнот", "{n} блокнота", "{n} блокнотов"], rowEnter: "Открыть блокнот ({n})",
     sortName: "По имени", sortModified: "Недавно изменённые", sortCreated: "Сначала новые",
     sortShortName: "По имени", sortShortModified: "Изменённые", sortShortCreated: "Новые", showPreviews: "Показывать начало текста",
     composerPlaceholder: "Новая заметка…", composerHint: "Enter — создать · Shift+Enter — новая строка · первая строка станет заголовком",
@@ -127,24 +127,24 @@ export const STR = {
     
     undo: "Отменить", undone: "Отменено: {label}", undoneAny: "Отменено",
     folderNew: "Новый блокнот…", folderNewInside: "Новый блокнот внутри…", folderName: "Имя блокнота", folderRename: "Переименовать блокнот…",
-    folderDescription: "Добавить описание блокнота", folderInvalidName: "Выберите допустимое имя. Скрытые папки, папка вложений хранилища и index.md внутри блокнота зарезервированы.",
+    folderInvalidName: "Выберите допустимое имя. Скрытые папки и папка вложений хранилища зарезервированы.",
     folderTrashTitle: "Переместить блокнот в корзину?", folderTrashBody: "«{name}» и всё его содержимое — заметки, файлы и подпапки — переместятся в корзину.",
     folderTrash: "В корзину", folderCancel: "Отмена", folderFailed: "Не удалось выполнить действие: {msg}", folderKeepFailed: "Не удалось сохранить «{name}» в Git: {msg}",
     folderSyncBusy: "Дождитесь окончания синхронизации с Git и повторите.", folderSaveFirst: "Сохраните открытую заметку и повторите.",
     folderMissing: "Папки «{name}» больше нет.",
     folderLinkChanged: "Файл перемещён, но ссылку в «{name}» не удалось обновить: файл изменился на диске.",
     
-    migButton: "Перевести в папки…", migButtonDesc: "Один раз: каждая заметка с заметками внутри станет папкой, и хранилище перейдёт на папки.",
-    migTitle: "Перевести блокноты в папки", migGo: "Перевести в папки", migRunning: "Переношу…",
-    migNotebooks: ["{n} блокнот станет папкой, его текст — index.md", "{n} блокнота станут папками, их текст — index.md", "{n} блокнотов станут папками, их текст — index.md"],
-    migMoves: ["{n} заметка переедет", "{n} заметки переедут", "{n} заметок переедут"],
-    migTags: ["{n} второй родитель станет тегом", "{n} других родителя станут тегами", "{n} других родителей станут тегами"],
-    migLinks: ["{n} ссылка по пути будет переписана", "{n} ссылки по пути будут переписаны", "{n} ссылок по пути будут переписаны"],
-    migFields: "Из frontmatter уберутся: {fields}",
-    migCut: ["{n} цикл родителей разорван, родитель остался тегом", "{n} цикла родителей разорваны, родители остались тегами", "{n} циклов родителей разорваны, родители остались тегами"],
-    migBackup: "Каждая изменяемая заметка сначала копируется в .supstack/backup/", migSync: "Сначала пройдёт синхронизация git, так что текущее состояние останется коммитом",
-    migMore: "…и ещё {n}", migDone: "Перевод в папки готов: изменено заметок — {n}, копии в {backup}", migFailed: "Перевод в папки прервался: {msg}",
-    migSyncFailed: "Синхронизация git не удалась, ничего не перенесено: {msg}", nothingToUndo: "Нечего отменять", 
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    nothingToUndo: "Нечего отменять", 
     cardCreated: "Создано: «{name}»", untitled: "Без названия",
     treeCountAll: ["{n} заметка на всех уровнях", "{n} заметки на всех уровнях", "{n} заметок на всех уровнях"],
     countInAll: "всего {n}",
@@ -172,7 +172,7 @@ export const STR = {
     tbLink: "Ссылка на заметку ([[ или Ctrl+L)", tbList: "Маркированный список", tbNum: "Нумерованный список", tbTask: "Чек-лист", tbQuote: "Цитата", tbBlock: "Блок кода",
     k_palette: "Палитра команд", k_reading: "Режим чтения (в редакторе)", k_link: "Ссылка на заметку (в редакторе)", k_parent: "К родительскому блокноту",
     k_click: "Выделить заметку · при открытом редакторе — показать в нём", k_dbl: "Редактировать заметку", k_back: "Назад",
-    cmdEditTarget: "Редактировать текущий блокнот", cmdSort: "Сортировка: {s}", deletedUndo: "Удалено: «{name}» (копия в .trash)", openShort: "Открыть", newShort: "Новая заметка", vaultLabel: "Хранилище",
+    cmdSort: "Сортировка: {s}", deletedUndo: "Удалено: «{name}» (копия в .trash)", openShort: "Открыть", newShort: "Новая заметка", vaultLabel: "Хранилище",
     setDefaultSort: "Сортировка по умолчанию",
     setMaxCards: "Максимум заметок в списке",
     settingsShared: "Настройки хранятся в самом хранилище (.supstack/settings.json) и переезжают вместе с ним на другие устройства.",

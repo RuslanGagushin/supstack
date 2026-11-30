@@ -32,7 +32,7 @@ describe("roles for assistive technology (A11Y-1)", () => {
     assert.equal(await ev(() => document.querySelector("#notes-btn").getAttribute("aria-current")), "page");
     const items = () => ev(() => Object.fromEntries([...document.querySelectorAll("#tree [role=treeitem]")].map((x) => [document.getElementById(x.getAttribute("aria-labelledby"))?.textContent, [x.getAttribute("aria-level"), x.getAttribute("aria-expanded"), x.getAttribute("aria-selected")]])));
     assert.deepEqual((await items()).History, ["1", "false", "false"]);
-    await ev(() => setTarget("History/index.md"));
+    await ev(() => setTarget("History/"));
     await settle();
     assert.deepEqual((await items()).History.slice(2), ["true"], "the open notebook is selected");
     await page().click('#tree [role=treeitem][data-key] .sn-tree-row:has-text("History") .sn-tree-toggle');
@@ -57,12 +57,12 @@ describe("roles for assistive technology (A11Y-1)", () => {
     assert.equal(s.multi, "false");
     assert.ok(s.options > 2);
     assert.deepEqual(s.selected, []);
-    await ev(() => openEditor("History/index.md", { focus: false }));
+    await ev(() => openEditor("This week.md", { focus: false }));
     s = await state();
-    assert.deepEqual(s.selected, ["History"], "the open note");
+    assert.deepEqual(s.selected, ["This week"], "the open note");
     await ev(() => closeEditor(true));
     assert.deepEqual((await state()).selected, [], "closed, nothing selected");
-    await ev(() => { board.selectMode = true; renderBoard(); toggleSelect("History/index.md"); toggleSelect("Knowledge/index.md"); });
+    await ev(() => { board.selectMode = true; renderBoard(); toggleSelect("History/"); toggleSelect("Knowledge/"); });
     s = await state();
     assert.equal(s.multi, "true");
     assert.deepEqual(s.selected.sort(), ["History", "Knowledge"]);
@@ -156,7 +156,7 @@ describe("the keyboard (A11Y-2)", () => {
       assert.equal(await ringShown(), true, `the focus shows after ${key}`);
     }
     await page().keyboard.press("Enter");
-    assert.equal(await ev(() => board.target), "History/index.md");
+    assert.equal(await ev(() => board.target), "History/");
     assert.equal((await focused()).name, "History", "the focus stays in the tree when the tree is drawn again");
     noErrors();
   });

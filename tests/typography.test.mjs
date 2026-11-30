@@ -65,14 +65,14 @@ describe("a row of the list (UI-22, UI-23)", () => {
     }));
     for (const r of rows) assert.deepEqual([r.order, r.oneLine], [[true, true], true], JSON.stringify(r));
     assert.deepEqual(rows.find((r) => r.title === "This week").line, ["sn-row-date", "sn-task-prog", "sn-row-tags"]);
-    await ev(() => setTarget("Templates/index.md"));
+    await ev(() => setTarget("Templates/"));
     assert.equal(await ev(() => document.querySelector('#board .sn-row[data-path="Templates/Book.md"] .sn-row-snippet')), null, "a template's empty labels and heading are not a preview");
     assert.doesNotMatch(rows.find((r) => r.title === "This week").snippet, /Packing/, "headings are left out of a preview");
   });
 
   test("a row picked has the padding and the height it had", async () => {
     await openVault({ viewport: { width: 1280, height: 900 } });
-    await ev(() => { setTarget("Templates/index.md"); closeEditor(true); });
+    await ev(() => { setTarget("Templates/"); closeEditor(true); });
     const row = () => ev(() => { const r = document.querySelector('#board .sn-row[data-path="Templates/Book.md"]'), c = getComputedStyle(r); return { picked: r.classList.contains("is-editing"), h: Math.round(r.getBoundingClientRect().height * 10) / 10, pad: c.padding, border: c.borderTopWidth }; });
     const before = await row();
     await ev(() => openEditor("Templates/Book.md", { focus: false, wide: false }));
@@ -85,9 +85,9 @@ describe("a row of the list (UI-22, UI-23)", () => {
 
 describe("the tree's counts (UI-24)", () => {
   test("All notes and every notebook count the notes on all levels below them", async () => {
-    for (const [lang, all, inside] of [["en", "16 notes on all levels", "4 notes on all levels"], ["ru", "16 заметок на всех уровнях", "4 заметки на всех уровнях"]]) {
+    for (const [lang, all, inside] of [["en", "11 notes on all levels", "4 notes on all levels"], ["ru", "11 заметок на всех уровнях", "4 заметки на всех уровнях"]]) {
       await openVault({ lang });
-      const r = await ev(() => { const rows = [...document.querySelectorAll("#tree .sn-tree-row")]; return [document.querySelector("#notes-btn").title, rows.find((x) => x.dataset.path === "History/index.md").querySelector(".sn-tree-count").title]; });
+      const r = await ev(() => { const rows = [...document.querySelectorAll("#tree .sn-tree-row")]; return [document.querySelector("#notes-btn").title, rows.find((x) => x.dataset.path === "History/").querySelector(".sn-tree-count").title]; });
       assert.deepEqual(r, [all, inside], lang);
     }
   });

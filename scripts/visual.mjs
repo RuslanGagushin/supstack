@@ -25,7 +25,7 @@ const SCREENS = [
   { name: "board-dark", theme: "dark", opts: desktop },
   { name: "note-light", theme: "light", opts: desktop, go: () => openEditor("This week.md", { focus: false, wide: true }) },
   { name: "phone-board-light", theme: "light", opts: phone },
-  { name: "phone-note-dark", theme: "dark", opts: phone, go: () => openEditor("History/Roman Empire/Aqueducts/index.md") },
+  { name: "phone-note-dark", theme: "dark", opts: phone, go: () => openEditor("History/Roman Empire/Aqueducts/Aqueducts.md") },
 ];
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });

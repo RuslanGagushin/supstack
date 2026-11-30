@@ -21,8 +21,6 @@ import { APP_ICON } from "./app-icon.js";
 import { syncButton, syncSettingsBody, syncSettingsModal } from "./sync-panel.js";
 import { openToday, outlineMenu, setFocusMode } from "./completion.js";
 import { foldNote } from "./folding.js";
-import { openFolderMigration } from "./folder-migration.js";
-import { needsFolderMigration } from "../services/migrate-folders.js";
 import { applyLayout, foldDrawer, sideIsDrawer, sideSetByHand } from "./layout.js";
 import { filesButton, openFilesView } from "./files.js";
 import { aboutBody } from "./about.js";
@@ -96,7 +94,6 @@ function commandList() {
   section(t("cmdGroupList"));
   add(t("newCard"), "plus", async () => { const title = await promptModal(t("newCard")); if (title) createCard(title, board.target, "", { open: true }); });
   add(t("folderNew"), "folder-plus", () => promptNotebook(isNotebook(board.target) ? board.target : null));
-  if (board.target) add(t("cmdEditTarget"), "pencil", () => openEditor(board.target, { focus: true, edit: true }));
   add(t("searchAndFilters").replace(/ \(.*\)$/, ""), "search", () => toggleSearch(true), "Ctrl+F");
   // one command for the four orders; the next step picks one, the current one ticked
   add(t("cmdSortPick"), "arrow-up-down", async () => {
@@ -110,7 +107,6 @@ function commandList() {
   add(t("saveView"), "bookmark-plus", saveCurrentView);
   if (board.target) add(t("pin"), "pin", () => togglePin(board.target), null, S.pinned.includes(board.target));
   add(t("revealCurrent"), "crosshair", () => revealInTree(board.target));
-  if (vault.fs && needsFolderMigration()) add(t("migTitle"), "folder-tree", openFolderMigration);
   add(t("collapseAll"), "chevrons-down-up", () => { tree.expanded.clear(); persistBoard(); renderTree(); });
   section(t("cmdGroupView"));
   add(wt("focus"), "focus", () => setFocusMode(!UI.focus), "Ctrl+Shift+F", UI.focus);
@@ -298,7 +294,6 @@ export function settingsModal(tab) {
       item(t("setDefaultSort"), null, select(S.defaultSort,
         [["name", t("sortName")], ["modified", t("sortModified")], ["created", t("sortCreated")]],
         (v) => { S.defaultSort = v; save(); })),
-      vault.fs && needsFolderMigration() && item(t("migButton"), t("migButtonDesc"), h("button", { cls: "sn-btn sn-mig-open", type: "button", text: t("migButton"), onClick: () => { close(); openFolderMigration(); } })),
       item(t("setMaxCards"), null, text(S.maxCards, "1000", (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) { S.maxCards = Math.floor(n); save(); } }, "number")),
       storedIn(),
     ]],

@@ -6,7 +6,7 @@ import * as H from "./harness.mjs";
 
 const page = () => H.page;
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
-const NOTES = { "Reading/index.md": "Things to read.\n", "Reading/Article.md": "One.\n" };
+const NOTES = { "Reading/Reading.md": "Things to read.\n", "Reading/Article.md": "One.\n" };
 const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.stack || e).join("\n"));
 async function open(userAgent = ANDROID) {
   await openNativeApp({ notes: NOTES, expose: true, userAgent });
@@ -46,7 +46,7 @@ describe("share to Supstack", () => {
     await saveTo("A new note in Reading");
     const p = "Reading/Milk and bread.md";
     assert.equal(await ev((p) => vault.notes.has(p), p), true);
-    assert.deepEqual(await ev((p) => graph.parentsOf(p), p), ["Reading/index.md"]);
+    assert.deepEqual(await ev((p) => graph.parentsOf(p), p), ["Reading/"]);
     assert.match(await ev((p) => vault.notes.get(p).body, p), /^Milk and bread\nand eggs\n$/);
     assert.equal(await ev(() => window.__shared), null, "taken once");
     noErrors();

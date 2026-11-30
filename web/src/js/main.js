@@ -1,5 +1,5 @@
 /* Supstack Standalone — a folder of Markdown notes as notebooks, in one HTML file.
-   Notebooks are the vault's folders (a folder's index.md is its text) and tags cut across them; the page shows them
+   Notebooks are the vault's folders and tags cut across them; the page shows them
    as a list and a tree, with drag & drop, multi-select and undo.
 
    Entry point: scripts/page.mjs bundles it (esbuild) into the page. The modules come in three layers,

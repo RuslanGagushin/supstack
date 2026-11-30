@@ -33,13 +33,12 @@ const isHidden = (p) => p.split("/").some((s) => s.startsWith("."));
 export function isCard(path) {
   return isMd(path) && !isHidden(path) && !inFolder(path, ATTACHMENTS);
 }
-/** A folder's own note: index.md inside it (any letter case), the notebook's description. */
-export const isIndexNote = (p) => p.includes("/") && /^index\.md$/i.test(p.slice(p.lastIndexOf("/") + 1));
-/** A notebook is a folder: in the graph, its index.md (there or not). */
-export const isNotebook = (p) => !!p && isIndexNote(p) && graph.has(p);
+/** A notebook is a folder: in the graph, the folder's path with a slash at the end ("Work/Projects/"), which no note's
+ *  path has; dirName of it is the folder. It has no text of its own: an index.md in it is a note like any other. */
+export const notebookOf = (dir) => dir + "/";
+export const isNotebookPath = (p) => !!p && p.endsWith("/");
+export const isNotebook = (p) => isNotebookPath(p) && graph.has(p);
 export const isNotebookDir = (p) => !!p && !isHidden(p) && p.toLowerCase() !== ATTACHMENTS && !inFolder(p, ATTACHMENTS);
-/** A notebook whose folder has no index.md: it is only in the graph. */
-export const isFolderOnly = (p) => isIndexNote(p) && !vault.notes.has(p);
 /** A note from its text. `cached` (from services/index-cache.js, for this same text) skips parsing the frontmatter, tags and links. */
 export function parseNote(path, raw, mtime, cached = null) {
   const { fm: fmRaw, body } = splitNote(raw);
@@ -108,18 +107,15 @@ export function linkText(path) {
   const name = baseName(path);
   return (vault.byName.get(name.toLowerCase()) || []).length > 1 ? path.replace(/\.md$/i, "") : name;
 }
-/** The notebooks: each folder is one (its index.md, there or not) in the folder above it; each note is in its folder. */
+/** The notebooks: each folder is one in the folder above it; each note is in its folder. */
 export function buildGraph() {
   const g = new HierarchyGraph();
   const cards = [...vault.notes.keys()].filter(isCard);
-  const nodeOf = new Map(); // folder -> its notebook's path
-  for (const p of cards) if (isIndexNote(p)) nodeOf.set(dirName(p), p);
-  const node = (dir) => { let n = nodeOf.get(dir); if (!n) nodeOf.set(dir, (n = dir + "/index.md")); return n; };
   const linksOf = (p) => (vault.notes.get(p)?.links ?? []).map((lp) => resolveLink(lp, p)).filter(Boolean);
   const dirs = new Set([...vault.dirs].filter(isNotebookDir));
   for (const p of cards) for (let d = dirName(p); d && !dirs.has(d); d = dirName(d)) dirs.add(d);
-  for (const d of dirs) { const up = dirName(d); g.setNode(node(d), up ? [node(up)] : [], linksOf(node(d))); }
-  for (const p of cards) { if (isIndexNote(p)) continue; const d = dirName(p); g.setNode(p, d ? [node(d)] : [], linksOf(p)); }
+  for (const d of dirs) { const up = dirName(d); g.setNode(notebookOf(d), up ? [notebookOf(up)] : []); }
+  for (const p of cards) { const d = dirName(p); g.setNode(p, d ? [notebookOf(d)] : [], linksOf(p)); }
   return g;
 }
 export function cardTags(path) { return (vault.notes.get(path)?.tags || []).map((x) => x.replace(/^#/, "").toLowerCase()); }
@@ -127,7 +123,7 @@ function sortInfo(path) {
   const n = vault.notes.get(path);
   return { name: baseName(path), mtime: n?.mtime ?? 0, ctime: n?.ctime ?? 0 };
 }
-/** A list's order: one of SORTS (by name for anything else, as the manual order of versions before 0.53). */
+/** A list's order: one of SORTS, by name for anything else. */
 export const sortMode = (mode) => (SORTS.includes(mode) ? mode : "name");
 /** Names compare as localeCompare(…, { numeric: true, sensitivity: "base" }) does, with one collator made once. */
 const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -223,7 +219,6 @@ export async function readVault(fs) {
   if (saved) {
     for (const k of ["target", "sort", "compact", "tagView", "view"]) if (saved[k] !== undefined) board[k] = saved[k];
     board.sort = sortMode(board.sort);
-    if (board.view === "tasks") board.view = null; // the agenda of versions before 0.51
     if (saved.filter) board.filter = { query: saved.filter.query || "", tags: saved.filter.tags || [], scope: saved.filter.scope === "all" ? "all" : "here" };
     board.searchOpen = !!(board.filter.query || board.filter.tags.length);
     tree.expanded = new Set(saved.treeExpanded || []);
@@ -265,20 +260,16 @@ export function followMoves(moved) {
 }
 /** The vault's settings travel with it (Git sync included): pins, saved views, card, board and note options. */
 export const SETTINGS_PATH = ".supstack/settings.json";
-export const OLD_SETTINGS_PATH = ".obsidian/plugins/supsidian/data.json"; // where versions up to 0.15 kept them; moved on first open
 async function loadSettings() {
   resetSettings(lsGet("sn-settings:" + vault.fs.name, {}));
-  let saved = null, moved = false;
+  let saved = null;
   if (vault.fs.kind !== "demo") {
-    try { saved = JSON.parse(await vault.fs.read(SETTINGS_PATH)); } catch {
-      try { saved = JSON.parse(await vault.fs.read(OLD_SETTINGS_PATH)); moved = true; } catch { /* none yet */ }
-    }
+    try { saved = JSON.parse(await vault.fs.read(SETTINGS_PATH)); } catch { /* none yet */ }
   }
   if (saved) for (const k of Object.keys(DEFAULTS)) if (saved[k] !== undefined) S[k] = saved[k];
   if (!Array.isArray(S.pinned)) S.pinned = [];
   if (!Array.isArray(S.savedViews)) S.savedViews = [];
   S.defaultSort = sortMode(S.defaultSort); S.outlineSort = sortMode(S.outlineSort);
-  if (moved) await saveSettings();
 }
 /** This device keeps a copy; a vault on disk also gets them in SETTINGS_PATH. */
 export async function saveSettings() {

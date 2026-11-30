@@ -27,7 +27,7 @@ describe("search snippets (SRCH-4)", () => {
 
 describe("search order, tags and scope (SRCH-1, SRCH-2, SRCH-3)", () => {
   const notes = {
-    "Trips/index.md": "Where to go next.\n",
+    "Trips/Trips.md": "Where to go next.\n",
     "Trips/Rome.md": "---\ntags: [travel]\n---\nThe city.\n",
     "Diary.md": "---\ntags: [travel, draft]\n---\nWe saw Rome at night.\n",
     "Trips/Guide.md": "---\ntags: [travel]\n---\n# Rome in a day\n\nStart early.\n",
@@ -49,7 +49,7 @@ describe("search order, tags and scope (SRCH-1, SRCH-2, SRCH-3)", () => {
   });
 
   test("Here searches the notebook you are in, Everywhere the whole vault", async () => {
-    await ev(() => setTarget("Trips/index.md"));
+    await ev(() => setTarget("Trips/"));
     assert.deepEqual(await titles("rome", "here"), ["Rome", "Guide"]);
     assert.deepEqual((await titles("rome", "all")).length, 4);
   });
@@ -69,8 +69,8 @@ describe("search order, tags and scope (SRCH-1, SRCH-2, SRCH-3)", () => {
 
 describe("an empty search offers the way out (#28)", () => {
   test("in a notebook, Search everywhere widens it and keeps the query; with tags on, Clear tags drops them", async () => {
-    await openVault({ demo: false, notes: { "Box/index.md": "inside", "Box/Kid.md": "nothing", "Far.md": "the aqueduct is here", "Tagged.md": "#rome only" } });
-    await ev(() => { setTarget("Box/index.md"); toggleSearch(true); });
+    await openVault({ demo: false, notes: { "Box/Box.md": "inside", "Box/Kid.md": "nothing", "Far.md": "the aqueduct is here", "Tagged.md": "#rome only" } });
+    await ev(() => { setTarget("Box/"); toggleSearch(true); });
     await H.page.fill(".sn-search-input", "aqueduct");
     await H.page.waitForTimeout(400);
     const btns = () => ev(() => [...document.querySelectorAll("#board .sn-empty-acts button")].map((b) => b.textContent));

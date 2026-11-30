@@ -4,11 +4,8 @@
 
 export const debounce = (fn, ms) => { let tm; const d = (...a) => { clearTimeout(tm); tm = setTimeout(() => fn(...a), ms); }; d.cancel = () => clearTimeout(tm); return d; };
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-/** A note's name: its file name without .md; a folder's index.md is named after its folder (the notebook it describes). */
-export const baseName = (p) => {
-  const parts = p.split("/"), file = parts.pop() || p;
-  return parts.length && parts[parts.length - 1] && /^index\.md$/i.test(file) ? parts[parts.length - 1] : file.replace(/\.md$/i, "");
-};
+/** A note's name: its file name without .md; a notebook's ("Work/Projects/", its folder with a slash) is its folder's. */
+export const baseName = (p) => (p.endsWith("/") ? p.slice(0, -1) : p).split("/").pop().replace(/\.md$/i, "");
 export const dirName = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
 /** The six hues that tell tags and notes apart (base.css --hue-*). A name always gets the same one. */
 export const HUES = ["green", "blue", "orange", "pink", "yellow", "purple"];

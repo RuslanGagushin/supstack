@@ -18,7 +18,7 @@ describe("the big vault (PERF-1)", () => {
       const notes = [...vault.notes.values()];
       return {
         notes: notes.length,
-        notebooks: notes.filter((n) => graph.childrenOf(n.path).length).length,
+        notebooks: [...graph.nodes].filter(isNotebook).length,
         deepest: Math.max(...notes.map((n) => depth(n.path))),
         tasks: notes.filter((n) => /^- \[.\] /m.test(n.body)).length,
         tagged: notes.filter((n) => n.tags.length).length,
@@ -67,7 +67,7 @@ describe("timings on 10 000 notes (PERF-2)", () => {
       const plain = await t(() => computeModel(graph, board, { cmp: makeComparator(board.sort), tagsOf: cardTags, maxCards: S.maxCards, textOf: (p) => { const n = vault.notes.get(p); return n ? n.name + "\\n" + n.raw : p; } }));
       Object.assign(board.filter, { query: "", tags: [], scope: "here" });
       // the list of the notebook that holds the most notes
-      const big = [...vault.notes.keys()].sort((a, b) => graph.childrenOf(b).length - graph.childrenOf(a).length)[0];
+      const big = [...graph.nodes].filter(isNotebook).sort((a, b) => graph.childrenOf(b).length - graph.childrenOf(a).length)[0];
       const render = await t(() => { setTarget(big); void document.querySelector("#board").offsetHeight; });
       return { open, cold, reopen, warm, poll, search, search2, plain, render, found, rows: document.querySelectorAll("#board .sn-row").length };
     });

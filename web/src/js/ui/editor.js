@@ -44,8 +44,7 @@ export function openEditor(path, o = {}) {
   $("#app").classList.toggle("editor-wide", editor.wide);
   applyLayout();
   renderEditor();
-  $$(":is(.sn-card, .sn-list-desc).is-editing").forEach((c) => c.classList.remove("is-editing"));
-  $$(`.sn-list-desc[data-path="${CSS.escape(path)}"]`).forEach((c) => c.classList.add("is-editing"));
+  $$(".sn-card.is-editing").forEach((c) => c.classList.remove("is-editing"));
   $$(`.sn-card[data-path="${CSS.escape(path)}"]`).forEach((c) => { c.classList.add("is-editing"); if (c.classList.contains("sn-row")) c.scrollIntoView({ block: "nearest" }); });
   syncRowStates();
   if (board.cardSigs) for (const p of [path, ...board.cardSigs.keys()]) if (board.cardSigs.has(p)) board.cardSigs.set(p, cardSig(p));
@@ -65,7 +64,7 @@ export function closeEditor(force = false) {
   editor.live = null;
   $("#app")?.classList.remove("editor-open", "editor-wide");
   applyLayout();
-  $$(":is(.sn-card, .sn-list-desc).is-editing").forEach((c) => c.classList.remove("is-editing"));
+  $$(".sn-card.is-editing").forEach((c) => c.classList.remove("is-editing"));
   syncRowStates();
   markOpenInTree();
   renderIdleEditor();

@@ -5,8 +5,8 @@ import { t } from "../core/i18n.js";
 import { baseName, dirName } from "../core/util.js";
 import { composeBody, dumpYaml, toStringList } from "../core/frontmatter.js";
 import { board, editor, graph, S, setGraph, vault } from "../services/state.js";
-import { buildGraph, isFolderOnly, isIndexNote, isNotebook, persistBoard, saveSettings } from "../services/vault.js";
-import { createNotebook, editFolders, moveIntoNotebook, relocateFolderItems, trashNotebook } from "../services/folder-actions.js";
+import { buildGraph, isNotebook, isNotebookPath, persistBoard, saveSettings } from "../services/vault.js";
+import { createNotebook, moveIntoNotebook, relocateFolderItems, trashNotebook } from "../services/folder-actions.js";
 import { removeNote, txn, updateFM, writeRaw } from "../services/save.js";
 import { confirmModal, notice, promptModal, suggestModal } from "./ui.js";
 import { renderBoard, setTarget } from "./board.js";
@@ -17,8 +17,7 @@ export const sanitizeTitle = (s) => s.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace
 function uniquePath(folder, title) {
   const base = (folder ? folder + "/" : "") + title;
   let p = base + ".md", i = 1;
-  // a folder's index.md is its notebook's text, never a new note's file
-  const taken = (x) => isIndexNote(x) || [...vault.allPaths, ...vault.dirs].some((y) => y.toLowerCase() === x.toLowerCase());
+  const taken = (x) => [...vault.allPaths, ...vault.dirs].some((y) => y.toLowerCase() === x.toLowerCase());
   while (taken(p)) p = `${base} ${i++}.md`;
   return p;
 }
@@ -33,14 +32,6 @@ export async function promptNotebook(parent = null) {
   try {
     const path = await createNotebook(dir);
     if (path) { setGraph(buildGraph()); setTarget(path); }
-  } catch (e) { folderError(e); }
-}
-export async function addNotebookDescription(path) {
-  try {
-    await editFolders(async (fs) => {
-      if (isFolderOnly(path) && !(await fs.exists(path))) await writeRaw(path, "");
-    });
-    openEditor(path, { edit: true });
   } catch (e) { folderError(e); }
 }
 /** A new note in the notebook `parentPath` (its folder), or beside the note `parentPath`, or at the top of the vault. */
@@ -71,7 +62,7 @@ export async function deleteCards(paths) {
       if (open && editor.path === open && !vault.notes.has(open)) closeEditor(true);
     } catch (e) { folderError(e); }
   }
-  paths = paths.filter((p) => !isIndexNote(p) && vault.notes.has(p));
+  paths = paths.filter((p) => vault.notes.has(p));
   if (!paths.length) return;
   if (paths.length > 1) {
     const ok = await confirmModal(t("confirmDeleteTitle"), t("confirmDeleteMany", { n: paths.length }), t("menuDelete"));
@@ -98,7 +89,7 @@ export async function renameCard(path, newTitle) {
   const clean = folderTitle(newTitle);
   if (clean === baseName(path)) return path;
   if (!clean || clean.startsWith(".")) { folderError(t("folderInvalidName")); return path; }
-  const dir = isIndexNote(path);
+  const dir = isNotebookPath(path);
   const from = dir ? dirName(path) : path;
   const to = `${dirName(from) ? dirName(from) + "/" : ""}${clean}${dir ? "" : ".md"}`;
   try {

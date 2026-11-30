@@ -4,7 +4,7 @@ import { emit } from "./events.js";
 import { KEEP_FILE } from "./fs.js";
 import { board, editor, graph, S, tree, undoStack, vault } from "./state.js";
 import { sync, syncHook } from "./sync.js";
-import { changeFolders, followMoves, indexPaths, isIndexNote, isNotebookDir, resolveLink, saveSettings } from "./vault.js";
+import { changeFolders, followMoves, indexPaths, isNotebookDir, isNotebookPath, notebookOf, resolveLink, saveSettings } from "./vault.js";
 
 const fileName = (p) => p.slice(p.lastIndexOf("/") + 1);
 const join = (dir, name) => dir ? `${dir}/${name}` : name;
@@ -36,7 +36,7 @@ export function createNotebook(dir) {
     await checkDestination(fs, dir);
     await fs.write(`${dir}/${KEEP_FILE}`, "");
     syncHook();
-    return `${dir}/index.md`;
+    return notebookOf(dir);
   });
 }
 
@@ -46,14 +46,14 @@ export function relocateFolderItems(paths, destination) {
     const plan = [];
     const targets = new Set();
     for (const path of paths) {
-      const directory = isIndexNote(path);
+      const directory = isNotebookPath(path);
       if (!graph.has(path) || (directory && !vault.dirs.has(dirName(path)))) continue;
       const from = directory ? dirName(path) : path;
-      if (paths.some((p) => p !== path && isIndexNote(p) && within(from, dirName(p)))) continue;
+      if (paths.some((p) => p !== path && isNotebookPath(p) && within(from, dirName(p)))) continue;
       const to = destination(from, directory);
       if (from === to) continue;
       if (directory && within(to, from)) throw new Error(t("cannotNest", { child: baseName(path), parent: fileName(dirName(to)) }));
-      if (directory ? !isNotebookDir(to) : isIndexNote(to)) throw new Error(t("folderInvalidName"));
+      if (directory && !isNotebookDir(to)) throw new Error(t("folderInvalidName"));
       if (targets.has(to.toLowerCase())) throw new Error(t("renameExists", { name: fileName(to) }));
       await checkDestination(fs, to, from);
       targets.add(to.toLowerCase());
