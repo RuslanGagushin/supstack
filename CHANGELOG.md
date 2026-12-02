@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 1.0.0
+
+- Supstack is 1.0: notebooks are folders, notes stay plain Markdown, and Git syncs the vault between Windows, macOS and Android. A notebook's name no longer breaks inside a word in a narrow list, and the design system, README and docs now describe the app as it is.
+
 ## 0.54.0
 
 - A notebook is just its folder, as in Harbor: a folder of folders is a stack, and a notebook has no text of its own — an `index.md` in it is an ordinary note, so the list no longer shows a description under its title. The one-off Move into folders… is gone, with the other upgrades from old versions. Counts of notes on all levels count only notes, not notebooks, and a link, Go to note or Recent opens the note beside its notebook's list.
