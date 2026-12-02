@@ -54,7 +54,7 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/board-dark.png" alt="The list of notes in the dark theme"><br><sub><b>Dark theme.</b> The same view, with light and dark themes following the system.</sub></td>
-    <td width="50%"><img src="docs/screenshots/notes-layout.png" alt="Inside a notebook: its description, the notebooks in it and its notes"><br><sub><b>Inside a notebook.</b> Its own text under the title and open beside the list, then the notebooks in it, then its notes.</sub></td>
+    <td width="50%"><img src="docs/screenshots/notes-layout.png" alt="Inside a notebook: its notebooks as tiles, then its notes"><br><sub><b>Inside a notebook.</b> Its notebooks as tiles, then its notes; the first note opens beside the list.</sub></td>
   </tr>
 </table>
 
@@ -74,7 +74,7 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 ### Notebooks and notes
 - **A notebook is a folder.** Every folder of the vault is a notebook and a folder of folders is a stack; a notebook has no text of its own, and an `index.md` in it is a note like any other. A note sits in exactly one notebook, its folder; **tags** cut across notebooks. *New notebook…* (in Create and the command list) makes a folder, and a notebook's ⋮ makes one inside it, renames it (its folder) or moves it to the trash with everything in it. An empty notebook gets a hidden `.gitkeep`, so Git keeps it on every device.
 - **The sidebar lists the notebooks** first, nested, with how many notes each holds; **All notes** is the top level. The branch down to the notebook you are in stays open, and the notebook of a note opened from elsewhere is marked. Tags follow, and *Recent* (folded) comes last.
-- **The list and the note side by side.** A notebook opens as a list: its title with how many notebooks and notes it holds, then the notebooks inside it as compact rows, then its notes, each with when it changed, its title, two lines of text, tags and the first image. The first note opens beside the list, as a mail app does: the arrow keys page through the notes, → and ← go into a notebook and back out, the handle between them sizes the list, and ⤢ gives the note the whole width. On phones a tap opens the note over the list.
+- **The list and the note side by side.** A notebook opens as a list: its title with how many notebooks and notes it holds, then the notebooks inside it as tiles, then its notes, each with when it changed, its title, two lines of text, tags and the first image. The first note opens beside the list, as a mail app does: the arrow keys page through the notes, → and ← go into a notebook and back out, the handle between them sizes the list, and ⤢ gives the note the whole width. On phones a tap opens the note over the list.
 - **The note's header** shows the notebooks it sits in, each one a link to its list, then **Edit** (**Done** while editing) and **⋮**, which holds the outline, focus and source modes, *Move to…* and the rest of the note's actions. On phones it is just *‹ its notebook*, Edit and ⋮.
 - Sorting (by name, recently modified or newest first; notebooks stay on top) and **saved views**, so a list you like is one tap away.
 - **Quick capture:** type into *New note…* at the top of a list to create a note in that notebook.
@@ -108,10 +108,10 @@ Supstack shows a folder of Markdown notes (a *vault*) as notebooks with a list o
 - On Android the repository lives in the app's private storage and is copied to and from the folder you picked on every sync, so the vault takes up space twice there.
 
 ### Look and keyboard
-- No top bar: a full-height sidebar holds *Go to note…*, a blue *New note* button and *Today*, the notebooks, and Files, Git sync, the vault and settings at the bottom; it folds away and each view's own bar brings it back. Inter type, the open note on a white sheet on warm grey.
+- No top bar: a full-height sidebar holds *Go to note…*, a blue *Create* button (its menu makes a note or a notebook, or opens today's note), the notebooks, and Notes, Files, Git sync, the vault and settings at the bottom; it folds away and each view's own bar brings it back. Inter type, the open note on a white sheet on cool grey.
 - Light and dark themes; English and Russian interface.
 - Emacs-flavoured details: a minibuffer with key hints, and most actions have shortcuts.
-- On phones the list fills the screen and a note opens over it with *‹ its notebook* to go back, the sidebar becomes a drawer, and the Android **Back** button closes the editor, menus and dialogs before leaving the app.
+- On phones the list fills the screen and a note opens over it with *‹ its notebook* to go back, the sidebar becomes a drawer, a bottom bar holds *Notes*, *Search* and *New note*, and the Android **Back** button closes the editor, menus and dialogs before leaving the app.
 - **Settings** has a section per group: Appearance (language, theme, the list's default sort and size), Keyboard shortcuts, Git (in the app) and About, which shows the version and checks for updates.
 
 ### Updates

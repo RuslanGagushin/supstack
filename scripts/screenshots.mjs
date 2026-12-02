@@ -34,7 +34,7 @@ await shot(await open("dark"), "board-dark.png");
 // a note opens for reading; the same note being edited shows the toolbar and the Markdown
 await shot(await open(), "editor.png", () => openEditor("This week.md", { focus: false, wide: true }));
 await shot(await open(), "editor-editing.png", () => openEditor("This week.md", { focus: false, wide: true, edit: true }));
-// a notebook with all three parts of a list: its own text, a notebook inside it (Aqueducts) and a note (Colosseum)
+// a notebook with all three parts of a list: its notebooks as tiles, a note (Colosseum) and the first note beside it
 await shot(await open(), "notes-layout.png", () => setTarget("History/Roman Empire/"));
 await shot(await open("light", devices["Pixel 7"]), "phone-board.png");
 await shot(await open("light", devices["Pixel 7"]), "phone-editor.png", () => openEditor("History/Roman Empire/Aqueducts/How aqueducts worked.md"));

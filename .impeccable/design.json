@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T14:52:38+04:00",
+  "title": "Design System: Supstack",
+  "extensions": {
+    "colorMeta": {
+      "harbor-blue": {
+        "role": "primary",
+        "displayName": "Harbor Blue",
+        "canonical": "#0061c2",
+        "tonalRamp": [
+          "oklch(15.0% 0.1023 255.7)",
+          "oklch(26.4% 0.1273 255.7)",
+          "oklch(37.9% 0.1491 255.7)",
+          "oklch(49.3% 0.1690 255.7)",
+          "oklch(60.7% 0.1517 255.7)",
+          "oklch(72.1% 0.1302 255.7)",
+          "oklch(83.6% 0.1057 255.7)",
+          "oklch(95.0% 0.0748 255.7)"
+        ]
+      },
+      "harbor-blue-night": {
+        "role": "primary",
+        "displayName": "Harbor Blue Night",
+        "canonical": "#4da1fe",
+        "tonalRamp": [
+          "oklch(15.0% 0.0959 253.0)",
+          "oklch(26.4% 0.1193 253.0)",
+          "oklch(37.9% 0.1397 253.0)",
+          "oklch(49.3% 0.1583 253.0)",
+          "oklch(60.7% 0.1421 253.0)",
+          "oklch(72.1% 0.1219 253.0)",
+          "oklch(83.6% 0.0990 253.0)",
+          "oklch(95.0% 0.0701 253.0)"
+        ]
+      },
+      "navy-ink": {
+        "role": "neutral",
+        "displayName": "Navy Ink",
+        "canonical": "#0a2540",
+        "tonalRamp": [
+          "oklch(15.0% 0.0363 251.3)",
+          "oklch(26.4% 0.0452 251.3)",
+          "oklch(37.9% 0.0529 251.3)",
+          "oklch(49.3% 0.0600 251.3)",
+          "oklch(60.7% 0.0538 251.3)",
+          "oklch(72.1% 0.0462 251.3)",
+          "oklch(83.6% 0.0375 251.3)",
+          "oklch(95.0% 0.0265 251.3)"
+        ]
+      },
+      "desk-grey": {
+        "role": "neutral",
+        "displayName": "Desk Grey",
+        "canonical": "#f9fafb",
+        "tonalRamp": [
+          "oklch(15.0% 0.0010 247.8)",
+          "oklch(26.4% 0.0013 247.8)",
+          "oklch(37.9% 0.0015 247.8)",
+          "oklch(49.3% 0.0017 247.8)",
+          "oklch(60.7% 0.0015 247.8)",
+          "oklch(72.1% 0.0013 247.8)",
+          "oklch(83.6% 0.0011 247.8)",
+          "oklch(95.0% 0.0008 247.8)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.0000 89.9)",
+          "oklch(26.4% 0.0000 89.9)",
+          "oklch(37.9% 0.0000 89.9)",
+          "oklch(49.3% 0.0000 89.9)",
+          "oklch(60.7% 0.0000 89.9)",
+          "oklch(72.1% 0.0000 89.9)",
+          "oklch(83.6% 0.0000 89.9)",
+          "oklch(95.0% 0.0000 89.9)"
+        ]
+      },
+      "panel-grey": {
+        "role": "neutral",
+        "displayName": "Panel Grey",
+        "canonical": "#f2f3f5",
+        "tonalRamp": [
+          "oklch(15.0% 0.0017 264.5)",
+          "oklch(26.4% 0.0022 264.5)",
+          "oklch(37.9% 0.0025 264.5)",
+          "oklch(49.3% 0.0029 264.5)",
+          "oklch(60.7% 0.0026 264.5)",
+          "oklch(72.1% 0.0022 264.5)",
+          "oklch(83.6% 0.0018 264.5)",
+          "oklch(95.0% 0.0013 264.5)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e3e5e7",
+        "tonalRamp": [
+          "oklch(15.0% 0.0021 247.9)",
+          "oklch(26.4% 0.0026 247.9)",
+          "oklch(37.9% 0.0030 247.9)",
+          "oklch(49.3% 0.0034 247.9)",
+          "oklch(60.7% 0.0031 247.9)",
+          "oklch(72.1% 0.0027 247.9)",
+          "oklch(83.6% 0.0022 247.9)",
+          "oklch(95.0% 0.0015 247.9)"
+        ]
+      },
+      "danger-red": {
+        "role": "accent",
+        "displayName": "Danger Red",
+        "canonical": "#c42f27",
+        "tonalRamp": [
+          "oklch(15.0% 0.1124 28.3)",
+          "oklch(26.4% 0.1398 28.3)",
+          "oklch(37.9% 0.1637 28.3)",
+          "oklch(49.3% 0.1856 28.3)",
+          "oklch(60.7% 0.1665 28.3)",
+          "oklch(72.1% 0.1429 28.3)",
+          "oklch(83.6% 0.1161 28.3)",
+          "oklch(95.0% 0.0822 28.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "A page's title: the open note's title, a phone list's heading."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles and a note's H2."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A note's card title in the list and a menu item's label."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The note's text at about 80 characters a line."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "The interface's default: rows, buttons, fields, menus."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Dates, counts, chips and key hints."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code blocks, inline code, keys and Markdown source."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1",
+        "value": "0 1px 3px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 1px 2px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent)",
+        "purpose": "A note card's lift, a raised segment, a switch knob, a page or image edge."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 4px 6px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 2px 4px -2px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent)",
+        "purpose": "A card under the pointer, and menus."
+      },
+      {
+        "name": "shadow-3",
+        "value": "0 10px 15px -3px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 4px 6px -4px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent)",
+        "purpose": "Popups, the toast and bars that float over content."
+      },
+      {
+        "name": "shadow-4",
+        "value": "0 20px 25px -5px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 8px 10px -6px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent)",
+        "purpose": "Dialogs, and the sidebar when it becomes a drawer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "dur-1",
+        "value": "120ms",
+        "purpose": "Hover, folding and small changes."
+      },
+      {
+        "name": "dur-2",
+        "value": "200ms",
+        "purpose": "Panels, bars and popups."
+      },
+      {
+        "name": "ease-standard",
+        "value": "ease-out",
+        "purpose": "The single easing curve for state changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "three-column",
+        "value": "960px"
+      },
+      {
+        "name": "phone",
+        "value": "820px"
+      },
+      {
+        "name": "inspector-dock",
+        "value": "760px"
+      },
+      {
+        "name": "filterbar-wrap",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action in a place: Create, a dialog's main button.",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Create</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:0;border-radius:12px;background:var(--cta,#0061c2);color:var(--on-accent,#fff);font-family:var(--font-ui,Inter,sans-serif);font-size:14px;font-weight:500;line-height:1;box-shadow:0 1px 3px rgba(10,37,64,.10);cursor:pointer;transition:background-color 120ms ease-out}.ds-btn-primary:hover{background:var(--cta-hover,#0054a8)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:2px}.ds-btn-primary:active{transform:translateY(.5px)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "The default labelled control in bars and rows: quiet until hovered.",
+      "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>Edit</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:12px;background:transparent;color:var(--muted,#4b5563);font-family:var(--font-ui,Inter,sans-serif);font-size:14px;font-weight:500;line-height:1;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out}.ds-btn:hover{background:var(--hover-bg,#f2f4f6);color:var(--fg,#0a2540)}.ds-btn:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:2px}.ds-btn svg{flex:none}"
+    },
+    {
+      "name": "Note Card",
+      "kind": "card",
+      "refersTo": "note-card",
+      "description": "A note in the list: a white sheet on the grey lane, ringed in blue when open.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg><h3>Draft thoughts</h3></div><p>Ideas that don’t belong anywhere yet. A notebook per project · Weekly review note.</p><div class=\"ds-card-meta\"><span>7 hours ago</span><span class=\"ds-chip\"><i class=\"ds-dot\"></i>plans</span></div></article>",
+      "css": ".ds-card{box-sizing:border-box;width:100%;padding:12px;border-radius:12px;background:var(--win,#fff);box-shadow:inset 0 0 0 1px var(--line,#e3e5e7),0 1px 3px rgba(10,37,64,.10);font-family:var(--font-ui,Inter,sans-serif);transition:box-shadow 120ms ease-out;cursor:pointer}.ds-card:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#0061c2) 30%,var(--line,#e3e5e7)),0 4px 6px -1px rgba(10,37,64,.10)}.ds-card:focus-within{box-shadow:inset 0 0 0 2px var(--accent,#0061c2),0 4px 6px -1px rgba(10,37,64,.10)}.ds-card-head{display:flex;align-items:center;gap:8px;color:var(--muted,#4b5563);min-width:0}.ds-card-head h3{margin:0;font-size:14px;font-weight:500;line-height:1.25;color:var(--ink,#061a2e);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-card p{margin:6px 0 0;font-size:12px;line-height:16px;color:var(--muted,#4b5563);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ds-card-meta{display:flex;align-items:center;gap:8px;margin-top:6px;height:18px;font-size:12px;color:var(--faint,#636a72)}.ds-chip{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:6px;background:var(--panel,#f2f3f5);color:var(--tag,#3b4654);font-size:12px;font-weight:500;line-height:1}.ds-dot{width:6px;height:6px;border-radius:50%;background:var(--hue-green-fg,#1b6a41)}"
+    },
+    {
+      "name": "Tag Chip",
+      "kind": "chip",
+      "refersTo": "tag-chip",
+      "description": "A tag anywhere: one grey plate, its hue carried by a 6px dot.",
+      "html": "<span class=\"ds-tag\"><i class=\"ds-dot\"></i>travel</span><span class=\"ds-tag\"><i class=\"ds-dot ds-dot-blue\"></i>book</span><span class=\"ds-tag\"><i class=\"ds-dot ds-dot-orange\"></i>plans</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:6px;background:var(--panel,#f2f3f5);color:var(--tag,#3b4654);font-family:var(--font-ui,Inter,sans-serif);font-size:12px;font-weight:500;line-height:1;white-space:nowrap}.ds-dot{width:6px;height:6px;border-radius:50%;background:var(--hue-green-fg,#1b6a41)}.ds-dot-blue{background:var(--hue-blue-fg,#01598f)}.ds-dot-orange{background:var(--hue-orange-fg,#94460a)}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "An included filter: the blue plate, the accent as its text, a check.",
+      "html": "<button class=\"ds-filter\"><svg viewBox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>engineering</button>",
+      "css": ".ds-filter{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:0;border-radius:6px;background:var(--accent-soft,#e7f3fe);color:var(--accent-ink,#0061c2);font-family:var(--font-ui,Inter,sans-serif);font-size:12px;font-weight:500;line-height:1;cursor:pointer}.ds-filter:hover{background:var(--accent-soft,#e7f3fe);color:var(--accent-ink,#0061c2)}.ds-filter:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:2px}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Go to note: a grey field with its key, the edge turning blue on focus.",
+      "html": "<label class=\"ds-field\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input value=\"\" placeholder=\"Go to note…\"/><kbd>Ctrl+O</kbd></label>",
+      "css": ".ds-field{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px;box-sizing:border-box;background:var(--bg,#f9fafb);border:1px solid var(--line,#e3e5e7);border-radius:8px;color:var(--faint,#636a72);font-family:var(--font-ui,Inter,sans-serif)}.ds-field:focus-within{border-color:var(--accent,#0061c2);box-shadow:0 0 0 2px var(--accent,#0061c2)}.ds-field svg{flex:none}.ds-field input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--fg,#0a2540);font-family:inherit;font-size:14px}.ds-field input::placeholder{color:var(--faint,#636a72)}.ds-field kbd{flex:none;font-family:var(--font-code,\"JetBrains Mono\",monospace);font-size:12px;color:var(--faint,#636a72)}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "A grey track whose chosen segment is a raised paper plate.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button class=\"ds-seg-item\" role=\"tab\" aria-selected=\"false\">Day</button><button class=\"ds-seg-item is-active\" role=\"tab\" aria-selected=\"true\">Week</button><button class=\"ds-seg-item\" role=\"tab\" aria-selected=\"false\">Month</button></div>",
+      "css": ".ds-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:8px;background:var(--panel,#f2f3f5);font-family:var(--font-ui,Inter,sans-serif)}.ds-seg-item{height:28px;min-width:24px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--muted,#4b5563);font-family:inherit;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer}.ds-seg-item:hover{color:var(--fg,#0a2540)}.ds-seg-item.is-active{background:var(--win,#fff);color:var(--ink,#061a2e);box-shadow:0 1px 3px rgba(10,37,64,.10)}.ds-seg-item:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:2px}"
+    },
+    {
+      "name": "Context Menu",
+      "kind": "nav",
+      "refersTo": "menu",
+      "description": "A floating paper plate: 6px items, one checked, one destructive.",
+      "html": "<div class=\"ds-menu\" role=\"menu\"><button class=\"ds-menu-item\" role=\"menuitem\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg><span>Open</span><kbd>Enter</kbd></button><button class=\"ds-menu-item is-checked\" role=\"menuitem\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg><span>Wide list</span></button><div class=\"ds-menu-sep\"></div><button class=\"ds-menu-item is-warn\" role=\"menuitem\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h18\"/><path d=\"M8 6V4h8v2\"/><path d=\"M19 6l-1 14H6L5 6\"/></svg><span>Move to trash</span></button></div>",
+      "css": ".ds-menu{width:210px;box-sizing:border-box;padding:4px;background:var(--win,#fff);border:1px solid var(--line,#e3e5e7);border-radius:8px;box-shadow:0 4px 6px -1px rgba(10,37,64,.10),0 2px 4px -2px rgba(10,37,64,.10);font-family:var(--font-ui,Inter,sans-serif);font-size:14px}.ds-menu-item{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--fg,#0a2540);font-family:inherit;font-size:14px;text-align:left;cursor:default}.ds-menu-item:hover{background:var(--sel,#eef0f3)}.ds-menu-item:focus-visible{background:var(--sel,#eef0f3);outline:2px solid var(--accent,#0061c2);outline-offset:-2px}.ds-menu-item svg{flex:none;color:var(--muted,#4b5563)}.ds-menu-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-menu-item kbd{font-family:var(--font-code,\"JetBrains Mono\",monospace);font-size:12px;color:var(--faint,#636a72)}.ds-menu-item.is-warn,.ds-menu-item.is-warn svg{color:var(--todo,#c42f27)}.ds-menu-sep{height:1px;margin:4px -4px;background:var(--line,#e3e5e7)}"
+    },
+    {
+      "name": "Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "A paper sheet over a 28% scrim: 16px corners, one blue main button.",
+      "html": "<div class=\"ds-dialog\" role=\"dialog\" aria-modal=\"true\"><h2>Move note</h2><p class=\"ds-dialog-text\">Draft thoughts moves to the notebook you pick; links that name it by path follow.</p><div class=\"ds-dialog-buttons\"><button class=\"ds-dialog-btn\">Cancel</button><button class=\"ds-dialog-btn is-primary\">Move</button></div></div>",
+      "css": ".ds-dialog{box-sizing:border-box;width:340px;padding:14px;background:var(--win,#fff);border:1px solid var(--line,#e3e5e7);border-radius:16px;box-shadow:0 20px 25px -5px rgba(10,37,64,.10),0 8px 10px -6px rgba(10,37,64,.10);font-family:var(--font-ui,Inter,sans-serif)}.ds-dialog h2{margin:0 0 12px;font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.02em;color:var(--ink,#061a2e)}.ds-dialog-text{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted,#4b5563)}.ds-dialog-buttons{display:flex;justify-content:flex-end;gap:8px}.ds-dialog-btn{height:36px;padding:0 16px;border:1px solid var(--line,#e3e5e7);border-radius:8px;background:var(--win,#fff);color:var(--fg,#0a2540);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer}.ds-dialog-btn:hover{background:var(--hover-bg,#f2f4f6)}.ds-dialog-btn:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:2px}.ds-dialog-btn.is-primary{background:var(--cta,#0061c2);border-color:var(--cta,#0061c2);color:var(--on-accent,#fff)}.ds-dialog-btn.is-primary:hover{background:var(--cta-hover,#0054a8)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Super Stack of notes and notebooks",
+    "overview": "The interface is a desk with a neat stack on it: white sheets on folders, folders on folders, all resting on one cool grey surface. The note is paper, the notebook is a folder, and the app is the desk — a frame of greys and hairlines that never competes with what is written. The stack is the product: notebooks nested inside notebooks, loose notes laid on top, one sheet open at a time beside the pile.\n\nThe system is quiet, exact and unhurried. Nothing is decorated to look expensive: no gradients, no glass, no glow, no pill-shaped chrome. Structure is drawn with a hairline and a single step of tone; depth exists only where something has left the desk — a menu, a dialog, a toast, a card under the pointer. Colour is reserved for content: the six hues of tags and the red of what destroys. The interface itself speaks in one blue, and only to say what is current, focused, linked or in progress.\n\nThe look follows Harbor (one white page in columns, navy ink, cool blue-grey surfaces, Inter throughout), stays visually identical on Windows, macOS and Android, and is enforced by tests rather than taste alone: five type sizes, a closed variable palette, measured contrast in both themes. Density is comfortable but decisive — 48px top bars, 12px card padding, 24px page gutters — and the note's text is set at 16px on a 24px line at about 80 characters, because reading is the work.",
+    "keyCharacteristics": [
+      "White paper on a cool grey desk; hairlines instead of shadows at rest.",
+      "One blue for interface state; colour for content only.",
+      "Inter for everything written, JetBrains Mono for code and keys.",
+      "Flat surfaces, floating paper: four shadow steps, used only when something floats.",
+      "Rectangular plates and corners from 6 to 16px; pills only where nothing is a control.",
+      "Reading and editing draw the same page in the same place."
+    ],
+    "rules": [
+      {
+        "name": "The One Pen Rule",
+        "body": "Blue is the app's own voice, not decoration. It marks what is linked, focused, selected, included or in progress — and the one primary action in a place. If a surface is blue and none of those is true, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Is Content Rule",
+        "body": "Hue belongs to what the person wrote: tags. Chrome — sidebar, bars, menus, buttons, cards — stays grey and navy. A tag shows its hue as a dot, never as its text or plate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Faint Stays On Paper Rule",
+        "body": "--faint clears 4.5:1 on Desk Grey and Paper only. On --panel, --sel or --hover-bg, step up to --muted; the tests measure it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Does One Thing Rule",
+        "body": "Red means destruction, error or invalidity. It is never a highlight, a category or emphasis.",
+        "section": "colors"
+      },
+      {
+        "name": "The Five Sizes Rule",
+        "body": "The interface uses 12, 14, 16, 20 and 24px and nothing else; tests/typography.test.mjs measures them on the page. A note's own headings are the one document exception (24, 20, 18, 16).",
+        "section": "typography"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Inter is embedded and used for the interface and the notes, so a vault looks the same on every device. Do not introduce a second text face for expression.",
+        "section": "typography"
+      },
+      {
+        "name": "The Title Is Tight Rule",
+        "body": "Titles at 24px carry −0.02em tracking and a 1.25 line; body text carries none and a 1.5 line. The contrast between the two is the page's hierarchy.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Line Rule",
+        "body": "The list's bar and the note's head share 48px and a hairline. A new bar aligns to that line or it does not exist.",
+        "section": "layout"
+      },
+      {
+        "name": "The 40px Finger Rule",
+        "body": "Every tap target is at least 40px on a touch screen, even when its visible mark is 16px.",
+        "section": "layout"
+      },
+      {
+        "name": "The Desk Stays Still Rule",
+        "body": "Switching a note between reading and editing moves nothing: every line stays within a pixel or two of where the other view draws it. Layout must serve that, not fight it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Sheet Rule",
+        "body": "A surface at rest is flat: a hairline, a tone, or both. If a resting card needs a shadow to be seen, the layout or the tone is wrong.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Floating Keeps Its Edge Rule",
+        "body": "Menus, dialogs and popups keep their 1px hairline even with a large shadow; the line is the edge, the shadow is the lift.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Concentric Corner Rule",
+        "body": "A child 4px inside a 12px surface gets 8px. A 6px item inside an 8px menu gets 4px of visual inset. Corners nest; they do not fight.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Rectangle Rule",
+        "body": "Plates are rectangles with 6–16px corners. Pills are reserved for things that are not controls: the switch, progress and the note panel's grab handle.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do add every new colour, size, spacing, radius, shadow, layer and duration to base.css as a variable first; components name variables only, and npm test enforces it.",
+      "Do draw structure with a 1px hairline and one step of tone; use a shadow only when something floats.",
+      "Do keep Harbor Blue for interface state — link, focus, current, included, progress, primary action — and content hues for tags.",
+      "Do keep the five type sizes, the 1.5 line for text, and −0.02em on 24px titles.",
+      "Do gate hover behind @media (hover: hover), give every Tab stop a 2px accent focus, and keep touch targets at 40px.",
+      "Do keep reading and editing on the same metrics, and keep the list's bar and the note's head on the 48px line.",
+      "Do measure contrast in both themes: 4.5:1 for text, 3:1 for large text, and never put --faint on a plate."
+    ],
+    "donts": [
+      "Don't use gradients, glass, glow or neon. Marketing gloss is a named rejection: this is a notes app, not a landing page.",
+      "Don't make chips, buttons, fields or rows pill-shaped, and don't push corners past 16px. “Pill everything” is a named rejection.",
+      "Don't tint chrome with a content hue, or use red for anything but destruction, error and invalidity.",
+      "Don't put a shadow under a surface at rest, or drop the hairline from something that floats.",
+      "Don't write raw hex, pixel spacing, radii, shadows, z-index or durations in a component rule.",
+      "Don't uppercase anything except the small section labels; don't introduce a second text face.",
+      "Don't use an emoji where a Lucide icon exists, or mix icon stroke weights."
+    ]
+  }
+}

@@ -60,7 +60,7 @@
 @media (hover: hover) { .sn-card:hover { box-shadow: 0 0 0 1px var(--line-hover), var(--shadow-2); } }
 
 
-/* Parent chips: Properties-panel pills */
+/* Mention chips: the note's links and unlinked mentions */
 
 /* Card text */
 .sn-mark { background: var(--flash); color: inherit; border-radius: 2px; }

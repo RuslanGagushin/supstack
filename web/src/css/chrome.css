@@ -41,8 +41,6 @@
 /* the placeholder in the palette, not the browser's grey: --faint on the panel's own ground, --muted on a hovered row's plate */
 .sn-prop-input::placeholder { color: var(--faint); opacity: 1; }
 @media (hover: hover) { .sn-prop:hover .sn-prop-input::placeholder { color: var(--muted); } }
-/* the notes of child_order, first to last, wrapping like the other chips */
-.sn-prop-order { display: flex; flex-wrap: wrap; gap: var(--sp-4); min-width: 0; }
 .sn-editor-text { width: 100%;
   border: 0;
 }
@@ -87,7 +85,7 @@
 .suggestion-icon svg { width: var(--icon-m); height: var(--icon-m); }
 .suggestion-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggestion-note { font-size: var(--fs-sm); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
-/* text and date prompts: the same popup with a title, a field, and for dates a preview and the calendar */
+/* text prompts: the same popup with a title and a field */
 .prompt.mod-ask { width: min(460px, calc(100vw - 32px)); }
 .suggestion-group { padding: var(--sp-8) var(--sp-12) var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--faint); }
 .suggestion-group:not(:first-child) { margin-top: var(--sp-6); border-top: 1px solid var(--line); }

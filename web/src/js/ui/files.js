@@ -172,7 +172,7 @@ export function openFilesView(push = true) {
   setTimeout(() => $(".fv-list")?.focus({ preventScroll: true }), 0);
 }
 export function filesButton() {
-  // a place in the sidebar's navigation, under Notes and the agenda (as Harbor's Files)
+  // a place in the sidebar's navigation, under Notes (as Harbor's Files)
   const b = h("button", { id: "files-btn", type: "button", cls: "sn-btn wb-files", "aria-label": fvt("files") }, ic("", "files"), h("span", { cls: "wb-label", text: fvt("files") }));
   b.addEventListener("click", () => (board.view === "files" ? goBack() : openFilesView()));
   b.title = keyText(fvt("filesHint") + " · Ctrl+Shift+E");

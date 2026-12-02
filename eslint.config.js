@@ -4,7 +4,7 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-  { ignores: ["web/src/vendor/**", "web/supstack.html", "dist/**", "src-tauri/**", "tauri-plugin-vault/**", "node_modules/**"] },
+  { ignores: ["web/src/vendor/**", "web/supstack.html", "dist/**", "src-tauri/**", "tauri-plugin-vault/**", "node_modules/**", ".claude/**", ".github/**"] },
   js.configs.recommended,
   {
     rules: {

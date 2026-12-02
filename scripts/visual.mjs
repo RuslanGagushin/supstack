@@ -1,4 +1,4 @@
-// Visual check: eight key screens of the demo vault, in headless Chrome, against the pictures in tests/visual/.
+// Visual check: five key screens of the demo vault, in headless Chrome, against the pictures in tests/visual/.
 //   npm run visual              compares; exits 1 and writes <name>.diff.png (red = changed) next to the baseline when a screen moved
 //   npm run visual -- --update  takes the pictures again (do it when a change to the look is meant, and look at the result)
 // Not part of `npm test`: pixels depend on the machine's fonts, so the pictures are for the machine that made them and this is a local

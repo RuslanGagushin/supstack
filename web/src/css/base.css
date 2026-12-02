@@ -11,9 +11,8 @@ body.theme-dark {
   --ink:#f0f2f4; --cta:#0061c2; --cta-hover:#0054a8; --hover-bg:#22272e;
   --tag:#c9ced4; --tbl-head:#20242a; --tbl-head-line:#2a2e34;
   --panel-strong:#2f3540; --line-strong:#353a42;
-  --hue-green-fg:#8fd4a8; --hue-blue-fg:#90c4f1; --hue-orange-bg:#3a2a1a; --hue-orange-fg:#f0b47a;
+  --hue-green-fg:#8fd4a8; --hue-blue-fg:#90c4f1; --hue-orange-fg:#f0b47a;
   --hue-pink-fg:#f2a3c0; --hue-yellow-fg:#e8cd6e; --hue-purple-fg:#c6b2f5;
-  --due-bg:#3f1f1e; --due-fg:#ff9d94;
   --l2:#e3a46f; --l3:#c39cf0; --l7:#e2c162; --l8:#78c6d4;
   --todo:#ff7c70; --danger-fill:#c42f27; --accent-ink:#4da1fe; --img-edge:#ffffff1a;
   --list-bg: var(--bg);
@@ -36,10 +35,9 @@ body {
   --list-bg: var(--panel);
   /* a pinned notebook's star (Harbor's amber) */
   --star: #e8a200;
-  /* the six hues of tags and notes (a plate and its text), and red for what is due or overdue (restyle, colours) */
-  --hue-green-fg:#1b6a41; --hue-blue-fg:#01598f; --hue-orange-bg:#fdeee0; --hue-orange-fg:#94460a;
+  /* the six hues of tags, each a text colour drawn as a dot on the chip (a note or notebook has no colour of its own) */
+  --hue-green-fg:#1b6a41; --hue-blue-fg:#01598f; --hue-orange-fg:#94460a;
   --hue-pink-fg:#a12a55; --hue-yellow-fg:#7a5600; --hue-purple-fg:#5a3db0;
-  --due-bg:#fde8e6; --due-fg:#a8251e;
   --l2:#9a5524; --l3:#7a3fb0; --l7:#946500; --l8:#1d7385; --todo:#c42f27;
   /* text and marks on --accent, --cta and --todo fills; --paper is the white of a page (a PDF, the switch knob), the same in both themes */
   --on-accent: #fff; --paper: #fff;
@@ -69,7 +67,8 @@ body {
   --sp-20: 20px; --sp-24: 24px; --sp-32: 32px; --sp-40: 40px; --sp-48: 48px;
   /* The corner scale, the only radii in the styles (besides circles, 50%, and 1–2px hairlines):
      xs for tiny inline things (kbd, inline code), s for small controls (fields, rows, menu items, a floating bar's buttons),
-     m for surfaces (cards, menus, popups, the note's sheet) and labelled buttons, l for dialogs, pill for counts and the switch.
+     m for surfaces (cards, menus, popups, the note's sheet) and labelled buttons, l for dialogs, pill for the switch, progress
+     and the note panel's grab handle.
      An item 4px inside an m surface is s (12 = 8 + 4), so the corners stay concentric. */
   --r-xs: 6px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-pill: 999px;
 

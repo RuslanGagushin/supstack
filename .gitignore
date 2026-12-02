@@ -7,3 +7,7 @@ node_modules
 /reports/
 /research_notes/
 tests/visual/*.diff.png
+
+# Impeccable: local runtime state; PRODUCT.md, DESIGN.md and .impeccable/config.json are shared
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json

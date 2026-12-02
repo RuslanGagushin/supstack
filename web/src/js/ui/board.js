@@ -209,17 +209,20 @@ function renderRows(page, scroll, model, composer) {
 /** Tiles as wide as their longest word needs (#23): a name wraps onto a second line between words, and a word too long for
    a tile makes the grid fit fewer to a row instead of being cut. Within a 96–200px tile, with the tile's own sides (10px each, so three tiles fit a 360px list). */
 const measureCtx = document.createElement("canvas").getContext("2d");
-function fitTiles(box) {
+function fitTiles(box, refit = true) {
   const titles = [...box.querySelectorAll(":scope > .is-folder .sn-row-title")];
   if (!titles.length || !titles[0].isConnected || !measureCtx) return;
-  // measured in a fallback font the names come out wider: measure again once the page's own font is in
-  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => fitTiles(box));
   const st = getComputedStyle(titles[0]);
-  measureCtx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+  const spec = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+  measureCtx.font = spec;
   let widest = 0;
   for (const x of titles) for (const w of x.textContent.split(/\s+/)) widest = Math.max(widest, measureCtx.measureText(w).width);
   const tile = getComputedStyle(titles[0].closest(".is-folder")), sides = parseFloat(tile.paddingLeft) + parseFloat(tile.paddingRight) + 2;
   if (widest) box.style.setProperty("--tile-min", Math.min(200, Math.max(96, Math.ceil(widest + sides))) + "px");
+  // The first measurement can run before the page's own font is in: the face starts loading on the first layout, so
+  // "loaded" up to that point says nothing about what the canvas just measured with. Load the face for this spec, then
+  // measure once more, so a name is never broken inside a word by a fallback font's narrower glyphs.
+  if (refit && document.fonts?.load) document.fonts.load(spec, titles[0].textContent).then(() => { if (box.isConnected) fitTiles(box, false); }, () => {});
 }
 /** The top of the list of notes: the card (or tag) it lists and how many notebooks and notes it shows. */
 function renderListHead(model) {

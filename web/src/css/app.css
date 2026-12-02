@@ -1,7 +1,7 @@
 /* ==========================================================
    App style: the layout of the windows and the parts that sit in them
-   warm grey sidebar with search, a blue pill for new cards and the vault at the bottom;
-   Inter everywhere but code; white notes on grey; neutral ink instead of outline-level colours.
+   cool grey sidebar with search, a blue Create button and the vault at the bottom;
+   Inter everywhere but code; white notes on grey lanes; navy ink instead of outline-level colours.
    ========================================================== */
 
 /* Layout: the sidebar runs full height beside the board and the note; there is no top bar (row 1 stays empty) */
@@ -150,13 +150,11 @@ button.clickable-icon.wb-icon { width: 34px; height: var(--ctl-l); border-radius
 .sn-board .sn-topbar .clickable-icon:where(:not(.sn-seg > *)).is-active, .sn-editor .sn-editor-head .clickable-icon.is-active { background: var(--panel); color: var(--ink); }
 .sn-page { padding: var(--sp-14) var(--sp-24) var(--sp-48); }
 
-/* Cards: white notes on the grey, parent above the title, muted preview, pill tags */
+/* Cards: white notes on the grey lane, a quiet icon and title, a muted preview, tag chips */
 @media (hover: hover) { .sn-card:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--faint) 50%, var(--line)), var(--shadow-2); } }
 .sn-card.is-editing { box-shadow: var(--ring); }
 .sn-card:focus:not(.is-picked), .sn-card:focus-visible { box-shadow: var(--ring); }
 .sn-card.is-picked { box-shadow: var(--ring); background: color-mix(in srgb, var(--accent-soft) 60%, var(--win)); }
-/* the head's markers: children (a board inside, "layers") and several parents ("copy", like a mirror) — shapes, no new colour */
-/* card faces: full, compact (a few lines), title only */
 .sn-filterbar { padding: var(--sp-8) var(--sp-24); }
 .sn-board .sn-filter-btn, .sn-board .sn-filterbar > .clickable-icon { height: var(--ctl-l); border-radius: var(--r-s); }
 
@@ -536,5 +534,5 @@ html button.is-primary:active:not([disabled]) { background: var(--cta-hover); }
 
 /* ---------- Forced colours (Windows high contrast): box-shadows are dropped there, so the surfaces whose only edge is a shadow ring get a real one */
 @media (forced-colors: active) {
-  .sn-composer, .sn-card, :is(.sn-chip, .markdown-rendered a.tag).is-outline { border: 1px solid CanvasText; }
+  .sn-composer, .sn-card { border: 1px solid CanvasText; }
 }

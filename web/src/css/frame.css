@@ -50,7 +50,7 @@ button.clickable-icon.wb-icon { padding: 0; }
 .sn-card-icon { flex: 0 0 auto; display: inline-flex; align-self: center; color: var(--muted); }
 .sn-card-icon svg { stroke-width: var(--icon-stroke); width: var(--icon-s); height: var(--icon-s); }
 .sn-chips { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
-/* ---------- Chips: tags, dates, filters and notebooks; one pill in two sizes and a few tones (and #tags in a note's text).
+/* ---------- Chips: tags, filters and links to notes and mentions; one plate in two sizes (and #tags in a note's text).
    24px for the chips that are controls (filters, the tag cloud), .is-s (20px) for the ones in a row or a line of text. */
 :is(.sn-chip, .markdown-rendered a.tag) {
   display: inline-flex; align-items: center; gap: var(--sp-4); max-width: 100%; min-width: 0; height: var(--ctl-s); padding: 0 var(--sp-8);
@@ -66,10 +66,6 @@ button.clickable-icon.wb-icon { padding: 0; }
 @media (hover: hover) { :is(button.sn-chip, a.sn-chip, .sn-chip.is-link, .markdown-rendered a.tag):hover { background: color-mix(in srgb, var(--panel) 80%, var(--fg) 10%); color: var(--fg); } }
 :is(.sn-chip, .markdown-rendered a.tag).is-accent { background: var(--accent-soft); color: var(--accent-ink); }
 @media (hover: hover) { :is(.sn-chip, .markdown-rendered a.tag).is-accent:hover { background: var(--accent-soft); color: var(--accent-ink); } }
-:is(.sn-chip, .markdown-rendered a.tag).is-danger { background: var(--due-bg); color: var(--due-fg); font-weight: var(--fw-semibold); }
-@media (hover: hover) { :is(.sn-chip, .markdown-rendered a.tag).is-danger:hover { background: var(--due-bg); color: var(--due-fg); font-weight: var(--fw-semibold); } }
-:is(.sn-chip, .markdown-rendered a.tag).is-warn { background: var(--hue-orange-bg); color: var(--hue-orange-fg); }
-@media (hover: hover) { :is(.sn-chip, .markdown-rendered a.tag).is-warn:hover { background: var(--hue-orange-bg); color: var(--hue-orange-fg); } }
 /* a tag's hue, the same wherever it shows (util.js hueOf): a dot on the chip's grey plate, as in the sidebar's tags.
    The plate stays --panel and the text --tag, so every tag reads the same and the hue never carries the text's contrast */
 :is(.sn-chip, .markdown-rendered a.tag)[class*="hue-"]::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
@@ -79,12 +75,6 @@ button.clickable-icon.wb-icon { padding: 0; }
 :is(.sn-chip, .markdown-rendered a.tag).hue-pink { --dot: var(--hue-pink-fg); }
 :is(.sn-chip, .markdown-rendered a.tag).hue-yellow { --dot: var(--hue-yellow-fg); }
 :is(.sn-chip, .markdown-rendered a.tag).hue-purple { --dot: var(--hue-purple-fg); }
-:is(.sn-chip, .markdown-rendered a.tag).is-outline { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
-/* an outlined tag keeps its dot: the same tag has the same colour, plate or outline (a tag a task takes from its note) */
-:is(.sn-chip, .markdown-rendered a.tag).is-struck { text-decoration: line-through; }
-/* a parent that is not in the vault: drawn dashed, and not a link */
-:is(.sn-chip, .markdown-rendered a.tag).is-missing { background: transparent; outline: 1px dashed var(--faint); outline-offset: -1px; color: var(--muted); cursor: default; }
-@media (hover: hover) { :is(.sn-chip, .markdown-rendered a.tag).is-missing:hover { background: transparent; outline: 1px dashed var(--faint); outline-offset: -1px; color: var(--muted); cursor: default; } }
 .sn-chip-x { display: inline-flex; margin-inline-start: var(--sp-2); margin-inline-end: calc(var(--sp-4) * -1); opacity: .55; border-radius: 50%; }
 @media (hover: hover) { .sn-chip-x:hover { opacity: 1; background: var(--panel); } }
 .sn-composer:focus-within { box-shadow: var(--ring); }
