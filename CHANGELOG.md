@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 1.1.3
+
+- A new app icon: three layers stacked on a soft plate, on Windows, macOS and Android.
+
 ## 1.1.2
 
 - The note list now fills the screen on Android phones while respecting the device safe area.
