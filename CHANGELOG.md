@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 1.1.1
+
+- The formatting bar now stays visible above the on-screen keyboard on Android.
+
 ## 1.1.0
 
 - A new phone interface for editing, in the spirit of Obsidian 1.16's: the formatting bar now sits at the bottom, on top of the keyboard. Aa opens headings, bold, italic, strikethrough, highlight, code, link, footnote and lists; the block pad has a cross that moves the caret (or the selection), keys to indent and move lines, and inserts dividers, callouts, code and math blocks, embeds and tables; in a table it turns into the table's pad, with rows and columns added, moved, duplicated, aligned and deleted. The paperclip takes a photo with the camera or attaches photos and files.
