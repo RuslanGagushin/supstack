@@ -36,6 +36,8 @@ export class Menu {
   add(title, iconName, onClick, o = {}) { this.items.push({ title, icon: iconName, onClick, ...o }); return this; }
   sep() { if (this.items.length && this.items[this.items.length - 1] !== "sep") this.items.push("sep"); return this; }
   label(text) { this.items.push({ label: text }); return this; }
+  /** A row of the menu's first actions, each an icon over its name (a note's Edit, Properties and Share). */
+  quick(actions) { this.items.push({ quick: actions }); return this; }
   /** o.width: at least this wide (a menu as wide as its button, as Harbor's Create); o.above: its bottom at y (a menu from the sidebar's foot) */
   showAt(x, y, o = {}) {
     const opener = document.activeElement;
@@ -46,6 +48,14 @@ export class Menu {
     for (const it of items) {
       if (it === "sep") { m.append(h("div", { cls: "menu-separator" })); continue; }
       if (it.label) { m.append(h("div", { cls: "menu-label", text: it.label })); continue; }
+      if (it.quick) {
+        m.append(h("div", { cls: "menu-quick", role: "group" }, ...it.quick.map((q) => {
+          const b = h("div", { cls: "menu-item menu-quick-item", role: "menuitem", tabindex: "-1" }, ic("menu-item-icon", q.icon), h("span", { cls: "menu-item-title", text: q.title }));
+          b.addEventListener("click", (e) => { e.stopPropagation(); closeMenu(); q.onClick?.(e); });
+          return b;
+        })));
+        continue;
+      }
       const row = h("div", { cls: "menu-item" + (it.warning ? " is-warn" : "") + (it.disabled ? " is-disabled" : ""), role: "menuitem" },
         it.icon ? ic("menu-item-icon", it.icon) : h("span", { cls: "menu-item-icon" }),
         it.hint ? h("span", { cls: "menu-item-title has-hint" }, h("span", { text: it.title }), h("span", { cls: "menu-item-hint", text: it.hint })) : h("span", { cls: "menu-item-title", text: it.title }),
@@ -86,17 +96,42 @@ export function defaultEcho() {
   if (vault.fs?.kind === "copy") return t("volatileBanner");
   return ""; // the line stays hidden until there is a message
 }
-/** The toast: one message at a time, floating over the page (bottom centre; at the top on phones). A new message replaces
-   the last; it goes after a few seconds unless it keeps (o.keep) or offers an action. The vault's standing note (a demo or
-   a copy) never floats here: it is a strip above the list (board.js), so it never lies over the text (#22). */
+/** The toast: one message at a time, floating over the page (bottom centre; at the top on phones). Messages wait their turn
+   (spec UI-15): a new one goes in front only when nothing is shown, when the shown one stays until closed (o.keep with no
+   action: it waits behind it instead), when it repeats the shown one, or when both offer Undo (only the latest can be
+   undone). Up to two waiting messages show as edges behind the front one, and a message's few seconds start when it
+   comes to the front. echo(defaultEcho()) closes the front one and brings the next. The vault's standing note (a demo
+   or a copy) never floats here: it is a strip above the list (board.js), so it never lies over the text (#22). */
 function toastBox() {
   let box = $("#toast");
   if (!box) document.body.append((box = h("div", { id: "toast", cls: "sn-toast is-blank", role: "status", "aria-live": "polite" })));
   return box;
 }
+let front = null;
+const waiting = [];
+const stays = (m) => !!m.o.keep && !m.o.action && !m.o.undo;
 export function echo(text, o = {}) {
-  const box = toastBox();
   text = keyText(text || "");
+  if ((!text || text === defaultEcho()) && !o.undo && !o.action) {
+    // closed, timed out, or the standing note: the next message comes to the front
+    front = null;
+    const next = waiting.shift();
+    if (next) showFront(next); else showToast(text, o);
+    return true;
+  }
+  const msg = { text, o };
+  if (!front || front.text === text || (front.o.undo && o.undo)) showFront(msg);
+  else if (stays(front) && !stays(msg)) { waiting.push(front); showFront(msg); }
+  else {
+    waiting.push(msg);
+    while (waiting.length > 4) waiting.splice(Math.max(0, waiting.findIndex((m) => !stays(m))), 1); // the oldest passing one goes first
+    toastEdges();
+  }
+  return true;
+}
+function showFront(msg) { front = msg; showToast(msg.text, msg.o); }
+function showToast(text, o) {
+  const box = toastBox();
   clearTimeout(echoTimer);
   let isDefault = !!text && text === defaultEcho();
   if (isDefault && !o.undo && !o.action) { text = ""; isDefault = false; } // the standing note: back to nothing
@@ -110,7 +145,22 @@ export function echo(text, o = {}) {
   if (text && !isDefault && (o.keep || o.action)) box.append(h("button", { cls: "sn-toast-x", type: "button", "aria-label": t("close"), title: t("close"), text: "×", onClick: () => echo(defaultEcho(), { keep: true }) }));
   if (!quiet && (text || o.undo || o.action)) { box.classList.remove("is-new"); void box.offsetWidth; box.classList.add("is-new"); }
   if (!o.keep && !o.action && !isDefault && (text || o.undo)) echoTimer = setTimeout(() => echo(defaultEcho(), { keep: true }), o.undo ? 9000 : o.hint ? 12000 : 6000);
-  return true;
+  toastEdges();
+}
+/** The edges of up to two waiting messages behind the front one (data-depth 1 and 2, as Obsidian draws its notices). */
+function toastEdges() {
+  const box = toastBox(), n = box.classList.contains("is-blank") || box.classList.contains("is-quiet") ? 0 : Math.min(2, waiting.length);
+  box.dataset.waiting = String(waiting.length);
+  document.querySelectorAll(".sn-toast-edge").forEach((e, i) => { if (i >= n) e.remove(); });
+  for (let i = document.querySelectorAll(".sn-toast-edge").length; i < n; i++) document.body.append(h("div", { cls: "sn-toast-edge", "aria-hidden": "true", dataset: { depth: String(i + 1) } }));
+  if (!n) return;
+  requestAnimationFrame(() => {
+    const r = box.getBoundingClientRect(), down = r.top < innerHeight / 2; // at the top (a phone) they show under it, else over it
+    document.querySelectorAll(".sn-toast-edge").forEach((e) => {
+      const d = +e.dataset.depth, inset = 8 * d, peek = 6 * d;
+      Object.assign(e.style, { left: r.left + inset + "px", width: Math.max(0, r.width - 2 * inset) + "px", height: r.height + "px", top: (down ? r.top + peek : r.top - peek) + "px" });
+    });
+  });
 }
 /** The footer of a popup: key hints such as ↵ choose · esc dismiss */
 export function promptKeys(...pairs) {
@@ -118,7 +168,7 @@ export function promptKeys(...pairs) {
 }
 /** A popup with a title and one text field (the look of the command palette). Returns { panel, input, close }; close(v) resolves onClose(v), Escape gives undefined. */
 export function promptPanel(label, { value = "", placeholder = "", extra = [], keys, onClose } = {}) {
-  const input = h("input", { cls: "prompt-input", type: "text", spellcheck: "false", autocomplete: "off", placeholder: placeholder || label, "aria-label": label });
+  const input = h("input", { cls: "prompt-input", type: "text", spellcheck: "false", autocomplete: "off", enterkeyhint: "done", placeholder: placeholder || label, "aria-label": label });
   input.value = value;
   const panel = h("div", { cls: "prompt mod-ask" }, h("div", { cls: "prompt-title", text: label.replace(/[….:]+$/, "") }), h("div", { cls: "prompt-input-row" }, input), ...extra,
     promptKeys(...(keys || [["↵", t("confirm")], ["esc", t("dismiss")]])));
@@ -157,7 +207,7 @@ export function fuzzyScore(q, text) {
 /** Suggest modal (pick from a filtered list). items: [{value,title,icon,color,note}] */
 export function suggestModal({ placeholder, items, allowCreate = false, render, limit = 200, current }) {
   return new Promise((resolve) => {
-    const input = h("input", { cls: "prompt-input", type: "text", placeholder, spellcheck: "false", autocomplete: "off", "aria-label": placeholder });
+    const input = h("input", { cls: "prompt-input", type: "text", placeholder, spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off", enterkeyhint: "go", "aria-label": placeholder });
     const results = h("div", { cls: "prompt-results" });
     const panel = h("div", { cls: "prompt" }, h("div", { cls: "prompt-input-row" }, input), results,
       promptKeys(["↑↓", t("navigate")], ["↵", t("choose")], ["esc", t("dismiss")]));
@@ -223,3 +273,14 @@ export function confirmModal(title, text, okText, { cancelText } = {}) {
 }
 
 on("notice", (text, opts) => notice(text, opts));
+
+/* a box that scrolls is marked .is-scrolling until it has been still for a moment: on a touch screen with no mouse,
+   its scrollbar shows only then (base.css) */
+const stillTimers = new WeakMap();
+document.addEventListener("scroll", (e) => {
+  const el = e.target === document ? document.scrollingElement : e.target;
+  if (!(el instanceof Element)) return;
+  el.classList.add("is-scrolling");
+  clearTimeout(stillTimers.get(el));
+  stillTimers.set(el, setTimeout(() => el.classList.remove("is-scrolling"), 900));
+}, { capture: true, passive: true });

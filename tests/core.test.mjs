@@ -178,6 +178,14 @@ describe("tables", () => {
     assert.equal(r.insert.split("\n").length, 4);
   });
 
+  test("duplicating copies a row under itself (never the header) and a column beside itself, with its alignment", () => {
+    const text = "| a | b |\n| - | -: |\n| 1 | 2 |", tb = tables.findTables(text)[0];
+    const rows = (op, r, c) => { const o = tables.tableEdit(text, tb, op, r, c), t = tables.parseTable(o.insert.split("\n")); return [t.rows.map((x) => x.join(",")), t.align]; };
+    assert.deepEqual(rows("rowDuplicate", 1, 0), [["a,b", "1,2", "1,2"], ["", "right"]]);
+    assert.deepEqual(rows("rowDuplicate", 0, 0), [["a,b", "1,2"], ["", "right"]], "the header stays one");
+    assert.deepEqual(rows("colDuplicate", 1, 1), [["a,b,b", "1,2,2"], ["", "right", "right"]]);
+  });
+
   test("range ops move, delete and paste blocks of rows and columns", () => {
     const text = "| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |\n| 7 | 8 | 9 |", tb = tables.findTables(text)[0];
     const run = (op, s, arg) => { const o = tables.tableRangeEdit(text, tb, op, s, arg); return [o.insert && tables.parseTable(o.insert.split("\n")).rows.map((r) => r.join("")), o.rect]; };

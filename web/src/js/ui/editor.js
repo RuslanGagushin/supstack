@@ -24,6 +24,7 @@ import { applyLayout } from "./layout.js";
 import { markOpenInTree } from "./tree.js";
 import { ac, acClose, acUpdate, caretRect, outlineMenu, setFocusMode, wireEditorFiles } from "./completion.js";
 import { applyInspector, inspectorPanel, toggleInspector } from "./inspector.js";
+import { renderPad } from "./keypad.js";
 
 export const scheduleSave = debounce(() => saveEditor(), 600);
 export function openEditor(path, o = {}) {
@@ -207,6 +208,15 @@ function notebookPath(path) {
 /** The note's ⋮ menu: the view (outline, focus, source) first, then what the card menu does with a note. */
 function editorMenu(path, anchor) {
   const m = new Menu();
+  // first the actions a note is opened for, then its views, its places and the card's menu; Close last (spec UI-14)
+  const reading = editor.mode === "read";
+  m.quick([
+    { title: reading ? t("modeEdit") : t("modeRead"), icon: reading ? "square-pen" : "book-open", onClick: () => toggleReading() },
+    { title: t("properties"), icon: "tags", onClick: () => toggleInspector() },
+    navigator.share
+      ? { title: t("shareNote"), icon: "share-2", onClick: () => shareNote(path) }
+      : { title: t("copyMarkdown"), icon: "copy", onClick: () => copyMarkdown(path) },
+  ]);
   m.add(wt("outline"), "table-of-contents", () => outlineMenu(anchor));
   m.add(wt("focus"), "focus", () => setFocusMode(!UI.focus), { checked: !!UI.focus });
   m.add(t("sourceMode"), "code-2", () => toggleSource(), { checked: editor.mode === "source" });
@@ -228,7 +238,23 @@ function editorMenu(path, anchor) {
     const del = m.items.findIndex((it) => it.warning);
     m.items.splice(del > 0 && m.items[del - 1] === "sep" ? del - 1 : m.items.length, 0, { title: t("downloadNote"), icon: "download", onClick: () => downloadNote(path) });
   }
+  // Copy as Markdown goes with the other copies, before Download and the group that ends with Delete
+  const del = m.items.findIndex((it) => it.warning);
+  m.items.splice(del > 0 && m.items[del - 1] === "sep" ? del - 1 : m.items.length, 0, { title: t("copyMarkdown"), icon: "clipboard-copy", onClick: () => copyMarkdown(path) });
+  m.sep().add(t("close"), "x", () => closeEditor());
   m.showBelow(anchor);
+}
+/** The whole note as Markdown, its properties (frontmatter) included, on the clipboard. */
+export async function copyMarkdown(path) {
+  if (editor.dirty && editor.path === path) await saveEditor();
+  const raw = vault.notes.get(path)?.raw ?? "";
+  try { await navigator.clipboard.writeText(raw); notice(t("markdownCopied")); } catch { notice(t("copyFailed")); }
+}
+/** The system's share sheet with the note's text, where the page has one. */
+async function shareNote(path) {
+  if (editor.dirty && editor.path === path) await saveEditor();
+  const n = vault.notes.get(path);
+  if (n) navigator.share({ title: baseName(path), text: n.raw }).catch(() => { /* dismissed */ });
 }
 /** The whole file as text, frontmatter included, or back to editing it as a note. */
 export async function toggleSource() {
@@ -277,9 +303,18 @@ export function renderEditor() {
     col.append(bar);
     const hgt = bar.getBoundingClientRect().height; // not offsetHeight, which rounds to a whole pixel
     if (hgt) document.documentElement.style.setProperty("--ed-toolbar-h", hgt + "px");
+    renderPad();
   }
   const scroll = h("div", { cls: "sn-editor-scroll" });
-  scroll.addEventListener("scroll", () => { if ($(".sn-fmtbar")) updateFmtBar($(".sn-editor-text")); }, { passive: true });
+  // on a phone the note's header slides away while the text scrolls down and comes back when it scrolls up (spec UI-13)
+  let lastY = 0;
+  scroll.addEventListener("scroll", () => {
+    if ($(".sn-fmtbar")) updateFmtBar($(".sn-editor-text"));
+    const y = scroll.scrollTop;
+    if (Math.abs(y - lastY) < 6) return;
+    col.classList.toggle("is-head-away", isPhone() && y > lastY && y > 48);
+    lastY = y;
+  }, { passive: true });
   const page = h("div", { cls: "sn-editor-page" });
   scroll.append(page);
   col.append(scroll);
@@ -288,7 +323,7 @@ export function renderEditor() {
 
   if (editor.mode !== "source") {
     // the note opens straight with its title: what it is shows in the tree, its icon is picked from its menu or Properties
-    const title = h("textarea", { cls: "sn-inline-title", rows: "1", spellcheck: "false", "aria-label": t("noteTitle") });
+    const title = h("textarea", { cls: "sn-inline-title", rows: "1", spellcheck: "false", enterkeyhint: "done", "aria-label": t("noteTitle") });
     title.value = baseName(path);
     const growT = () => { title.style.height = "auto"; title.style.height = title.scrollHeight + "px"; };
     title.addEventListener("input", growT);

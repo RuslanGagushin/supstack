@@ -376,7 +376,7 @@ function renderStanding() {
 const applyQuery = debounce(() => { persistBoard(); renderBoard(); }, 160);
 function renderFilterBar(model) {
   const bar = h("div", { cls: "sn-filterbar" });
-  const input = h("input", { cls: "sn-search-input", type: "text", placeholder: t("searchPlaceholder"), value: board.filter.query, spellcheck: "false" });
+  const input = h("input", { cls: "sn-search-input", type: "text", placeholder: t("searchPlaceholder"), value: board.filter.query, spellcheck: "false", autocapitalize: "off", autocorrect: "off", enterkeyhint: "search" });
   input.addEventListener("input", () => { board.filter.query = input.value; applyQuery(); });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (input.value) { input.value = ""; board.filter.query = ""; applyQuery(); } else toggleSearch(false); }

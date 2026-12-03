@@ -395,6 +395,11 @@ button.sn-row-enter svg { width: var(--icon-m); height: var(--icon-m); }
     .sn-editor.win { margin-top: 0; border-radius: 0; border: 0; } /* the note over the board fills the screen */
   .sn-page { padding: var(--sp-12) var(--sp-14) var(--sp-48); }
   .sn-editor-page { padding: var(--sp-16) var(--sp-16) 40vh; }
+  /* the note's header slides up and away while its text scrolls down, and back when it scrolls up (editor.js, spec UI-13) */
+  .sn-editor-col { overflow: hidden; }
+  .sn-editor-col > .sn-editor-head { transition: margin-top var(--dur-2) var(--ease), visibility var(--dur-2); }
+  .sn-editor-col.is-head-away > .sn-editor-head { margin-top: calc(var(--sp-48) * -1); visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) { .sn-editor-col > .sn-editor-head { transition: none; } }
 }
 
 /* ---------- Touch screens: a bottom bar on phones, and targets a finger can hit */
@@ -515,6 +520,9 @@ button.sn-set-tab.is-active .sn-set-tab-icon { color: var(--ink); }
 .sn-set-body .modal-buttons { margin-top: var(--sp-16); }
 .sn-set-body .sn-about { margin: 0 0 var(--sp-16); padding: var(--sp-16); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--win); }
 .sn-set-group .suggestion-keys { display: inline-flex; gap: var(--sp-4); }
+.sn-set-page { min-height: 0; display: flex; flex-direction: column; }
+.sn-set-page > .sn-set-body { flex: 1; }
+.sn-set-page-head, .sn-set-tab-go { display: none; }
 @media (max-width: 720px) {
   .modal.mod-settings { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
   .sn-set-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -525,6 +533,28 @@ button.sn-set-tab.is-active .sn-set-tab-icon { color: var(--ink); }
   button.sn-set-tab, button.sn-set-tab:not(.clickable-icon) { flex: none; width: auto; }
   .sn-set-body { padding: var(--sp-16) var(--sp-12) var(--sp-24); }
   .sn-set-group .setting-item { flex-wrap: wrap; gap: var(--sp-10); padding: var(--sp-12) var(--sp-14); }
+  /* the sections are a list of rows; a section is a page that slides in over it, with "‹ Settings" and its name on
+     top, and slides back (the button, Escape, Android's Back, or a finger from its left edge: shell.js swipeBack, spec UI-17) */
+  .sn-set-layout { position: relative; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+  .sn-set-side { border-bottom: 0; overflow-y: auto; }
+  .sn-set-tabs { flex-direction: column; flex-wrap: nowrap; gap: 1px; }
+  .sn-set-nav-group { display: block; }
+  button.sn-set-tab, button.sn-set-tab:not(.clickable-icon) { width: 100%; min-height: var(--ctl-touch); }
+  .sn-set-tab-go { display: inline-flex; margin-left: auto; color: var(--faint); }
+  .sn-set-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); transform: translateX(100%); visibility: hidden;
+    transition: transform var(--dur-2) var(--ease), visibility var(--dur-2); }
+  .sn-set-layout.is-page .sn-set-page { transform: none; visibility: visible; }
+  .sn-set-page.is-dragging { transition: none; box-shadow: var(--shadow-4); }
+  .sn-set-page-head { flex: none; display: flex; align-items: center; gap: var(--sp-4); min-height: var(--ctl-touch); padding: var(--sp-4) var(--sp-8); border-bottom: 1px solid var(--line); background: var(--win); }
+  button.sn-set-back { display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--ctl-touch); padding: 0 var(--sp-8) 0 var(--sp-2); border: 0; background: none; box-shadow: none; color: var(--accent); font-weight: var(--fw-medium); }
+  button.sn-set-back svg { width: var(--icon-xl); height: var(--icon-xl); }
+  .sn-set-page-title { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-text); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
+  .sn-set-page > .sn-set-body { flex: 1; }
+  /* searching: the results show under the field, in the list's place */
+  .sn-set-layout.is-searching .sn-set-tabs { display: none; }
+  .sn-set-layout.is-searching .sn-set-page { top: 56px; transform: none; visibility: visible; }
+  .sn-set-layout.is-searching .sn-set-page-head { display: none; }
+  @media (prefers-reduced-motion: reduce) { .sn-set-page { transition: none; } }
 }
 
 /* ---------- Pressed: one step darker than hovering (--sel), and the only feedback where nothing hovers.

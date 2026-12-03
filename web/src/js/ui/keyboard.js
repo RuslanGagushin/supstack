@@ -14,6 +14,7 @@ import { enterRow, leaveRow } from "./cards.js";
 import { commandPalette, hotkeysModal, setSide } from "./shell.js";
 import { openToday, setFocusMode } from "./completion.js";
 import { openFilesView } from "./files.js";
+import { sideIsDrawer } from "./layout.js";
 
 function spatialNext(from, dir) {
   const cards = [...$$(".sn-board .sn-rows .sn-card")];
@@ -43,6 +44,15 @@ function spatialNext(from, dir) {
 // Tab, and the keys that open a context menu (its first item then takes focus, ui.js), mean the keyboard is in use
 document.addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) document.body.classList.add("sn-kb"); }, true);
 document.addEventListener("pointerdown", () => document.body.classList.remove("sn-kb"), true);
+// a sidebar lying over the page (a phone's, or a narrow window's drawer) closes with Escape first, before the note under it
+// takes the key (spec UI-18)
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !vault.fs || modalStack || openMenuEl) return;
+  const app = $("#app");
+  if (!app || app.classList.contains("side-closed") || !(innerWidth <= 820 || sideIsDrawer())) return;
+  e.preventDefault(); e.stopPropagation();
+  setSide(false);
+}, true);
 document.addEventListener("keydown", (e) => {
   if (!vault.fs || modalStack) return;
   const tgt = e.target;

@@ -56,6 +56,8 @@ import "./ui/native-shell.js";
 import "./ui/about.js";
 import "./ui/share.js";
 import "./ui/layout.js";
+import "./ui/keypad.js";
+import "./ui/pull.js";
 import { boot } from "./ui/boot.js";
 import { exposeGlobals } from "./expose.js";
 

@@ -299,7 +299,10 @@ Borders are 1px hairlines; focus is a 2px accent ring, outside a control or inse
 - **Sidebar:** 256px on Desk Grey. Brand, then Go to note… with its key, then the one filled Create button, then Notes and Files, then the tree (Recent, Pinned, Notebooks, saved views, Tags), then the vault at the foot. Rows are 32px (tree rows 28px), Slate Muted at 400; the current place is `--sel-nav` with Navy Ink at 500. Section headings are 12px uppercase 0.05em labels in Slate Faint.
 - **Top bars:** 48px, white over the list's lane, hairline beneath; ghost icon buttons that take a `--hover-bg` plate, and the chosen one a `--panel` plate.
 - **Phone tab bar:** on a touch screen up to 820px wide, a 54px white bar with a hairline on top holds Notes, Search and New note; 22px icons over 12px labels, the current place in Harbor Blue. It slides away as a list scrolls down and returns as it scrolls up.
-- **Menu:** Paper, 1px hairline, 8px corners, 4px padding, 6px × 8px items with 6px corners, 16px icons, `--shadow-2`; the chosen item is a `--selection-grey` plate, a destructive item is Danger Red.
+- **Phone note header:** the open note's 48px head slides up and away as its text scrolls down and returns as it scrolls up, so the text gets the screen and the caret never hides under it.
+- **Pull to sync:** pulling a phone's list down from its top fills a 40px Paper ring around the action's icon (Sync now, or a look through the folder without Git); full, it turns Harbor Blue, and it spins while the sync runs.
+- **Settings on a phone:** up to 720px the sections are a list of 40px rows with a chevron; a section slides in over it as a page with “‹ Settings” in Harbor Blue and its name, and slides back with that button, Escape, Android's Back or a finger from its left edge.
+- **Menu:** Paper, 1px hairline, 8px corners, 4px padding, 6px × 8px items with 6px corners, 16px icons, `--shadow-2`; the chosen item is a `--selection-grey` plate, a destructive item is Danger Red. A menu can start with a row of quick actions, each a 20px icon over its 12px name, with a hairline under the row: a note's ⋮ starts with Edit (Read while editing), Properties and Share (Copy as Markdown where there is no share sheet), and ends with Close.
 - **Dialog:** Paper, 16px corners, `--shadow-4` over a 28% scrim; 36px buttons, the plain one white with a hairline, the main one Harbor Blue.
 
 ### The note sheet (signature)
@@ -312,7 +315,10 @@ A `--panel` track with 2px padding and 8px corners; segments are 28px (24px smal
 280px on Desk Grey, a hairline at its left, with a 52px head. Sections fold (Properties, Checklist, Outline, Links, Info) with 12px side padding and a hairline between; keys are Slate Faint, values Navy Ink. On a narrow pane it becomes a peek over the text; on a phone, a sheet from the bottom with 16px top corners and a grab handle.
 
 ### Floating bars and toast
-A format bar over selected text and a table bar over a table selection: Paper, 1px hairline, 12px corners around 8px buttons, `--shadow-3`. The toast sits at the bottom (top on a phone), 12px corners, `--shadow-3`, one line with an action and a close; quiet news uses the smaller grey plate.
+A format bar over selected text and a table bar over a table selection: Paper, 1px hairline, 12px corners around 8px buttons, `--shadow-3`. The toast sits at the bottom (top on a phone), 12px corners, `--shadow-3`, one line with an action and a close; quiet news uses the smaller grey plate. Messages wait their turn: one in front, the next two as edges peeking out behind it (8px narrower each side and 6px further out per step), and a message's seconds start when it comes to the front. A message that stays until closed lets newer ones go first; a new Undo replaces the Undo in front.
+
+### The phone's keyboard bar
+While a note is edited on a touch screen up to 820px wide, the formatting toolbar is a white bar with a hairline on top at the bottom of the screen, riding on the on-screen keyboard. It starts with Aa, the block pad and the paperclip; the inline formatting and headings live in Aa rather than in the bar. A pad opens between the text and the bar on Desk Grey: 40px Paper keys with 8px corners and a hairline, the active one on `--accent-soft` in Harbor Blue. Aa holds headings, inline marks, link, footnote and lists in three rows; the block pad has a cross of 40px keys for the caret (with Select in the middle) beside indent, move line, divider, callout, code, math, embed and table. In a table cell it becomes the table's pad: add, move, duplicate, align and delete rows and columns. The paperclip offers Take a photo, Photos and Image or file.
 
 ## Do's and Don'ts
 
