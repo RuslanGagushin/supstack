@@ -77,6 +77,8 @@ export const TABLE_OPS = {
   rowBelow: (t, r, c) => { t.rows.splice(r + 1, 0, t.align.map(() => "")); return [r + 1, c]; },
   rowUp: (t, r, c) => { if (r < 2) return [r, c]; [t.rows[r - 1], t.rows[r]] = [t.rows[r], t.rows[r - 1]]; return [r - 1, c]; },
   rowDown: (t, r, c) => { if (r < 1 || r >= t.rows.length - 1) return [r, c]; [t.rows[r + 1], t.rows[r]] = [t.rows[r], t.rows[r + 1]]; return [r + 1, c]; },
+  rowDuplicate: (t, r, c) => { if (r < 1) return [r, c]; t.rows.splice(r + 1, 0, [...t.rows[r]]); return [r + 1, c]; }, // the header stays one
+  colDuplicate: (t, r, c) => { t.rows.forEach((x) => x.splice(c + 1, 0, x[c] ?? "")); t.align.splice(c + 1, 0, t.align[c] ?? ""); return [r, c + 1]; },
   rowDelete: (t, r, c) => { if (t.rows.length < 2) return "delete"; t.rows.splice(r, 1); return [Math.min(r, t.rows.length - 1), c]; },
   colLeft: (t, r, c) => { t.rows.forEach((x) => x.splice(c, 0, "")); t.align.splice(c, 0, ""); return [r, c]; },
   colRight: (t, r, c) => { t.rows.forEach((x) => x.splice(c + 1, 0, "")); t.align.splice(c + 1, 0, ""); return [r, c + 1]; },

@@ -173,7 +173,7 @@ async function acPick() {
     await runSlash(it.id, ta);
   }
 }
-async function runSlash(id, ta) {
+export async function runSlash(id, ta) {
   const s = ta.selectionStart;
   const v = ta.value;
   const ls = v.lastIndexOf("\n", s - 1) + 1;

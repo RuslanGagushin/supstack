@@ -164,7 +164,7 @@ export function liveCellClose(o = {}) {
   if (o.save !== false && editor.dirty) saveEditor();
 }
 /** Move the cell editor to another cell after op (TABLE_OPS) on the table; the table renders with the change. */
-function liveCellGo(row, col, op = "format", o = {}) {
+export function liveCellGo(row, col, op = "format", o = {}) {
   const c = editor.cell;
   const res = TABLE_OPS[op](c.t, row, col);
   liveCellWrite(formatTable(c.t).text);

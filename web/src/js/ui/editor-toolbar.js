@@ -20,6 +20,7 @@ import { edSetHeading } from "./format-bar.js";
 import { acKey, acUpdate, linkMention, setFocusMode, tagInputSuggest, unlinkedMentions } from "./completion.js";
 import { checklistKey } from "./checklist-keys.js";
 import { renderInspector } from "./inspector.js";
+import { keyboardBarButtons, renderPad } from "./keypad.js";
 
 let tagFocus = false;
 const focusLost = () => !document.activeElement || document.activeElement === document.body;
@@ -71,7 +72,7 @@ export function fillProps(host, path, n, o = {}) {
     c.append(x);
     return c;
   });
-  const tagIn = h("input", { cls: "sn-prop-input", type: "text", placeholder: t("addTag") });
+  const tagIn = h("input", { cls: "sn-prop-input", type: "text", placeholder: t("addTag"), autocapitalize: "off", enterkeyhint: "done" });
   // the panel redraws after the write: the new input takes the focus back, so tags can be typed one after another
   // only while the focus is nowhere (the redraw dropped it): a click elsewhere in the meantime wins
   const keepFocus = (p) => { tagFocus = true; p.finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (tagFocus && focusLost()) inputOf()?.focus(); tagFocus = false; }))); };
@@ -240,6 +241,26 @@ export function edPrefix(ta, prefix) {
     });
   });
 }
+/** Indent the caret's lines one tab, or (less) take one tab or up to four spaces away: Tab and Shift+Tab, for the phone's keypad. */
+export function edIndent(ta, less = false) {
+  const { selectionStart: s, selectionEnd: e, value } = ta;
+  const a = value.lastIndexOf("\n", s - 1) + 1;
+  let b = value.indexOf("\n", e > s && value[e - 1] === "\n" ? e - 1 : e); if (b < 0) b = value.length;
+  const lines = value.slice(a, b).split("\n");
+  const out = less ? lines.map((l) => l.replace(/^(\t| {1,4})/, "")) : lines.map((l) => "\t" + l);
+  const text = out.join("\n"), delta = out[0].length - lines[0].length;
+  edInsert(ta, a, b, text, Math.max(a, s + delta), a + text.length - (b - e));
+}
+/** A footnote: its mark [^n] at the caret and its text at the end of the note, where the caret goes. */
+export function edFootnote(ta) {
+  const v = ta.value, n = Math.max(0, ...[...v.matchAll(/\[\^(\d+)\]/g)].map((m) => +m[1])) + 1;
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  const tail = (v.endsWith("\n") ? "" : "\n") + (/\n\[\^\d+\]: [^\n]*\n?$/.test(v) ? "" : "\n") + `[^${n}]: `;
+  edInsert(ta, v.length, v.length, tail);
+  edInsert(ta, s, e, `[^${n}]`);
+  const end = ta.value.length;
+  ta.setSelectionRange(end, end);
+}
 export function edHeading(ta) {
   edLines(ta, (lines) => lines.map((l) => {
     const m = /^(#{1,6}) /.exec(l);
@@ -261,7 +282,10 @@ export function renderEdToolbar() {
     return x;
   };
   const sep = () => bar.append(h("span", { cls: "sn-tb-sep", "aria-hidden": "true" }));
+  // a phone's keyboard bar starts with Aa, the block pad and attachments (keypad.js); the formatting they hold is not repeated there (writing.css)
+  bar.append(h("div", { cls: "sn-tb-group sn-kb-only" }, ...keyboardBarButtons()), h("span", { cls: "sn-tb-sep sn-kb-only", "aria-hidden": "true" }));
   let g = group();
+  g.classList.add("sn-kb-hide");
   btn(g, "heading", t("tbHeading"), (el, e) => {
     const lvl = edLineState(el).heading;
     const m = new Menu();
@@ -269,7 +293,8 @@ export function renderEdToolbar() {
       m.add(label, icon, () => { el.focus(); edSetHeading(el, n); }, { checked: lvl === n });
     m.showBelow(e.currentTarget);
   });
-  sep(); g = group();
+  bar.append(h("span", { cls: "sn-tb-sep sn-kb-hide", "aria-hidden": "true" })); g = group();
+  g.classList.add("sn-kb-hide");
   btn(g, "bold", t("tbBold").replace(/ \(.*\)$/, ""), (el) => edWrap(el, "**"), "Ctrl+B");
   btn(g, "italic", t("tbItalic").replace(/ \(.*\)$/, ""), (el) => edWrap(el, "*"), "Ctrl+I");
   btn(g, "strikethrough", t("tbStrike"), (el) => edWrap(el, "~~"));
@@ -338,11 +363,12 @@ export function updateEdToolbar() {
   if (!ta || !bar) return;
   const st = edLineState(ta);
   const map = { heading: st.heading > 0, bold: st.bold, italic: st.italic, strikethrough: st.strikethrough, highlighter: st.highlighter, code: st.code, list: st.list, "list-ordered": st.num, "list-checks": st.task, "text-quote": st.quote };
-  for (const b of bar.querySelectorAll(".sn-tb-btn")) {
+  for (const b of bar.querySelectorAll(".sn-tb-btn:not(.sn-kb-only)")) {
     const on = !!map[b.dataset.act];
     b.classList.toggle("is-active", on);
     b.setAttribute("aria-pressed", String(on));
   }
   const hb = bar.querySelector('[data-act="heading"]');
   if (hb) setIcon(hb, st.heading ? `heading-${Math.min(st.heading, 6)}` : "heading");
+  renderPad();
 }

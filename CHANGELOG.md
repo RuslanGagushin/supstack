@@ -2,6 +2,12 @@
 
 One line per release, newest first: what changed for you.
 
+## Unreleased
+
+- A new phone interface for editing, in the spirit of Obsidian 1.16's: the formatting bar now sits at the bottom, on top of the keyboard. Aa opens headings, bold, italic, strikethrough, highlight, code, link, footnote and lists; the block pad has a cross that moves the caret (or the selection), keys to indent and move lines, and inserts dividers, callouts, code and math blocks, embeds and tables; in a table it turns into the table's pad, with rows and columns added, moved, duplicated, aligned and deleted. The paperclip takes a photo with the camera or attaches photos and files.
+- On a phone the note's header slides away while you scroll down through the text and comes back when you scroll up; pulling the list of notes down syncs with Git (or looks through the folder for changes without it); Settings opens as a list of sections, each a page that goes back with ‹ Settings, Back or a swipe from its edge.
+- A note's ⋮ menu starts with Edit (or Read), Properties and Share, has Copy as Markdown (the whole file, properties included) and ends with Close. Messages no longer replace each other: they wait their turn, the next ones peeking out behind the one in front. Search fields no longer autocorrect or capitalize, renaming shows Done on the keyboard, Escape closes an open drawer first, and on a touch screen without a mouse scrollbars show only while scrolling.
+
 ## 1.0.0
 
 - Supstack is 1.0: notebooks are folders, notes stay plain Markdown, and Git syncs the vault between Windows, macOS and Android. A notebook's name no longer breaks inside a word in a narrow list, and the design system, README and docs now describe the app as it is.

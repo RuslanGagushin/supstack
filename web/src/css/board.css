@@ -168,3 +168,17 @@
 .sn-footnote { margin-top: var(--sp-20); font-size: var(--fs-sm); color: var(--faint); text-align: center; }
 .sn-sentinel { height: 1px; }
 
+
+/* ---------- Pull down to sync (ui/pull.js, spec UI-16): a ring around the action's icon fills as the list is pulled down,
+   in the accent once full; it spins while the sync runs. The list itself does not bounce, so the ring is the only answer */
+@media (pointer: coarse) { .sn-board.is-notes .sn-scroll { overscroll-behavior-y: contain; } }
+.sn-pull { --pull: 0; position: fixed; z-index: var(--z-float); display: flex; align-items: center; justify-content: center; width: var(--ctl-touch); height: var(--ctl-touch);
+  margin-top: var(--sp-8); border-radius: 50%; background: var(--win); box-shadow: var(--shadow-2); color: var(--muted); transform: translateX(-50%); pointer-events: none; }
+.sn-pull::before { content: ""; position: absolute; inset: var(--sp-2); border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--pull) * 1turn), var(--line) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); }
+.sn-pull-icon { display: inline-flex; transform: rotate(calc(var(--pull) * 270deg)); }
+.sn-pull-icon svg { width: var(--icon-l); height: var(--icon-l); }
+.sn-pull.is-full { color: var(--accent); }
+.sn-pull.is-busy { --pull: 1; color: var(--accent); }
+.sn-pull.is-busy .sn-pull-icon svg { animation: sn-spin var(--dur-spin) linear infinite; }

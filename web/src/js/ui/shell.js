@@ -268,7 +268,10 @@ export function settingsModal(tab) {
   if (settingsOpen) { settingsOpen(tab); return; }
   const panel = h("div", { cls: "modal mod-settings" });
   const leaveTab = () => { sync.panel = null; upd.view = null; };
-  const close = openLayer(panel, () => { leaveTab(); settingsOpen = null; renderAll(); if (editor.path) openEditor(editor.path, { keepCaret: true }); });
+  // on a narrow screen a section is a page over the list of sections (spec UI-17): Escape and Android's Back go back to the list first
+  const backKey = (e) => { if (e.key === "Escape" && pageShown()) { e.preventDefault(); e.stopImmediatePropagation(); backToList(); } };
+  document.addEventListener("keydown", backKey, true); // before the dialog's own Escape, which closes it
+  const close = openLayer(panel, () => { document.removeEventListener("keydown", backKey, true); leaveTab(); settingsOpen = null; renderAll(); if (editor.path) openEditor(editor.path, { keepCaret: true }); });
   const item = (name, desc, control) => h("div", { cls: "setting-item" }, h("div", { cls: "setting-item-info" }, h("div", { cls: "setting-item-name", text: name }), desc ? h("div", { cls: "setting-item-description", text: desc }) : null), h("div", { cls: "setting-item-control" }, control));
   const heading = (text) => h("h3", { cls: "sn-set-heading", text });
   const select = (value, options, onChange) => { const s = h("select", {}, options.map(([v, l]) => h("option", { value: v, text: l, selected: String(v) === String(value) }))); s.addEventListener("change", () => onChange(s.value)); return s; };
@@ -313,9 +316,16 @@ export function settingsModal(tab) {
     }
     return out;
   };
-  const search = h("input", { cls: "sn-set-search", type: "search", placeholder: t("setSearch"), "aria-label": t("setSearch"), spellcheck: "false", autocomplete: "off" });
+  const search = h("input", { cls: "sn-set-search", type: "search", placeholder: t("setSearch"), "aria-label": t("setSearch"), spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off", enterkeyhint: "search" });
   const nav = h("div", { cls: "sn-set-tabs", role: "tablist", "aria-orientation": "vertical" });
   const body = h("div", { cls: "sn-set-body", role: "tabpanel" });
+  const narrow = () => matchMedia("(max-width: 720px)").matches;
+  const pageTitle = h("h2", { cls: "sn-set-page-title" });
+  const backBtn = h("button", { cls: "sn-set-back", type: "button", "aria-label": t("back") + " · " + t("settings"), onClick: () => backToList() }, ic("", "chevron-left"), h("span", { text: t("settings") }));
+  const page = h("div", { cls: "sn-set-page" }, h("div", { cls: "sn-set-page-head" }, backBtn, pageTitle), body);
+  const layout = h("div", { cls: "sn-set-layout" });
+  const pageShown = () => narrow() && layout.classList.contains("is-page");
+  const backToList = () => { layout.classList.remove("is-page"); page.style.transform = ""; buttons.get(UI.settingsTab)?.focus({ preventScroll: true }); };
   const buttons = new Map();
   const mark = (id) => { for (const [k, b] of buttons) { b.classList.toggle("is-active", k === id); b.setAttribute("aria-selected", String(k === id)); b.tabIndex = k === id ? 0 : -1; } };
   const show = (id) => {
@@ -325,6 +335,9 @@ export function settingsModal(tab) {
     if (search.value) search.value = "";
     body.replaceChildren(...cards(sec[4]()));
     body.scrollTop = 0;
+    pageTitle.textContent = sec[1];
+    layout.classList.remove("is-searching");
+    layout.classList.add("is-page");
     mark(sec[0]);
     buttons.get(sec[0]).scrollIntoView?.({ block: "nearest", inline: "nearest" });
     if (UI.settingsTab !== sec[0]) { UI.settingsTab = sec[0]; saveUI(); }
@@ -332,8 +345,10 @@ export function settingsModal(tab) {
   // the search looks through every section's rows by name and description
   const find = () => {
     const q = search.value.trim().toLowerCase();
-    if (!q) { show(UI.settingsTab); return; }
+    if (!q) { show(UI.settingsTab); if (narrow()) layout.classList.remove("is-page"); return; }
     leaveTab();
+    layout.classList.add("is-searching"); // on a narrow screen the results take the list's place under the field
+    layout.classList.remove("is-page");
     const out = [];
     for (const [, label, , , make] of sections) {
       const hits = make().flat().filter((n) => n?.classList?.contains("setting-item") && n.textContent.toLowerCase().includes(q));
@@ -348,7 +363,7 @@ export function settingsModal(tab) {
   let group = null;
   for (const [id, label, icon, grp] of sections) {
     if (grp !== group) { group = grp; nav.append(h("div", { cls: "sn-set-nav-group", text: t(grp === "app" ? "setGroupApp" : "setGroupOptions") })); }
-    const b = h("button", { cls: "sn-set-tab", type: "button", role: "tab", onClick: () => show(id) }, ic("sn-set-tab-icon", icon), h("span", { text: label }));
+    const b = h("button", { cls: "sn-set-tab", type: "button", role: "tab", onClick: () => show(id) }, ic("sn-set-tab-icon", icon), h("span", { text: label }), ic("sn-set-tab-go", "chevron-right"));
     buttons.set(id, b);
     nav.append(b);
   }
@@ -363,9 +378,39 @@ export function settingsModal(tab) {
     buttons.get(next).focus();
   });
   const side = h("div", { cls: "sn-set-side" }, h("div", { cls: "sn-set-search-row" }, ic("sn-set-search-icon", "search"), search), nav);
-  panel.append(iconBtn("x", t("close"), () => close(), "modal-close"), h("div", { cls: "modal-title", text: t("settings") }), h("div", { cls: "sn-set-layout" }, side, body));
+  layout.append(side, page);
+  swipeBack(page, () => pageShown(), backToList);
+  panel.append(iconBtn("x", t("close"), () => close(), "modal-close"), h("div", { cls: "modal-title", text: t("settings") }), layout);
   settingsOpen = (id) => show(id || UI.settingsTab);
   show(tab || UI.settingsTab);
+  if (!tab && narrow()) layout.classList.remove("is-page"); // opened plainly on a phone: the list of sections first
+}
+/** A page that slides back to the list under it: a finger from its left edge drags it to the right, and past a third of
+   its width, let go, it goes back; short of that it springs back into place. */
+function swipeBack(page, active, back) {
+  let drag = null;
+  page.addEventListener("touchstart", (e) => {
+    const r = page.getBoundingClientRect(), x = e.touches[0].clientX;
+    drag = active() && e.touches.length === 1 && x - r.left < 28 ? { x0: x, y0: e.touches[0].clientY, dx: 0, on: false, w: r.width } : null;
+  }, { passive: true });
+  page.addEventListener("touchmove", (e) => {
+    if (!drag) return;
+    const dx = e.touches[0].clientX - drag.x0, dy = Math.abs(e.touches[0].clientY - drag.y0);
+    if (!drag.on && (dx < 8 || dy > dx)) { if (dy > 12) drag = null; return; }
+    drag.on = true; drag.dx = Math.max(0, dx);
+    page.classList.add("is-dragging");
+    page.style.transform = `translateX(${drag.dx}px)`;
+  }, { passive: true });
+  const end = () => {
+    if (!drag) return;
+    const { on, dx, w } = drag;
+    drag = null;
+    page.classList.remove("is-dragging");
+    if (on && dx > w / 3) back();
+    page.style.transform = "";
+  };
+  page.addEventListener("touchend", end, { passive: true });
+  page.addEventListener("touchcancel", end, { passive: true });
 }
 /** Every keyboard shortcut: [keys, what it does]. */
 /** The shortcuts by what they work in (spec UI-28): [heading, [[keys, what they do]]]; an action with two shortcuts is one row. */

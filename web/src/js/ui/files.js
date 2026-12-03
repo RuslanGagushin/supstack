@@ -222,7 +222,7 @@ export function renderFilesView(root) {
 
   // head: count, total size, search, kinds, sort
   const head = h("div", { cls: "fv-head" });
-  const search = h("input", { type: "search", cls: "fv-search", placeholder: fvt("search"), spellcheck: "false", "aria-label": fvt("search") });
+  const search = h("input", { type: "search", cls: "fv-search", placeholder: fvt("search"), spellcheck: "false", autocapitalize: "off", autocorrect: "off", enterkeyhint: "search", "aria-label": fvt("search") });
   search.value = FV.query;
   search.addEventListener("input", debounce(() => { FV.query = search.value; fvRenderList(); }, 120));
   search.addEventListener("keydown", (e) => {
