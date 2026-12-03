@@ -21,29 +21,33 @@ import { acUpdate, attachFiles, pickAndAttach, runSlash } from "./completion.js"
 export const isKeyboardBar = () => matchMedia("(pointer: coarse) and (max-width: 820px)").matches;
 
 /* ---------- the on-screen keyboard */
-let kbH = -1;
+let kbH = -1, nativeKb = 0;
 function measureKeyboard() {
   const vv = window.visualViewport;
-  if (!vv) return;
-  // a WebView that does not resize the page leaves the keyboard over its bottom: what the visual viewport lost
-  const hidden = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+  // a WebView that does not resize the page leaves the keyboard over its bottom: what the visual viewport lost, or,
+  // in the Android app (drawn edge to edge, where the visual viewport keeps its size), what the app reports
+  const lost = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+  const hidden = Math.max(lost, nativeKb);
   if (hidden === kbH) return;
   kbH = hidden;
   const root = document.documentElement;
   root.style.setProperty("--kb-h", hidden + "px");
   root.classList.toggle("kb-open", hidden > 80 || (isKeyboardBar() && typing() && innerHeight < tallest - 120));
 }
+/** The Android app's report of the keyboard's height in CSS pixels, 0 when it is down (VaultPlugin.kt). */
+export function setKeyboardHeight(px) { nativeKb = Math.max(0, Math.round(Number(px) || 0)); kbH = -1; measureKeyboard(); }
+window.__snKeyboard = setKeyboardHeight;
 let tallest = 0;
 const typing = () => !!document.activeElement?.closest?.(".cm-content, textarea, input, [contenteditable]");
+const onViewport = () => { tallest = Math.max(tallest, innerHeight); kbH = -1; measureKeyboard(); };
 if (window.visualViewport) {
-  const on = () => { tallest = Math.max(tallest, innerHeight); kbH = -1; measureKeyboard(); };
-  visualViewport.addEventListener("resize", on);
-  visualViewport.addEventListener("scroll", on);
-  addEventListener("resize", on);
-  document.addEventListener("focusin", on);
-  document.addEventListener("focusout", () => setTimeout(on, 50));
-  on();
+  visualViewport.addEventListener("resize", onViewport);
+  visualViewport.addEventListener("scroll", onViewport);
 }
+addEventListener("resize", onViewport);
+document.addEventListener("focusin", onViewport);
+document.addEventListener("focusout", () => setTimeout(onViewport, 50));
+onViewport();
 
 /* ---------- the pads */
 /** "aa", "pad" or null: the pad open over the keyboard bar. It stays open across notes until it is closed. */

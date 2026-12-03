@@ -110,6 +110,7 @@ class VaultPlugin(private val activity: Activity) : Plugin(activity) {
 
     private var insetsScript: ScriptHandler? = null
     private var lastInsets: Insets? = null
+    private var lastIme = -1
 
     /**
      * Android 15+ draws the app edge to edge, under the status bar and the gesture bar, and the
@@ -131,6 +132,15 @@ class VaultPlugin(private val activity: Activity) : Plugin(activity) {
                     insetsScript = WebViewCompat.addDocumentStartJavaScript(webView, js, setOf("*"))
                 }
                 webView.evaluateJavascript(js, null)
+            }
+            // the on-screen keyboard lies over the page (edge to edge, the WebView keeps its size and
+            // window.visualViewport does not shrink): its height goes to the page, which ends the note
+            // above it so the keyboard bar rides on it (ui/keypad.js, spec UI-12)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            if (ime != lastIme) {
+                lastIme = ime
+                val px = ime / v.resources.displayMetrics.density
+                webView.evaluateJavascript("window.__snKeyboard && window.__snKeyboard($px)", null)
             }
             insets
         }

@@ -220,7 +220,6 @@ button.sn-tb-btn, button.sn-tb-btn:not(.clickable-icon) { flex: none; height: va
   .sn-ed-toolbar { order: 3; border-bottom: 0; border-top: 1px solid var(--line); background: var(--win); }
   /* the note ends where the keyboard starts, so the bar rides on it (a WebView that resizes the page reports no keyboard here) */
   html.kb-open .sn-editor.win { bottom: var(--kb-h, 0px); }
-  html.kb-open.is-android .sn-editor.win { padding-bottom: 0; }
   /* a pad: a cross for the caret on the left, its keys on the right, on the desk grey between the text and the bar */
   .sn-kpad { display: flex; align-items: center; gap: var(--sp-12); padding: var(--sp-8) var(--sp-12); border-top: 1px solid var(--line); background: var(--bg); }
   .sn-kpad[data-pad="aa"] { flex-direction: column; align-items: stretch; gap: var(--sp-8); }
