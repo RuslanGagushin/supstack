@@ -77,6 +77,8 @@ describe("keyboard hints (UI-11)", () => {
 const doc = () => ev(() => liveTa().cmView.state.doc.toString());
 /** Put the caret (and the selection's other end) in the live note. */
 const caret = (a, b = a) => ev(([a, b]) => { const v = liveTa().cmView; v.focus(); v.dispatch({ selection: { anchor: a, head: b } }); }, [a, b]);
+/** Tap a key of the open pad. The pad is drawn again after every change, so the click goes to the key that is there now. */
+const tap = (act) => ev((act) => { const b = document.querySelector(`.sn-kpad-key[data-act="${act}"]`); if (!b) throw new Error(`no ${act} key`); b.click(); }, act);
 
 describe("the keyboard bar (UI-12)", () => {
   test("while editing, the toolbar sits at the bottom with Aa, the block pad and attachments; the formatting moves into Aa", async () => {
@@ -91,13 +93,13 @@ describe("the keyboard bar (UI-12)", () => {
     await caret(6, 11);
     await page().click('.sn-kb-only[data-act="aa"]');
     assert.equal(await ev(() => document.querySelector(".sn-kpad")?.dataset.pad), "aa");
-    await page().click('.sn-kpad-key[data-act="bold"]');
+    await tap("bold");
     assert.equal(await doc(), "Hello **world**");
-    await page().click('.sn-kpad-key[data-act="heading-2"]');
+    await tap("heading-2");
     assert.equal(await doc(), "## Hello **world**");
     assert.equal(await ev(() => document.querySelector('.sn-kpad-key[data-act="heading-2"]').getAttribute("aria-pressed")), "true", "the caret's heading shows");
     await caret(8);
-    await page().click('.sn-kpad-key[data-act="footnote"]');
+    await tap("footnote");
     assert.equal(await doc(), "## Hello[^1] **world**\n\n[^1]: ");
     assert.equal(await ev(() => liveTa().selectionStart), (await doc()).length, "the caret waits at the footnote's text");
     // tapped again, Aa closes
@@ -114,20 +116,20 @@ describe("the keyboard bar (UI-12)", () => {
     await page().click('.sn-kb-only[data-act="pad"]');
     assert.equal(await ev(() => document.querySelector(".sn-kpad")?.dataset.pad), "pad");
     const sel = () => ev(() => [liveTa().selectionStart, liveTa().selectionEnd]);
-    await page().click('.sn-kpad-key[data-act="right"]');
+    await tap("right");
     assert.deepEqual(await sel(), [1, 1]);
-    await page().click('.sn-kpad-key[data-act="select"]');
-    await page().click('.sn-kpad-key[data-act="right"]');
-    await page().click('.sn-kpad-key[data-act="right"]');
+    await tap("select");
+    await tap("right");
+    await tap("right");
     assert.deepEqual(await sel(), [1, 3], "with select on, the selection grows");
-    await page().click('.sn-kpad-key[data-act="select"]');
-    await page().click('.sn-kpad-key[data-act="indent-increase"]');
+    await tap("select");
+    await tap("indent-increase");
     assert.equal(await doc(), "\tone\ntwo");
-    await page().click('.sn-kpad-key[data-act="indent-decrease"]');
-    await page().click('.sn-kpad-key[data-act="move-down"]');
+    await tap("indent-decrease");
+    await tap("move-down");
     assert.equal(await doc(), "two\none", "the line moved down");
     await caret((await doc()).length);
-    await page().click('.sn-kpad-key[data-act="math"]');
+    await tap("math");
     assert.equal(await doc(), "two\none\n$$\n\n$$\n");
     noErrors();
   });
@@ -140,12 +142,12 @@ describe("the keyboard bar (UI-12)", () => {
     await ev(() => liveCellOpen((liveTa().cmView.state.doc.toString()).indexOf("|"), 1, 0));
     await settle(); await settle();
     assert.equal(await ev(() => document.querySelector(".sn-kpad").dataset.pad), "table");
-    await page().click('.sn-kpad-key[data-act="rowDuplicate"]');
-    await page().click('.sn-kpad-key[data-act="right"]');
-    await page().click('.sn-kpad-key[data-act="colDuplicate"]');
+    await tap("rowDuplicate");
+    await tap("right");
+    await tap("colDuplicate");
     assert.equal(await doc(), "Intro\n\n| A   | B   | B   |\n| --- | --- | --- |\n| 1   | 2   | 2   |\n| 1   | 2   | 2   |\n\nEnd");
-    await page().click('.sn-kpad-key[data-act="colDelete"]');
-    await page().click('.sn-kpad-key[data-act="rowDelete"]');
+    await tap("colDelete");
+    await tap("rowDelete");
     assert.equal(await doc(), "Intro\n\n| A   | B   |\n| --- | --- |\n| 1   | 2   |\n\nEnd");
     noErrors();
   });
