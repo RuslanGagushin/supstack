@@ -175,7 +175,19 @@ describe("the keyboard bar (UI-12)", () => {
       vv.dispatchEvent(new Event("resize"));
     });
     await settle();
-    assert.equal(await ev(() => Math.round(document.querySelector(".sn-ed-toolbar").getBoundingClientRect().bottom)), 915 - 300);
+    const bottom = () => ev(() => Math.round(document.querySelector(".sn-ed-toolbar").getBoundingClientRect().bottom));
+    assert.equal(await bottom(), 915 - 300);
+    await ev(() => { delete window.visualViewport.height; window.visualViewport.dispatchEvent(new Event("resize")); });
+    await settle();
+    // the Android app, drawn edge to edge: the keyboard lies over the page, the visual viewport keeps its size, and the app reports the height
+    await ev(() => document.documentElement.classList.add("is-android"));
+    await ev(() => window.__snKeyboard(300));
+    await settle();
+    assert.deepEqual([await bottom(), await ev(() => document.documentElement.classList.contains("kb-open"))], [915 - 300, true]);
+    await ev(() => window.__snKeyboard(0));
+    await settle();
+    assert.equal(await ev(() => document.documentElement.classList.contains("kb-open")), false, "the keyboard went down");
+    assert.ok(await bottom() > 915 - 60, "the bar is back at the bottom, above the gesture bar");
     noErrors();
   });
 });

@@ -460,6 +460,8 @@ html.is-native .sn-main { padding-top: env(safe-area-inset-top); padding-right: 
   html.is-android .sn-side { padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
   /* the note covers the whole screen, its sheet under the bars and its text clear of them */
   html.is-android .sn-editor.win { inset: 0; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
+  /* with the keyboard up the note ends on it, so the keyboard bar rides on it (ui/keypad.js; the app reports the height) */
+  html.is-android.kb-open .sn-editor.win { bottom: var(--kb-h, 0px); padding-bottom: 0; }
 }
 
 /* ---------- The welcome screen: the app's icon and name on a card, the ways in below */
