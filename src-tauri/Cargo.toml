@@ -1,6 +1,6 @@
 [package]
 name = "supstack"
-version = "1.1.1"
+version = "1.1.2"
 license = "MIT"
 description = "Supstack — notebooks for folders of Markdown notes"
 edition = "2021"

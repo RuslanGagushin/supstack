@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 1.1.2
+
+- The note list now fills the screen on Android phones while respecting the device safe area.
+
 ## 1.1.1
 
 - The formatting bar now stays visible above the on-screen keyboard on Android.
