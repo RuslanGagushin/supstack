@@ -169,7 +169,11 @@ describe("the keyboard bar (UI-12)", () => {
     await ev(() => openEditor("N.md", { edit: true, focus: true }));
     await settle();
     // a WebView that keeps the page's size: the visual viewport loses the keyboard's height
-    await ev(() => { document.documentElement.style.setProperty("--kb-h", "300px"); document.documentElement.classList.add("kb-open"); });
+    await ev(() => {
+      const vv = window.visualViewport;
+      Object.defineProperty(vv, "height", { value: innerHeight - 300, configurable: true });
+      vv.dispatchEvent(new Event("resize"));
+    });
     await settle();
     assert.equal(await ev(() => Math.round(document.querySelector(".sn-ed-toolbar").getBoundingClientRect().bottom)), 915 - 300);
     noErrors();

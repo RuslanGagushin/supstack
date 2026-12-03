@@ -74,11 +74,13 @@ describe("opening a note", () => {
     await page().click("#editor .sn-mode-btn");
     const back = await head();
     assert.deepEqual([back.mode, back.top], ["read", read.top], "nor when it goes back to reading");
-    // ⋮: the quick actions on top (spec UI-14), then the view, the note's own actions after it without the card's "Edit",
+    // ⋮: the quick actions on top (spec UI-14): Edit, Properties, then Share where the platform has a share sheet
+    // (Copy as Markdown otherwise), then the view, the note's own actions after it without the card's "Edit",
     // Copy as Markdown, and Close last
     await page().click("#editor .sn-editor-more");
     const quick = await page().$$eval(".menu .menu-quick .menu-item", (xs) => xs.map((x) => x.textContent.trim()));
-    assert.deepEqual(quick, ["Edit", "Properties", "Copy as Markdown"]);
+    assert.deepEqual(quick.slice(0, 2), ["Edit", "Properties"]);
+    assert.ok(["Share", "Copy as Markdown"].includes(quick[2]), `the third quick action is ${quick[2]}`);
     const items = await page().$$eval(".menu > .menu-item", (xs) => xs.map((x) => x.textContent.trim()));
     assert.deepEqual(items.slice(0, 3), ["Outline", "Focus mode", "Source mode (whole file)"]);
     assert.ok(!items.includes("Edit"));
