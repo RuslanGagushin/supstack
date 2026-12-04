@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 1.1.4
+
+- The Android launcher icon fits inside the launcher's mask instead of being cut off at the edges, and the sidebar and welcome screen show the new icon.
+
 ## 1.1.3
 
 - A new app icon: three layers stacked on a soft plate, on Windows, macOS and Android.

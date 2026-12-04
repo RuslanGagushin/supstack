@@ -171,7 +171,7 @@ tauri-plugin-vault/         vault file access: pick the folder, list, read, writ
   android/…/VaultPlugin.kt  Android: Storage Access Framework, plus system-bar insets for the page
 .github/workflows/apps.yml  builds all three apps on GitHub
 scripts/android-signing.mjs creates an Android signing key and wires it into Gradle
-icon.png                    source of every app icon (`npm run icons` regenerates them)
+icon.png                    source of the desktop icons; icon-master.png (full-bleed) of the Android and in-app ones
 tests/                      page tests: the real page in headless Chrome on an in-memory vault, plus unit tests
                             of js/core/ in Node and a check of the layers (`npm test`)
 ```
@@ -228,7 +228,7 @@ All platforms need **Rust** (<https://rustup.rs>) and **Node.js 20+** (<https://
 | `npm run android:init` | creates the Android project in `src-tauri/gen/android` (once) |
 | `npm run android:dev` | runs the app on a phone connected by USB |
 | `npm run android:build` | builds a release APK for 64-bit ARM |
-| `npm run icons` | regenerates every icon from `icon.png` (then `git checkout src-tauri/icons/android/*/ic_launcher_foreground.png`: those are made by hand for the Android mask) |
+| `npm run icons` | regenerates every icon: the desktop ones from `icon.png`, then the Android launcher icons and the sidebar/welcome icon from `icon-master.png` (`scripts/app-icons.mjs`, needs Chrome) |
 | `npm test` | runs the page tests in `tests/` with headless Chrome (set `CHROME_PATH` to use another Chromium) |
 | `npm run test:rust` | runs the vault plugin's Rust tests (file access, git sync, watching the folder) |
 | `npm run lint:rust` | checks the Rust crates' formatting (rustfmt, settings in `rustfmt.toml`) and runs clippy over the vault plugin |

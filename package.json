@@ -23,8 +23,8 @@
     "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
-    "icons": "tauri icon icon.png",
-    "android:init": "tauri android init && tauri icon icon.png",
+    "icons": "tauri icon icon.png && node scripts/app-icons.mjs",
+    "android:init": "tauri android init && tauri icon icon.png && node scripts/app-icons.mjs",
     "android:dev": "tauri android dev",
     "android:build": "tauri android build --apk --target aarch64"
   },
