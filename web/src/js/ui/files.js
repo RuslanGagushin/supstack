@@ -161,7 +161,7 @@ function attachmentMenu(path, anchor) {
 
 export function openFilesView(push = true) {
   if (board.view === "files") { renderBoard(); return; }
-  if (push) { board.history.push(navEntry()); if (board.history.length > 100) board.history.shift(); }
+  if (push) { board.history.push(navEntry()); board.future = []; if (board.history.length > 100) board.history.shift(); }
   if (board.tagView) leaveTagView();
   board.view = "files";
   board.selection.clear();
@@ -207,7 +207,7 @@ export function renderFilesView(root) {
   $("#files-btn")?.classList.toggle("is-active", true);
 
   const bar = h("div", { cls: "sn-topbar" });
-  const back = iconBtn("arrow-left", t("back"), () => goBack()); back.disabled = !board.history.length;
+  const back = iconBtn("arrow-left", t("back"), () => goBack(), "sn-back"); back.disabled = !board.history.length;
   bar.append(h("div", { cls: "sn-nav" }, sideToggle(), back));
   // no breadcrumbs, as above the list of notes: the view's title says where it is, ← and the sidebar go back
   bar.append(h("div", { cls: "sn-crumbs" }));

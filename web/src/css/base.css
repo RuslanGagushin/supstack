@@ -7,7 +7,7 @@ html.is-android { --safe-top: var(--sn-inset-top, max(env(safe-area-inset-top, 0
 body.theme-dark {
   --shade: #000; --sh-k: 2.5;
   --bg:#111419; --win:#15181e; --panel:#20242a; --fg:#dcdee1; --muted:#b4bac1; --faint:#9399a0; --line:#2a2e34;
-  --accent:#4da1fe; --accent-soft:#1d2d40; --sel:#282e38; --sel-nav:#282e38; --flash:#4a3f12; --code-bg:#20242a;
+  --accent:#4da1fe; --accent-soft:#1d2d40; --sel:#282e38; --flash:#4a3f12; --code-bg:#20242a;
   --ink:#f0f2f4; --cta:#0061c2; --cta-hover:#0054a8; --hover-bg:#22272e;
   --tag:#c9ced4; --tbl-head:#20242a; --tbl-head-line:#2a2e34;
   --panel-strong:#2f3540; --line-strong:#353a42;
@@ -15,8 +15,15 @@ body.theme-dark {
   --hue-pink-fg:#f2a3c0; --hue-yellow-fg:#e8cd6e; --hue-purple-fg:#c6b2f5;
   --l2:#e3a46f; --l3:#c39cf0; --l7:#e2c162; --l8:#78c6d4;
   --todo:#ff7c70; --danger-fill:#c42f27; --accent-ink:#4da1fe; --img-edge:#ffffff1a;
-  --list-bg: var(--bg);
+  --list-bg: var(--win);
   --star: #fe9a00;
+  /* the sidebar's haze, its edge, the grey plates of tiles; the sidebar's current place and hover are white over the haze */
+  --side-a:#1f242c; --side-b:#1b1f26; --side-line:#2c323c; --card-grey:#20242a; --card-grey-hover:#262b32;
+  --sel-nav: color-mix(in srgb, #fff 8%, transparent); --side-hover: color-mix(in srgb, #fff 5%, transparent);
+  /* an island is drawn by its outline alone: a soft shadow is lost on a dark page */
+  --island: 0 0 0 1px color-mix(in srgb, #fff 7%, transparent);
+  /* a tag's plate and text: its hue at 22% over the page, its text the hue lightened with white */
+  --chip-plate-k: 22%; --chip-ink-k: 55%; --chip-ink: #fff;
   color-scheme: dark;
 }
 body {
@@ -30,9 +37,18 @@ body {
   --accent:#0061c2; --accent-soft:#e7f3fe; --sel:#eef0f3; --flash:#fef08a; --code-bg:#f2f3f5; --ink:#061a2e; --cta:#0061c2;
   --cta-hover:#0054a8; --hover-bg:#f2f4f6; --tag:#3b4654; --tbl-head:#f2f3f5; --tbl-head-line:#e3e5e7; --panel-strong:#e4e7eb; --line-strong:#d5d9de;
   /* the sidebar's current place: a step darker than --sel in light themes, where --sel alone sits too close to the sidebar's grey and its hover */
-  --sel-nav: #eaedf1;
-  /* the list of notes: white cards on a grey lane (after Harbor); in dark themes the lane is the sidebar's, a step below the cards */
-  --list-bg: var(--panel);
+  --sel-nav: color-mix(in srgb, var(--fg) 8%, transparent);
+  /* a sidebar row under the pointer: navy at 5%, see-through, so the haze shows through it rather than a grey box */
+  --side-hover: color-mix(in srgb, var(--fg) 5%, transparent);
+  /* the sidebar, a card floating in a pale blue haze (after Sencillo): the app's one gradient, from --side-a down to
+     --side-b, inside a --side-line edge */
+  --side-a:#eef4fc; --side-b:#e6eefa; --side-line:#dbe4f0;
+  /* the grey plate of a notebook's tile: no edge and no shadow, a step darker under the pointer */
+  --card-grey:#f5f5f6; --card-grey-hover:#eeeff1;
+  /* a tag: its hue at 14% over the page for the plate, the hue mixed 45% into the ink for its text (dark themes: 22%, 55% into white) */
+  --chip-plate-k: 14%; --chip-ink-k: 45%; --chip-ink: var(--ink);
+  /* the list of notes: flat rows on the white page (after Sencillo), no grey lane under them */
+  --list-bg: var(--win);
   /* a pinned notebook's star (Harbor's amber) */
   --star: #e8a200;
   /* the six hues of tags, each a text colour drawn as a dot on the chip (a note or notebook has no colour of its own) */
@@ -71,15 +87,22 @@ body {
      and the note panel's grab handle.
      An item 4px inside an m surface is s (12 = 8 + 4), so the corners stay concentric. */
   --r-xs: 6px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-pill: 999px;
+  /* row: a row in the list of notes (flat, a plate only under the pointer or open); tile: the sidebar's floating card */
+  --r-row: 10px; --r-tile: 14px;
+  /* the sidebar card's distance from the window's top, left and bottom edges */
+  --side-inset: var(--sp-8);
 
 
   --icon-xs: 12px; --icon-s: 14px; --icon-m: 16px; --icon-l: 18px; --icon-xl: 20px; --icon-xxl: 22px;
-  --icon-stroke: 1.75px;
+  --icon-stroke: 1.75px; --icon-stroke-bold: 2.5px; /* bold: a + on a small round plate */
 
   /* the note's panel (ui/inspector.js): its width beside the note */
   --insp-w: 280px;
   /* control heights: small (chips, icons in a row), medium (fields, buttons in bars), large (sidebar buttons, menu rows), touch */
   --ctl-xs: 20px; --ctl-s: 24px; --ctl-m: 28px; --ctl-l: 32px; --ctl-field: 34px; --ctl-touch: 40px;
+  /* the islands over the list and the note: a 36px pill with 3px of padding around its 30px round buttons; the search pill
+     grows to 460px; the row that holds them is 48px */
+  --island-h: 36px; --island-pad: 3px; --island-btn: 30px; --island-search-w: 460px; --island-row: 48px;
   /* a note's own headings over its 16px text, after Harbor: 1.5, 1.25 and 1.125 times it, then the text's size */
   --h1-size: 24px; --h2-size: 20px; --h3-size: 18px; --h4-size: var(--fs-note); --h5-size: var(--fs-note); --h6-size: var(--fs-note);
 
@@ -98,8 +121,10 @@ body {
   --shadow-4: 0 20px 25px -5px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 8px 10px -6px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
   /* keyboard focus and the chosen item: a ring outside a control, or inside the edge of a row or a pane */
   --ring: 0 0 0 2px var(--accent); --ring-inset: inset 0 0 0 2px var(--accent);
+  /* the islands' lift (after Sencillo): a 6% outline and a short 8% shadow, so they float without a hard edge */
+  --island: 0 1px 3px color-mix(in srgb, var(--shade) 8%, transparent), 0 0 0 1px color-mix(in srgb, var(--shade) 6%, transparent);
   /* motion: --dur-1 for hover, folding and small changes, --dur-2 for panels, bars and popups */
-  --dur-1: 120ms; --dur-2: 200ms; --ease: ease-out; --dur-spin: 1.2s; /* one turn of a spinner */ --dur-pulse: 2.4s; /* a still spinner's slow fade, with reduced motion */
+  --dur-1: 120ms; --dur-2: 200ms; --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); --dur-spin: 1.2s; /* one turn of a spinner */ --dur-pulse: 2.4s; /* a still spinner's slow fade, with reduced motion */
   /* stacking, from the page up */
   --z-raised: 1; --z-resizer: 3; --z-float: 5; --z-tabbar: 28; --z-side: 30; --z-editor: 35; --z-welcome: 40; --z-loading: 45;
   --z-menu: 60; --z-modal: 70; --z-popup: 74; --z-toast: 80;
@@ -136,11 +161,11 @@ button:not(.clickable-icon) {
 html.is-theming body, html.is-theming body *, html.is-theming body *::before, html.is-theming body *::after { transition: none; }
 /* every control that changes colour under the pointer eases the change, in the one hover speed; :where() keeps the weight at zero,
    so a rule with its own transition (a chevron's turn, a fade) still replaces this one */
-:where(button, a[href], select, input, textarea, .tree-item-self, .menu-item, .sn-prop, .sn-chip) {
+:where(button, a[href], select, input, textarea, .tree-item-self, .menu-item, .sn-prop, .sn-chip, .sn-card) {
   transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
 }
 /* a press answers at once: only the hover eases */
-:where(button, a[href], .tree-item-self, .menu-item, .sn-prop, .sn-chip):active { transition: none; }
+:where(button, a[href], .tree-item-self, .menu-item, .sn-prop, .sn-chip, .sn-card):active { transition: none; }
 /* fields: the base look at zero specificity (:where), so that a field's own class always outweighs it */
 :where(input[type="text"], input[type="search"], input[type="number"], input:not([type]), textarea, select) {
   background: var(--bg); border: 1px solid var(--line);

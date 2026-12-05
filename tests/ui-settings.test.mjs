@@ -87,7 +87,7 @@ describe("palettes, settings, language and themes", () => {
 });
 
 describe("no top bar", () => {
-  test("Notes and Files, Create, the vault and its settings are in the sidebar; a view's own bar opens the sidebar when it is closed", async () => {
+  test("Notes and Files, Create, the vault and its settings are in the sidebar; the first island opens the sidebar when it is closed", async () => {
     await openVault({ viewport: { width: 1280, height: 800 } });
     assert.equal(await ev(() => !!$(".wb-top")), false, "no top bar");
     assert.equal(await ev(() => !!$("#tasks-btn, #capture-btn")), false, "no agenda and no capture");
@@ -96,12 +96,12 @@ describe("no top bar", () => {
     assert.equal(await ev(() => [...document.querySelectorAll(".menu .menu-item")].some((x) => x.textContent === t("settings"))), true, "settings in the vault's menu, at the sidebar's foot");
     await page().keyboard.press("Escape");
     await ev(() => document.body.click());
-    const toggleShown = () => ev(() => { const b = $(".sn-board .sn-side-toggle"); return !!b && getComputedStyle(b).display !== "none"; });
+    const toggleShown = () => ev(() => { const b = $(".sn-island-side"); return !!b && getComputedStyle(b).display !== "none"; });
     assert.equal(await toggleShown(), false, "no opener while the sidebar is open");
     await page().click(".sb-collapse");
     assert.equal(await ev(() => $("#app").classList.contains("side-closed")), true);
     assert.equal(await toggleShown(), true);
-    await page().click(".sn-board .sn-side-toggle");
+    await page().click(".sn-island-side");
     assert.equal(await ev(() => $("#app").classList.contains("side-closed")), false);
     noErrors();
   });

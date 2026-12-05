@@ -32,7 +32,7 @@ export function leaveTagView() {
 export function openTagView(tag, push = true) {
   tag = String(tag).replace(/^#/, "").toLowerCase();
   if (board.tagView === tag) { $("#board")?.querySelector(".sn-scroll")?.scrollTo({ top: 0 }); return; }
-  if (push) board.history.push(navEntry());
+  if (push) { board.history.push(navEntry()); board.future = []; }
   if (board.history.length > 100) board.history.shift();
   board.tagView = tag;
   board.view = null;
@@ -55,7 +55,7 @@ export function setTarget(path, push = true) {
     return;
   }
   if (path === board.target && !board.tagView && !board.view) { $("#board")?.querySelector(".sn-scroll")?.scrollTo({ top: 0 }); return; }
-  if (push) board.history.push(navEntry());
+  if (push) { board.history.push(navEntry()); board.future = []; }
   leaveTagView();
   board.view = null;
   if (board.history.length > 100) board.history.shift();
@@ -68,12 +68,25 @@ export function setTarget(path, push = true) {
   renderTree();
   if (innerWidth <= 820) setSide(false);
 }
-export function goBack() {
-  if (!board.history.length) return;
-  const p = board.history.pop();
+/** Go to a place the history holds (a notebook, a tag view or Files), without recording the move. */
+function goTo(p) {
   if (p && typeof p === "object" && p.files) { board.target = p.target ?? null; openFilesView(false); }
   else if (p && typeof p === "object") openTagView(p.tag, false);
   else { if (board.view && p === board.target) { board.view = null; persistBoard(); renderBoard(true); renderTree(); return; } setTarget(p, false); }
+}
+/** Back to the place before; the place left is kept for Forward. */
+export function goBack() {
+  if (!board.history.length) return;
+  const p = board.history.pop();
+  board.future.push(navEntry());
+  goTo(p);
+}
+/** Forward again, to the place Back left; any new move clears it. */
+export function goForward() {
+  if (!board.future?.length) return;
+  const p = board.future.pop();
+  board.history.push(navEntry());
+  goTo(p);
 }
 export function toggleSelect(path) {
   if (board.selection.has(path)) board.selection.delete(path); else board.selection.add(path);
@@ -94,6 +107,10 @@ export function renderBoard(resetScroll = false) {
   const root = $("#board");
   if (!root || !vault.fs) return;
   $("#files-btn")?.classList.toggle("is-active", board.view === "files");
+  // the islands over the list (shell.js renderIslands): Back and Forward only when there is somewhere to go
+  const back = $("#isl-back"), fwd = $("#isl-fwd");
+  if (back) back.disabled = !board.history.length;
+  if (fwd) fwd.disabled = !board.future.length;
   markNotes(!board.view && !board.target && !board.tagView);
   $("#app")?.classList.toggle("notes-layout", isNotesLayout());
   if (board.view === "files") { renderFilesView(root); return; }
@@ -311,7 +328,7 @@ function renderToolbar() {
   const bar = h("div", { cls: "sn-topbar" });
   const cmp = makeComparator("name");
   const nav = h("div", { cls: "sn-nav" });
-  const backBtn = iconBtn("arrow-left", t("back"), () => goBack());
+  const backBtn = iconBtn("arrow-left", t("back"), () => goBack(), "sn-back");
   backBtn.disabled = !board.history.length;
   const target = board.target;
   const parents = target ? graph.parentsOf(target).filter((p) => graph.has(p)).sort((a, b) => cmp(a, b)) : [];

@@ -118,7 +118,7 @@ export async function saveCurrentView() {
   notice(t("viewSaved", { name }));
 }
 export function applyView(v) {
-  board.history.push(board.target);
+  board.history.push(board.target); board.future = [];
   Object.assign(board, { target: v.target && graph.has(v.target) ? v.target : null, sort: v.sort ?? board.sort });
   board.filter = { query: v.filter?.query || "", tags: v.filter?.tags || [] };
   board.searchOpen = !!(board.filter.query || board.filter.tags.length);

@@ -11,7 +11,9 @@
 #app.focus-mode .sn-editor { grid-column: 3 / 6; }
 
 /* one white page in three columns: the sidebar on the grey, the list and the note on white, a hairline between them */
-.sn-editor.win { background: var(--win); border-left: 1px solid var(--line); }
+.sn-editor.win { background: var(--win); border-left: 1px solid var(--line); grid-row: 2; }
+/* on a desktop the note's head floats in the page like the islands above it: no line under it */
+@media (min-width: 821px) { .sn-editor .sn-editor-head { border-bottom: 0; } }
 .sn-resizer.is-editor { grid-column: 4; grid-row: 2; flex-basis: 8px; }
 
 /* ---------- Sidebar */
@@ -19,10 +21,12 @@
    and Files; Recent, the notebooks and their stacks, Tags; at the foot sync and the vault with its menu */
 .sb-head { display: flex; flex-direction: column; gap: var(--sp-8); padding: 0 var(--sp-8) var(--sp-8); }
 .sb-brand { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); height: 48px; padding: 0 0 0 var(--sp-4); }
+/* on a desktop the brand's line stands level with the islands beside the card: the row less the card's inset above and below */
+@media (min-width: 821px) { .sb-brand { height: calc(var(--island-row) - 2 * var(--side-inset)); margin-bottom: var(--sp-4); } }
 .sb-brand-name { display: flex; align-items: center; gap: var(--sp-8); min-width: 0; color: var(--ink); font-size: var(--fs-text); font-weight: var(--fw-semibold); letter-spacing: var(--ls-head); }
 .sb-brand-icon { flex: none; width: 20px; height: 20px; border-radius: var(--r-xs); }
 button.clickable-icon.sb-collapse { flex: none; width: var(--ctl-m); height: var(--ctl-m); padding: 0; border-radius: var(--r-s); color: var(--muted); }
-@media (hover: hover) { button.clickable-icon.sb-collapse:hover { background: var(--hover-bg); color: var(--fg); } }
+@media (hover: hover) { button.clickable-icon.sb-collapse:hover { background: var(--side-hover); color: var(--fg); } }
 .sb-collapse svg.svg-icon { width: var(--icon-m); height: var(--icon-m); }
 @media (max-width: 820px) { .sb-collapse { display: none; } } /* the drawer closes on the grey around it */
 .sb-foot { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-8); }
@@ -31,18 +35,18 @@ button.clickable-icon.sb-collapse { flex: none; width: var(--ctl-m); height: var
 .sb-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
 /* The sidebar's places: Notes, Files and sync, as rows like the tree's, each with its count or state at the right */
 .sb-nav { display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--sp-8) var(--sp-12); }
-/* after Harbor: quiet rows in --muted that turn --fg under the pointer; the current place is a grey plate in --ink at 500 */
+/* quiet rows in --muted that turn --fg under the pointer on a see-through navy plate; the current place (after Sencillo) is
+   navy at 8% over the haze, in --ink at 600 with its icon in the accent */
 .sb-nav button.sn-btn { justify-content: flex-start; gap: var(--sp-10); width: 100%; height: var(--ctl-l); padding: 0 var(--sp-10); border: 0; border-radius: var(--r-s);
   background: transparent; color: var(--muted); font-size: var(--fs-md); font-weight: var(--fw-regular); }
-@media (hover: hover) { .sb-nav button.sn-btn:hover { background: var(--hover-bg); color: var(--fg); } }
-.sb-nav button.sn-btn.is-active { background: var(--sel-nav); color: var(--ink); font-weight: var(--fw-medium); }
+@media (hover: hover) { .sb-nav button.sn-btn:hover { background: var(--side-hover); color: var(--fg); } }
+.sb-nav button.sn-btn.is-active { background: var(--sel-nav); color: var(--ink); font-weight: var(--fw-semibold); }
 .sb-nav button.sn-btn svg { width: var(--icon-m); height: var(--icon-m); color: currentColor; }
-.sb-nav button.sn-btn.is-active svg { color: var(--ink); }
+.sb-nav button.sn-btn.is-active svg { color: var(--accent); }
 /* the sidebar's buttons keep their labels at every width (outweighing .sn-btn .wb-label in frame.css) */
 .sb-nav button.sn-btn .wb-label { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sb-nav .wb-counts { margin-inline-start: auto; }
-.sb-count { color: var(--faint); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.sb-nav button.sn-btn:is(:hover, .is-active) .sb-count { color: var(--muted); } /* --faint is for --bg and --win only */
+.sb-count { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; } /* --faint is for --bg and --win only, not the haze */
 .sb-nav .wb-sync[hidden] { display: none; }
 .sb-nav button.sn-btn.wb-sync:disabled { opacity: 1; cursor: default; }
 .sb-nav .wb-sync.is-warn { color: var(--hue-orange-fg); }
@@ -69,27 +73,30 @@ input.fv-search { width: 100%; padding: 0 var(--sp-10) 0 30px; }
   font-size: var(--fs-md); font-weight: var(--fw-semibold); gap: var(--sp-6);
 }
 @media (hover: hover) { :where(.sn-welcome-actions) button.sn-btn.is-primary:hover { background: var(--cta-hover); opacity: 1; } }
-button.sn-btn.sb-new { justify-content: flex-start; gap: var(--sp-8); width: 100%; height: 36px; padding: 0 var(--sp-12) 0 var(--sp-16); border: 0; border-radius: var(--r-s);
-  background: var(--cta); color: var(--on-accent); box-shadow: var(--shadow-1); font-size: var(--fs-md); font-weight: var(--fw-medium); }
-@media (hover: hover) { button.sn-btn.sb-new:hover { background: var(--cta-hover); opacity: 1; } }
-button.sn-btn.sb-new svg { flex: none; width: var(--icon-m); height: var(--icon-m); color: var(--on-accent); }
+/* Create (after Sencillo's Add task): a row like Notes and Files, its + on a round accent plate, its name in the accent;
+   the islands' New note is the quick way, this row's menu holds the rest */
+button.sn-btn.sb-new { justify-content: flex-start; gap: var(--sp-10); width: 100%; height: var(--ctl-l); padding: 0 var(--sp-8) 0 var(--sp-8); border: 0; border-radius: var(--r-s);
+  background: transparent; color: var(--accent-ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+@media (hover: hover) { button.sn-btn.sb-new:hover { background: var(--side-hover); color: var(--accent-ink); opacity: 1; } }
+button.sn-btn.sb-new > span:first-child svg { flex: none; width: var(--icon-xl); height: var(--icon-xl); padding: var(--sp-2); border-radius: 50%; background: var(--cta); color: var(--on-accent); stroke-width: var(--icon-stroke-bold); }
+button.sn-btn.sb-new .sb-new-caret svg { color: var(--muted); }
 button.sn-btn.sb-new .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-button.sn-btn.sb-new .sb-new-caret { opacity: .8; }
+button.sn-btn.sb-new .sb-new-caret { display: inline-flex; }
 .sn-keys-or { display: inline-flex; align-items: center; gap: var(--sp-6); }
 .sn-keys-or .sn-or { color: var(--faint); font-size: var(--fs-sm); }
 /* the vault, where Harbor has the account: a round plate of the accent with its first letter, its name and under it
    what it is (or that a demo is not saved), the up-and-down chevrons of its menu */
 button.sb-account { justify-content: flex-start; gap: var(--sp-8); width: 100%; height: auto; padding: var(--sp-4) var(--sp-6);
   border: 0; border-radius: var(--r-s); background: transparent; color: var(--ink); text-align: left; }
-@media (hover: hover) { button.sb-account:hover { background: var(--hover-bg); } }
+@media (hover: hover) { button.sb-account:hover { background: var(--side-hover); } }
 .sb-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-ink); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  background: color-mix(in srgb, var(--accent) 15%, var(--win)); color: var(--accent-ink); /* over the page's white, not the haze, so the letter keeps 4.5:1 */ font-size: var(--fs-sm); font-weight: var(--fw-medium); }
 .sb-account-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .sb-account-name, .sb-account-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); line-height: 16px; }
 .sb-account-name { font-weight: var(--fw-medium); }
 .sb-account-sub { color: var(--muted); font-weight: var(--fw-regular); }
 .sb-account-sub.is-unsaved::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: var(--sp-6); border-radius: 50%; background: var(--hue-orange-fg); vertical-align: 1px; }
-button.sb-account .wb-caret svg { width: var(--icon-s); height: var(--icon-s); color: var(--faint); }
+button.sb-account .wb-caret svg { width: var(--icon-s); height: var(--icon-s); color: var(--muted); }
 
 /* the tree's tools on its "Cards" heading: they show with the pointer over the sidebar or the focus in them; touch shows them always */
 .sn-tree-section.has-tools { display: flex; align-items: center; gap: var(--sp-4); min-height: 24px; }
@@ -98,19 +105,19 @@ button.sb-account .wb-caret svg { width: var(--icon-s); height: var(--icon-s); c
 @media (hover: hover) { .sn-side:hover .sn-sec-tools { opacity: 1; } }
 @media (hover: none) { .sn-sec-tools { opacity: 1; } }
 .sn-sec-tools .clickable-icon { width: 26px; height: var(--ctl-s); padding: 0; border-radius: var(--r-s); color: var(--muted); }
-@media (hover: hover) { .sn-sec-tools .clickable-icon:hover { background: var(--hover-bg); color: var(--fg); } }
+@media (hover: hover) { .sn-sec-tools .clickable-icon:hover { background: var(--side-hover); color: var(--fg); } }
 .sn-sec-tools .clickable-icon svg { width: var(--icon-s); height: var(--icon-s); }
 .sn-tree-section, .sn-tree-section:first-child {
-  margin: var(--sp-16) 0 var(--sp-4); padding-left: var(--sp-6); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--faint);
-  text-transform: uppercase; letter-spacing: .05em; /* after Harbor's section labels (11px there; 12 is our smallest size) */
+  margin: var(--sp-16) 0 var(--sp-4); padding-left: var(--sp-6); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--muted);
+  /* sentence case, as Sencillo's group headings; --muted, since --faint does not hold 4.5:1 on the haze */
 }
 .sn-tree-section:first-child { margin-top: var(--sp-4); }
 .sn-outline .tree-item-self.sn-tree-row.is-active { background: var(--sel-nav); }
+.sn-outline .tree-item-self.sn-tree-row.is-active .sn-tree-icon { color: var(--accent); opacity: 1; }
 /* the keyboard's place in the tree: a ring on the item's row, not around its whole branch (spec A11Y-2) */
 .sn-aria-tree [role=treeitem] { outline: none; }
 .sn-aria-tree [role=treeitem]:focus-visible > .sn-tree-row { box-shadow: var(--ring-inset); }
-.sn-outline .tree-item-self.sn-tree-row.is-active :is(.sn-tree-label, .sn-tree-icon) { color: var(--ink); }
-.sn-outline .tree-item-self.sn-tree-row.is-active .sn-tree-label { font-weight: var(--fw-medium); }
+.sn-outline .tree-item-self.sn-tree-row.is-active .sn-tree-label { color: var(--ink); font-weight: var(--fw-semibold); }
 /* the notebook the open note sits in, when the list beside it shows another place (and the open note's Recent row): a quiet mark, not a second selection */
 .sn-outline .sn-tree-row:is(.is-holding, .is-editing):not(.is-active) :is(.sn-tree-label, .sn-tree-icon) { color: var(--ink); }
 /* a section's heading: the caret and the name are one button that folds it; the tools sit beside it (Notebooks) */
@@ -118,15 +125,9 @@ button.sb-account .wb-caret svg { width: var(--icon-s); height: var(--icon-s); c
 .sn-sec-btn:focus-visible { box-shadow: var(--ring); }
 /* a narrow sidebar ends the name in "…" instead of running it under the tools beside it */
 .sn-sec-btn > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the sidebar's tags: quiet grey chips, the tag's colour a dot (restyle of the tag cloud) */
-.sn-tag-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dot, var(--faint)); }
-.sn-tag-dot.hue-green { --dot: var(--hue-green-fg); } .sn-tag-dot.hue-blue { --dot: var(--hue-blue-fg); } .sn-tag-dot.hue-orange { --dot: var(--hue-orange-fg); }
-.sn-tag-dot.hue-pink { --dot: var(--hue-pink-fg); } .sn-tag-dot.hue-yellow { --dot: var(--hue-yellow-fg); } .sn-tag-dot.hue-purple { --dot: var(--hue-purple-fg); }
 .sn-tree-row .sn-tree-label { font-weight: var(--fw-regular); }
 .sn-tree-icon svg { width: var(--icon-m); height: var(--icon-m); }
-.tree-item-flair { font-size: var(--fs-sm); color: var(--faint); }
-/* on a hovered or current row's grey, the counts and times step up to --muted to stay readable */
-@media (hover: hover) { .sn-tree-row:is(:hover, .is-active) .tree-item-flair { color: var(--muted); } }
+.tree-item-flair { font-size: var(--fs-sm); color: var(--muted); } /* on the sidebar's haze --faint is too light */
 /* a finger folds a notebook by its arrow without opening it: the arrow's hit area fills the row's height and the gutter
    to its left, and stops at the notebook's icon, so a tap on the icon or the name still opens the list. Any touch screen,
    not only phones: the sidebar stays beside the list on a tablet. A leaf's hidden arrow takes no taps (visibility). */
@@ -135,6 +136,36 @@ button.sb-account .wb-caret svg { width: var(--icon-s); height: var(--icon-s); c
   .sn-outline .sn-tree-toggle::after { content: ""; position: absolute; inset: -8px -8px -8px -12px; }
 }
 .sb-new .wb-label { display: inline; } /* the sidebar's button keeps its label on phones */
+
+/* ---------- Islands (after Sencillo): no bar over the list and the note, but three pills floating in a 48px row on the
+   page itself, with no fill or line of their own: Back and Forward, the search pill (Go to note…, /) in the middle, New note at the
+   right. Pills are for these chrome controls only; chips, fields and rows stay rectangles. A phone has none (its list keeps its
+   own bar, its note its head), and the sidebar's Go to note… stands in for the search there. */
+.sn-islands { display: none; }
+@media (min-width: 821px) {
+  .sn-islands { grid-column: 3 / 6; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--island-search-w)) minmax(0, 1fr); align-items: center; gap: var(--sp-12);
+    height: var(--island-row); padding: 0 var(--sp-12); }
+  .sb-head .sb-search { display: none; } /* it is the islands' search pill here */
+  /* the view's own Back and sidebar opener are in the islands */
+  .sn-topbar .sn-nav > :is(.sn-back, .sn-side-toggle) { display: none; }
+}
+.sn-island { justify-self: start; display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--island-h); padding: var(--island-pad);
+  border-radius: var(--r-pill); background: var(--win); box-shadow: var(--island); }
+.sn-island.is-end { justify-self: end; }
+button.clickable-icon.sn-island-btn { width: var(--island-btn); height: var(--island-btn); padding: 0; border-radius: 50%; color: var(--muted); }
+button.clickable-icon.sn-island-btn svg { width: var(--icon-m); height: var(--icon-m); }
+@media (hover: hover) { button.clickable-icon.sn-island-btn:hover { background: var(--hover-bg); color: var(--fg); } }
+#app:not(.side-closed) .sn-island-side { display: none; }
+button.sn-island-search { justify-content: flex-start; gap: var(--sp-8); width: 100%; height: var(--island-h); padding: 0 var(--sp-6) 0 var(--sp-14); border: 0; border-radius: var(--r-pill);
+  background: var(--win); box-shadow: var(--island); color: var(--muted); font-size: var(--fs-md); font-weight: var(--fw-regular); cursor: text; }
+@media (hover: hover) { button.sn-island-search:hover { background: var(--win); color: var(--fg); } }
+button.sn-island-search svg { flex: none; width: var(--icon-s); height: var(--icon-s); }
+button.sn-island-search .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+button.sn-island-search .sb-key { min-width: var(--ctl-s); text-align: center; }
+button.sn-island-new { gap: var(--sp-6); height: var(--island-btn); padding: 0 var(--sp-12) 0 var(--sp-8); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-medium); }
+button.sn-island-new svg { width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
+@media (hover: hover) { button.sn-island-new:hover { background: var(--hover-bg); } }
+:is(button.sn-island-search, button.sn-island-new, button.sn-island-btn):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ---------- Top bar: quiet ghost buttons; search, new card, brand and vault are in the sidebar */
 button.sn-btn { height: var(--ctl-l); padding: 0 var(--sp-10); border: 0; border-radius: var(--r-m); background: transparent; color: var(--muted); }
@@ -150,8 +181,7 @@ button.clickable-icon.wb-icon { width: 34px; height: var(--ctl-l); border-radius
 .sn-board .sn-topbar .clickable-icon:where(:not(.sn-seg > *)).is-active, .sn-editor .sn-editor-head .clickable-icon.is-active { background: var(--panel); color: var(--ink); }
 .sn-page { padding: var(--sp-14) var(--sp-24) var(--sp-48); }
 
-/* Cards: white notes on the grey lane, a quiet icon and title, a muted preview, tag chips */
-@media (hover: hover) { .sn-card:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--faint) 50%, var(--line)), var(--shadow-2); } }
+/* Cards: flat rows and grey tiles, a quiet icon and title, a muted preview, tag chips */
 .sn-card.is-editing { box-shadow: var(--ring); }
 .sn-card:focus:not(.is-picked), .sn-card:focus-visible { box-shadow: var(--ring); }
 .sn-card.is-picked { box-shadow: var(--ring); background: color-mix(in srgb, var(--accent-soft) 60%, var(--win)); }
@@ -265,8 +295,10 @@ a.sn-facts-place svg { flex: none; width: var(--icon-s); height: var(--icon-s); 
   #app.is-stacked .sn-editor-head :is(.sn-editor-path, .sn-editor-places, .sn-editor-close) { display: none; }
 }
 .sn-board.is-notes { background: var(--list-bg); }
-.sn-board.is-notes .sn-topbar { background: var(--win); box-shadow: inset 0 -1px 0 var(--line); }
-.sn-board.is-notes .sn-standing { margin-top: var(--sp-8); background: var(--win); box-shadow: inset 0 0 0 1px var(--line); }
+/* a phone keeps the list's bar as it was: white with a hairline; on a desktop its few tools stand on the page under the islands */
+@media (max-width: 820px) { .sn-board.is-notes .sn-topbar { background: var(--win); box-shadow: inset 0 -1px 0 var(--line); } }
+@media (min-width: 821px) { .sn-board .sn-topbar { min-height: var(--ctl-touch); padding-block: 0; } }
+.sn-board.is-notes .sn-standing { margin-top: var(--sp-8); }
 .sn-board.is-notes .sn-page { max-width: 760px; margin: 0 auto; padding: var(--sp-24) var(--sp-20) var(--sp-48); }
 #app.notes-layout.editor-open .sn-board.is-notes .sn-page { max-width: none; }
 /* Always three columns on a desktop, as Harbor: with no note open the list keeps its width and the note's column waits,
@@ -315,24 +347,28 @@ button.sn-btn.sn-idle-new.is-quiet { height: var(--ctl-l); padding: 0 var(--sp-1
 .sn-board.is-notes .sn-composer-plus { top: var(--sp-12); inset-inline-start: var(--sp-12); }
 /* the notebooks' tiles in a grid, three to a row in a list of 360px; each note and the "Notes" label take a whole row (RS-25, RS-28).
    A tile is never narrower than its longest word needs (board.js fitTiles sets --tile-min, #23): fewer to a row instead */
-.sn-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile-min, 96px), 1fr)); gap: var(--sp-8); }
+.sn-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile-min, 96px), 1fr)); gap: var(--sp-2) var(--sp-8); }
+.sn-rows > .is-folder { margin-bottom: var(--sp-6); } /* the tiles keep 8px between their rows; the flat note rows sit 2px apart */
 .sn-rows > :not(.is-folder) { grid-column: 1 / -1; }
 .sn-list-label { margin: var(--sp-12) 0 0; padding: 0 var(--sp-4); color: var(--faint); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
-/* a note: a white card with a hairline and a slight lift on the grey lane; under the pointer it lifts more and its
-   edge takes the accent (after Harbor's note cards) */
+/* a note: a flat row on the white page (after Sencillo), no card, edge or shadow; under the pointer a --hover-bg plate,
+   and the open note a --sel plate with its title at 600 */
 .sn-board .sn-card.sn-row {
-  flex-direction: row; align-items: flex-start; gap: var(--sp-12); padding: var(--sp-12);
-  background: var(--win); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1); cursor: default;
-  transition: box-shadow var(--dur-1) var(--ease);
+  flex-direction: row; align-items: flex-start; gap: var(--sp-12); padding: var(--sp-8);
+  border-radius: var(--r-row); background: transparent; box-shadow: none; cursor: default;
 }
-@media (hover: hover) { .sn-board .sn-card.sn-row:hover { background: var(--win); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--line)), var(--shadow-2); } }
-.sn-board .sn-card.sn-row:focus { box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1); }
-.sn-board .sn-card.sn-row:focus-visible:not(.is-editing) { box-shadow: var(--ring); }
-/* the open note: the card stays white, ringed in the accent and lifted (after Harbor; was the sidebar's grey, RS-33) */
-.sn-board .sn-card.sn-row.is-editing { background: var(--win); box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-2); }
+@media (hover: hover) { .sn-board .sn-card.sn-row:hover { background: var(--hover-bg); box-shadow: none; } }
+.sn-board .sn-card.sn-row:focus { box-shadow: none; }
+.sn-board .sn-card.sn-row:focus-visible { box-shadow: var(--ring-inset); }
+.sn-board .sn-card.sn-row.is-editing { background: var(--sel); box-shadow: none; }
+.sn-board .sn-card.sn-row.is-editing:focus-visible { box-shadow: var(--ring-inset); }
+.sn-board .sn-card.sn-row.is-editing:not(.is-folder) .sn-row-title { font-weight: var(--fw-semibold); }
+/* on a plate (hovered, open) the row's faint date steps up to --muted, which holds 4.5:1 there */
+.sn-board .sn-card.sn-row.is-editing .sn-row-meta { color: var(--muted); }
+@media (hover: hover) { .sn-board .sn-card.sn-row:hover .sn-row-meta { color: var(--muted); } }
 /* --faint is for --bg and --win only: on a tile's grey the counts step up to --muted, as in the sidebar */
 @media (hover: hover) { .sn-row.is-folder:is(:hover, .is-editing) .sn-row-count { color: var(--muted); } }
-.sn-board .sn-card.sn-row.is-picked { background: color-mix(in srgb, var(--accent-soft) 70%, var(--win)); box-shadow: 0 0 0 1px var(--accent); }
+.sn-board .sn-card.sn-row.is-picked { background: var(--accent-soft); box-shadow: none; }
 .sn-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-6); }
 .sn-row-meta { display: flex; align-items: center; gap: var(--sp-8); min-width: 0; font-size: var(--fs-sm); line-height: 16px; color: var(--faint); white-space: nowrap; }
 .sn-row-meta-icon { display: inline-flex; color: var(--muted); }
@@ -357,16 +393,17 @@ button.sn-btn.sn-idle-new.is-quiet { height: var(--ctl-l); padding: 0 var(--sp-1
 .sn-row-meta .sn-row-tags .sn-chip { min-width: 0; height: 18px; padding: 0 var(--sp-6); } /* as high as the line it ends (RS-32) */
 button.sn-row-enter {
   flex: none; align-self: center; gap: var(--sp-2); height: var(--ctl-l); padding: 0 var(--sp-6) 0 var(--sp-12);
-  border: 0; border-radius: var(--r-s); background: var(--panel); color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; cursor: pointer;
+  border: 0; border-radius: var(--r-s); background: var(--card-grey); color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; cursor: pointer;
 }
 button.sn-row-enter svg { width: var(--icon-m); height: var(--icon-m); }
 .sn-row:focus-visible button.sn-row-enter { background: var(--accent-soft); color: var(--accent-ink); }
 @media (hover: hover) { button.sn-row-enter:hover { background: var(--accent-soft); color: var(--accent-ink); } }
 /* a notebook: a tile at the top of the list, its icon over its name and how much it holds (cards.js renderFolderRow, RS-26) */
-.sn-board .sn-card.sn-row.is-folder { flex-direction: column; align-items: flex-start; gap: var(--sp-10); padding: var(--sp-12) var(--sp-10); background: var(--win); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+/* a grey plate (after Sencillo's board cards): 12px corners, no edge and no shadow */
+.sn-board .sn-card.sn-row.is-folder { flex-direction: column; align-items: flex-start; gap: var(--sp-10); padding: var(--sp-12) var(--sp-10); border-radius: var(--r-m); background: var(--card-grey); box-shadow: none; cursor: pointer; }
 /* under the pointer a step darker; pressed (the --sel rule at the end of the styles) and open, one more (DS-8) */
-@media (hover: hover) { :where(.sn-board) .sn-card.sn-row.is-folder:hover { background: var(--hover-bg); box-shadow: inset 0 0 0 1px var(--line); } } /* :where: no heavier than the pressed rule */
-.sn-board .sn-card.sn-row.is-folder.is-editing { background: var(--sel); box-shadow: inset 0 0 0 1px var(--line); }
+@media (hover: hover) { :where(.sn-board) .sn-card.sn-row.is-folder:hover { background: var(--card-grey-hover); box-shadow: none; } } /* :where: no heavier than the pressed rule */
+.sn-board .sn-card.sn-row.is-folder.is-editing { background: var(--sel); box-shadow: none; }
 /* a tile's name on up to two lines, broken between words, never inside one (the tile is as wide as its longest word, #23);
    a longer name is cut with an ellipsis, and the whole name is its tooltip */
 .sn-row.is-folder .sn-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; font-size: var(--fs-ui); font-weight: var(--fw-semibold); line-height: var(--lh-ui); }
@@ -544,7 +581,7 @@ button.sn-set-tab.is-active .sn-set-tab-icon { color: var(--ink); }
   button.sn-set-tab, button.sn-set-tab:not(.clickable-icon) { width: 100%; min-height: var(--ctl-touch); }
   .sn-set-tab-go { display: inline-flex; margin-left: auto; color: var(--faint); }
   .sn-set-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); transform: translateX(100%); visibility: hidden;
-    transition: transform var(--dur-2) var(--ease), visibility var(--dur-2); }
+    transition: transform var(--dur-2) var(--ease-sheet), visibility var(--dur-2); } /* a page that slides in over the list: the sheet's curve */
   .sn-set-layout.is-page .sn-set-page { transform: none; visibility: visible; }
   .sn-set-page.is-dragging { transition: none; box-shadow: var(--shadow-4); }
   .sn-set-page-head { flex: none; display: flex; align-items: center; gap: var(--sp-4); min-height: var(--ctl-touch); padding: var(--sp-4) var(--sp-8); border-bottom: 1px solid var(--line); background: var(--win); }
@@ -566,5 +603,10 @@ html button.is-primary:active:not([disabled]) { background: var(--cta-hover); }
 
 /* ---------- Forced colours (Windows high contrast): box-shadows are dropped there, so the surfaces whose only edge is a shadow ring get a real one */
 @media (forced-colors: active) {
-  .sn-composer, .sn-card { border: 1px solid CanvasText; }
+  .sn-composer, .sn-card.is-folder { border: 1px solid CanvasText; }
+  /* the islands' edge is a shadow, dropped here: a real border keeps them; the open note's plate becomes a ring */
+  :is(.sn-island, button.sn-island-search) { border: 1px solid CanvasText; }
+  .sn-board .sn-card.sn-row.is-editing { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* the sidebar's current place: its see-through plate is gone too */
+  :is(.sb-nav button.sn-btn.is-active, .sn-outline .tree-item-self.sn-tree-row.is-active) { outline: 1px solid Highlight; outline-offset: -1px; }
 }

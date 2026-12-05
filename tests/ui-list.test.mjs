@@ -292,7 +292,7 @@ describe("list of notes", () => {
   test("a notebook is a tile that goes inside on a click or →, and ← comes back out on it", async () => {
     await ev(() => setTarget("History/"));
     const r = await ev(() => ({
-      gap: getComputedStyle(document.querySelector(".sn-rows")).rowGap, folders: [...document.querySelectorAll(".sn-row.is-folder")].map((x) => x.dataset.path),
+      gap: getComputedStyle(document.querySelector(".sn-rows")).columnGap, folders: [...document.querySelectorAll(".sn-row.is-folder")].map((x) => x.dataset.path),
       row: document.querySelector(".sn-row.is-folder").textContent, snippet: !!document.querySelector(".sn-row.is-folder .sn-row-snippet"),
     }));
     assert.equal(r.gap, "8px");
@@ -313,13 +313,14 @@ describe("list of notes", () => {
 describe("sidebar", () => {
   const shown = (sel) => ev((sel) => { const el = $(sel); return !!el && getComputedStyle(el).display !== "none"; }, sel);
 
-  test("holds search, the blue new-card button and the vault", async () => {
+  test("holds Create and the vault; Go to note… is the islands' search pill on a desktop", async () => {
     await openVault({ viewport: { width: 1280, height: 800 } });
-    for (const sel of [".sb-search", ".sb-new", ".sb-account"]) assert.equal(await shown(sel), true, sel);
+    for (const sel of [".sb-new", ".sb-account", ".sn-island-search", "#isl-back", "#isl-fwd", ".sn-island-new"]) assert.equal(await shown(sel), true, sel);
+    assert.equal(await shown(".sb-search"), false, "the sidebar's search gives way to the pill");
     assert.match(await page().textContent(".sb-account"), /Demo|vault/i);
-    // the sidebar runs the full height, the board starts to its right
-    const box = await ev(() => ({ side: $(".sn-side").getBoundingClientRect().toJSON(), main: $(".sn-main").getBoundingClientRect().toJSON() }));
-    assert.equal(box.side.top, 0);
+    // the sidebar is a card 8px in from the window's top, left and bottom, the board starts to its right
+    const box = await ev(() => ({ side: $(".sn-side").getBoundingClientRect().toJSON(), main: $(".sn-main").getBoundingClientRect().toJSON(), h: innerHeight }));
+    assert.deepEqual([box.side.top, box.side.left, box.h - box.side.bottom], [8, 8, 8]);
     assert.ok(box.main.left >= box.side.right - 1);
     noErrors();
   });
@@ -371,9 +372,13 @@ describe("sidebar", () => {
     noErrors();
   });
 
-  test("the sidebar search opens the card picker", async () => {
+  test("the search pill and / open the card picker", async () => {
     await openVault();
-    await page().click(".sb-search");
+    await page().click(".sn-island-search");
+    assert.equal(await ev(() => !!document.activeElement?.closest(".prompt") && document.activeElement.getAttribute("aria-label") === t("pickCard")), true);
+    await page().keyboard.press("Escape");
+    await page().focus("#board");
+    await page().keyboard.press("/");
     assert.equal(await ev(() => !!document.activeElement?.closest(".prompt") && document.activeElement.getAttribute("aria-label") === t("pickCard")), true);
     noErrors();
   });

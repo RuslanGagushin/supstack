@@ -7,7 +7,7 @@ import { undo } from "../services/save.js";
 import { $, $$, isMod } from "./dom.js";
 import { closeMenu, modalStack, openMenuEl } from "./ui.js";
 import { deleteCards, promptAddTag, quickOpen, tagTargets } from "./actions.js";
-import { goBack, lastFocused, renderBoard, setTarget, toggleSearch, toggleSelect } from "./board.js";
+import { goBack, goForward, lastFocused, renderBoard, setTarget, toggleSearch, toggleSelect } from "./board.js";
 import { closeEditor, openEditor } from "./editor.js";
 import { toggleReading } from "./editor-toolbar.js";
 import { enterRow, leaveRow } from "./cards.js";
@@ -83,6 +83,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key.startsWith("Arrow")) {
     if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); goBack(); return; }
+    if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); goForward(); return; }
     if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); if (board.target) { const ps = graph.parentsOf(board.target).filter((p) => graph.has(p)).sort(makeComparator("name")); setTarget(ps[0] ?? null); } return; }
     // in the list of notes → goes into a note with children and ← back out to the parent's list
     if (!board.view && !e.altKey && !isMod(e) && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
@@ -105,6 +106,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === " ") { e.preventDefault(); toggleSelect(p); return; }
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteCards(board.selection.size ? [...board.selection] : [p]); return; }
   }
+  if (e.key === "/" && !isMod(e) && !e.altKey) { e.preventDefault(); quickOpen(); return; } // the islands' search pill (shell.js)
   if (e.key === "?" && !card) { e.preventDefault(); hotkeysModal(); return; }
   if (e.key.length === 1 && !isMod(e) && !e.altKey && e.key !== " " && tgt.closest?.("#board, body")) {
     const ta = $(".sn-composer textarea");

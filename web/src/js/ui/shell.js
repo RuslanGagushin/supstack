@@ -12,7 +12,7 @@ import { lsGet, lsSet } from "../services/storage.js";
 import { $, h, ic, iconBtn, keyName, keyText } from "./dom.js";
 import { defaultEcho, echo, Menu, notice, openLayer, promptModal, suggestModal } from "./ui.js";
 import { createCard, promptAddTag, promptNotebook, quickOpen, saveCurrentView, tagTargets, togglePin } from "./actions.js";
-import { goBack, patchBoard, renderBoard, setTarget, toggleSearch } from "./board.js";
+import { goBack, goForward, patchBoard, renderBoard, setTarget, toggleSearch } from "./board.js";
 import { expandTo, notesButton, renderTree, renderTreeSoft, revealInTree } from "./tree.js";
 import { closeEditor, openEditor, renderEditor, renderIdleEditor, syncEditorFromDisk, toggleSource } from "./editor.js";
 import { renderEditorProps, toggleReading } from "./editor-toolbar.js";
@@ -220,7 +220,7 @@ function renderAll() {
   }, () => (listing() ? UI.listW || 360 : UI.editorW));
   const ed = h("div", { cls: "sn-editor win", id: "editor" });
   const scrim = h("div", { cls: "sn-side-scrim", onClick: () => setSide(false) });
-  const frame = h("div", { cls: "wb-frame" }, side, scrim, sideRes, main, edRes, ed);
+  const frame = h("div", { cls: "wb-frame" }, side, scrim, sideRes, renderIslands(), main, edRes, ed);
   app.append(frame, tabBar());
   renderIdleEditor(); // the note's column waits with its "Select a note" until a note opens (it does, below, when one was open)
   echo(defaultEcho(), { keep: true });
@@ -228,6 +228,25 @@ function renderAll() {
   renderTree();
   renderBoard(true);
   applyLayout();
+}
+/** The islands over the list and the note on a desktop (after Sencillo; app.css hides them on a phone): Back and
+   Forward, the search pill that finds a note by its name (/ or Ctrl+O) in the middle, New note at the right. While the
+   sidebar is closed its opener leads the first island. No bar under them: they float on the page. */
+function renderIslands() {
+  const back = iconBtn("chevron-left", t("back"), () => goBack(), "sn-island-btn");
+  back.id = "isl-back"; back.disabled = !board.history.length;
+  const fwd = iconBtn("chevron-right", t("forward"), () => goForward(), "sn-island-btn");
+  fwd.id = "isl-fwd"; fwd.disabled = !board.future.length;
+  const open = iconBtn("panel-left", t("toggleSidebar"), () => setSide(true), "sn-island-btn sn-island-side");
+  const search = h("button", { cls: "sn-island-search", type: "button", title: t("goToNote") + " · / · " + keyText("Ctrl+O"), "aria-keyshortcuts": "/" },
+    ic("", "search"), h("span", { cls: "wb-label", text: t("goToNote") }), h("kbd", { cls: "sb-key", "aria-hidden": "true", text: "/" }));
+  search.addEventListener("click", () => quickOpen());
+  const add = h("button", { cls: "sn-island-new", type: "button", title: t("newShort") }, ic("", "plus"), h("span", { cls: "wb-label", text: t("newShort") }));
+  add.addEventListener("click", () => newNote());
+  return h("div", { cls: "sn-islands" },
+    h("div", { cls: "sn-island", role: "group", "aria-label": t("back") + " / " + t("forward") }, open, back, fwd),
+    search,
+    h("div", { cls: "sn-island is-end" }, add));
 }
 /** The phone's bottom bar (shown only on touch screens, see app.css): the board, finding a card by name, and a new note.
    It slides away while a list scrolls down and comes back when it scrolls up. */
@@ -418,9 +437,9 @@ function hotkeyGroups() {
   const kb = (...keys) => h("span", { cls: "suggestion-keys" }, keys.map((k) => h("kbd", { text: keyName(k) })));
   const or = (...alts) => h("span", { cls: "sn-keys-or" }, alts.flatMap((a, i) => (i ? [h("span", { cls: "sn-or", text: t("keysOr") }), a] : [a])));
   return [
-    [t("keysGroupGeneral"), [[or(kb("Ctrl", "P"), kb("Alt", "X")), t("k_palette")], [kb("Ctrl", "O"), t("k_open")], [kb("Ctrl", "F"), t("k_find")], [kb("Ctrl", "Z"), t("k_undo")], [kb("Esc"), t("k_esc")],
+    [t("keysGroupGeneral"), [[or(kb("Ctrl", "P"), kb("Alt", "X")), t("k_palette")], [or(kb("/"), kb("Ctrl", "O")), t("k_open")], [kb("Ctrl", "F"), t("k_find")], [kb("Ctrl", "Z"), t("k_undo")], [kb("Esc"), t("k_esc")],
       [kb("Ctrl", "Shift", "D"), wt("todayHint")], [kb("Ctrl", "Shift", "E"), fvt("filesHint")]]],
-    [t("keysGroupList"), [[kb("click"), t("k_click")], [kb("dbl-click"), t("k_dbl")], [kb("←", "↑", "→", "↓"), t("k_arrows")], [kb("Enter"), t("k_enter")], [kb("Alt", "↑"), t("k_parent")], [kb("Alt", "←"), t("k_back")],
+    [t("keysGroupList"), [[kb("click"), t("k_click")], [kb("dbl-click"), t("k_dbl")], [kb("←", "↑", "→", "↓"), t("k_arrows")], [kb("Enter"), t("k_enter")], [kb("Alt", "↑"), t("k_parent")], [kb("Alt", "←"), t("k_back")], [kb("Alt", "→"), t("forward")],
       [kb("Shift", "Enter"), t("k_shiftEnter")], [kb("Ctrl", "Enter"), t("k_modEnter")], [kb("Space"), t("k_space")], [kb("Shift", "click"), t("k_shiftClick")], [kb("Ctrl", "A"), t("k_selectAll")],
       [kb("Delete"), t("k_delete")], [kb("a…z"), t("k_type")], [kb("Ctrl", "Alt"), t("k_drag")]]],
     [t("keysGroupNote"), [[kb("Ctrl", "E"), t("k_reading")], [or(kb("[["), kb("Ctrl", "L")), t("k_link")], [kb("/"), wt("slashHint")], [kb("#"), wt("tagsSection")],

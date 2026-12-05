@@ -427,8 +427,8 @@ export function tagsSection(box, cloud = tagCloud()) {
   for (const [tg, n] of cloud.tags) {
     const on = board.tagView === tg;
     // the open tag shows by a check as well as the accent plate, so the state is never colour alone;
-    // the others are quiet grey chips with the tag's colour as a dot, so the cloud doesn't outshout the notebooks
-    const b = h("button", { cls: "sn-chip" + (on ? " is-accent" : ""), type: "button", "aria-pressed": String(on), title: `${tg} · ${n}` }, on ? ic("", "check") : h("span", { cls: "sn-tag-dot hue-" + hueOf(tg), "aria-hidden": "true" }), h("span", { text: tg }), h("span", { cls: "n", text: n }));
+    // the others are plates of the tag's own hue, as the tag is drawn everywhere else (frame.css)
+    const b = h("button", { cls: "sn-chip" + (on ? " is-accent" : " hue-" + hueOf(tg)), type: "button", "aria-pressed": String(on), title: `${tg} · ${n}` }, on ? ic("", "check") : null, h("span", { text: tg }), h("span", { cls: "n", text: n }));
     b.addEventListener("click", () => { if (on) goBack(); else openTagView(tg); });
     wrap.append(b);
   }

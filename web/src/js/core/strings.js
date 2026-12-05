@@ -4,7 +4,7 @@
 export const STR = {
   en: {
     tabBoard: "Notes", tabSearch: "Search", tabbar: "Navigation", create: "Create", createNoteHint: "Start a blank note", createTodayHint: "Today's daily note", vaultMenu: "Vault menu", selectNote: "Select a note", selectNoteHint: "Choose a note from the list, or create a new one to start writing.",
-    allCards: "All notes", edit: "Edit", more: "More", back: "Back", toParent: "To parent", 
+    allCards: "All notes", edit: "Edit", more: "More", back: "Back", forward: "Forward", toParent: "To parent", 
     searchAndFilters: "Search and filters (Ctrl+F)", selectMode: "Select mode", selectModeOff: "Exit select mode",
     saveView: "Save this list as a view", sorting: "Sort", 
     notebooksCount: ["{n} notebook", "{n} notebooks"], rowEnter: "Open notebook ({n})",
@@ -103,7 +103,7 @@ export const STR = {
   },
   ru: {
     tabBoard: "Заметки", tabSearch: "Поиск", tabbar: "Навигация", create: "Создать", createNoteHint: "Пустая заметка", createTodayHint: "Заметка на сегодня", vaultMenu: "Меню хранилища", selectNote: "Выберите заметку", selectNoteHint: "Выберите заметку в списке или создайте новую, чтобы начать писать.",
-    allCards: "Все заметки", edit: "Редактировать", more: "Ещё", back: "Назад", toParent: "К родителю", 
+    allCards: "Все заметки", edit: "Редактировать", more: "Ещё", back: "Назад", forward: "Вперёд", toParent: "К родителю", 
     searchAndFilters: "Поиск и фильтры (Ctrl+F)", selectMode: "Режим выбора", selectModeOff: "Выйти из режима выбора",
     saveView: "Сохранить список как вид", sorting: "Сортировка", 
     notebooksCount: ["{n} блокнот", "{n} блокнота", "{n} блокнотов"], rowEnter: "Открыть блокнот ({n})",

@@ -26,9 +26,14 @@ button.clickable-icon.wb-icon { padding: 0; }
 
 
 /* ---------- Sidebar: an outline beside the frame */
-.sn-side { flex: 0 0 var(--side-w, 256px); min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); grid-column: 1; grid-row: 1 / 3; background: var(--bg); }
+/* a card floating in a pale blue haze (after Sencillo): 8px from the window's top, left and bottom edges, 14px corners, a
+   --side-line edge (which also draws it in Windows' high contrast), and the app's one gradient. A phone's drawer keeps the haze
+   but not the card (below) */
+.sn-side { flex: 0 0 var(--side-w, 256px); min-width: 0; display: flex; flex-direction: column; grid-column: 1; grid-row: 1 / 3;
+  margin: var(--side-inset) 0 var(--side-inset) var(--side-inset); border: 1px solid var(--side-line); border-radius: var(--r-tile); overflow: hidden;
+  background: linear-gradient(var(--side-a), var(--side-b)); }
 .sn-outline { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
-@media (hover: hover) { .sn-outline .tree-item-self.sn-tree-row:hover { background: var(--hover-bg); color: var(--fg); } }
+@media (hover: hover) { .sn-outline .tree-item-self.sn-tree-row:hover { background: var(--side-hover); color: var(--fg); } }
 /* a stack's notebooks, as Harbor's: in from the stack's icon, behind a hairline */
 .tree-item-children { display: flex; flex-direction: column; gap: var(--sp-2); margin-inline-start: var(--sp-12); padding-inline-start: var(--sp-8); border-inline-start: 1px solid var(--line); }
 
@@ -46,7 +51,6 @@ button.clickable-icon.wb-icon { padding: 0; }
 .sn-tools { flex: 0 0 auto; display: flex; align-items: center; gap: var(--sp-4); }
 
 /* Cards: quiet bordered blocks, titles coloured by outline level */
-@media (hover: hover) { .sn-card:hover { box-shadow: 0 0 0 1px var(--faint), var(--shadow-2); } }
 .sn-card-icon { flex: 0 0 auto; display: inline-flex; align-self: center; color: var(--muted); }
 .sn-card-icon svg { stroke-width: var(--icon-stroke); width: var(--icon-s); height: var(--icon-s); }
 .sn-chips { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
@@ -66,15 +70,16 @@ button.clickable-icon.wb-icon { padding: 0; }
 @media (hover: hover) { :is(button.sn-chip, a.sn-chip, .sn-chip.is-link, .markdown-rendered a.tag):hover { background: color-mix(in srgb, var(--panel) 80%, var(--fg) 10%); color: var(--fg); } }
 :is(.sn-chip, .markdown-rendered a.tag).is-accent { background: var(--accent-soft); color: var(--accent-ink); }
 @media (hover: hover) { :is(.sn-chip, .markdown-rendered a.tag).is-accent:hover { background: var(--accent-soft); color: var(--accent-ink); } }
-/* a tag's hue, the same wherever it shows (util.js hueOf): a dot on the chip's grey plate, as in the sidebar's tags.
-   The plate stays --panel and the text --tag, so every tag reads the same and the hue never carries the text's contrast */
-:is(.sn-chip, .markdown-rendered a.tag)[class*="hue-"]::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
-:is(.sn-chip, .markdown-rendered a.tag).hue-green { --dot: var(--hue-green-fg); }
-:is(.sn-chip, .markdown-rendered a.tag).hue-blue { --dot: var(--hue-blue-fg); }
-:is(.sn-chip, .markdown-rendered a.tag).hue-orange { --dot: var(--hue-orange-fg); }
-:is(.sn-chip, .markdown-rendered a.tag).hue-pink { --dot: var(--hue-pink-fg); }
-:is(.sn-chip, .markdown-rendered a.tag).hue-yellow { --dot: var(--hue-yellow-fg); }
-:is(.sn-chip, .markdown-rendered a.tag).hue-purple { --dot: var(--hue-purple-fg); }
+/* a tag's hue, the same wherever it shows (util.js hueOf): the chip is a plate of its own colour (after Sencillo) — the hue
+   at --chip-plate-k over the page, its text the hue mixed --chip-ink-k into --chip-ink, so the text keeps its contrast in
+   both themes (14% and 45% into the ink in light themes, 22% and 55% into white in dark ones). No dot: the plate is the colour */
+:is(.sn-chip, .markdown-rendered a.tag, .sn-live .cm-sn-tag)[class*="hue-"] {
+  background: color-mix(in srgb, var(--hue) var(--chip-plate-k), var(--win)); color: color-mix(in srgb, var(--hue) var(--chip-ink-k), var(--chip-ink));
+}
+@media (hover: hover) { :is(button.sn-chip, a.sn-chip, .sn-chip.is-link, .markdown-rendered a.tag, .sn-live .cm-sn-tag)[class*="hue-"]:hover {
+  background: color-mix(in srgb, var(--hue) calc(var(--chip-plate-k) + 8%), var(--win)); color: color-mix(in srgb, var(--hue) var(--chip-ink-k), var(--chip-ink)); } }
+.hue-green { --hue: var(--hue-green-fg); } .hue-blue { --hue: var(--hue-blue-fg); } .hue-orange { --hue: var(--hue-orange-fg); }
+.hue-pink { --hue: var(--hue-pink-fg); } .hue-yellow { --hue: var(--hue-yellow-fg); } .hue-purple { --hue: var(--hue-purple-fg); }
 .sn-chip-x { display: inline-flex; margin-inline-start: var(--sp-2); margin-inline-end: calc(var(--sp-4) * -1); opacity: .55; border-radius: 50%; }
 @media (hover: hover) { .sn-chip-x:hover { opacity: 1; background: var(--panel); } }
 .sn-composer:focus-within { box-shadow: var(--ring); }
@@ -230,7 +235,7 @@ button.clickable-icon.wb-icon { padding: 0; }
   .wb-brand { font-size: var(--fs-lg); }
   .sn-btn kbd { display: none; }
   .sn-btn .wb-label { display: none; }
-  .sn-side { position: fixed; z-index: var(--z-side); top: 0; bottom: 0; left: 0; width: min(300px, 86vw); border-right: 1px solid var(--line); box-shadow: var(--shadow-4); }
+  .sn-side { position: fixed; z-index: var(--z-side); top: 0; bottom: 0; left: 0; width: min(300px, 86vw); margin: 0; border: 0; border-right: 1px solid var(--side-line); border-radius: 0; box-shadow: var(--shadow-4); }
   .sn-editor.win { position: fixed; inset: 0; } /* the note covers the board edge to edge */
   .sn-filterbar { padding: var(--sp-6) var(--sp-8); }
 }
@@ -241,7 +246,7 @@ button.clickable-icon.wb-icon { padding: 0; }
 
 /* ---------- UX additions */
 .sn-card.is-new { animation: wb-card-new 1.6s ease-out; }
-@keyframes wb-card-new { 0%, 35% { background: var(--flash); box-shadow: 0 0 0 1px var(--faint); } }
+@keyframes wb-card-new { 0%, 35% { background: var(--flash); } }
 .sn-card:focus:not(.is-picked) { box-shadow: var(--ring); }
 .sn-ed-toolbar::-webkit-scrollbar { display: none; }
 .sn-ed-toolbar .grow { flex: 1 0 8px; }

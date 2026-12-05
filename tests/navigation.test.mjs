@@ -9,8 +9,8 @@ const noErrors = () => assert.equal(H.errors.length, 0, H.errors.map((e) => e.st
 const visible = (sel) => ev((sel) => [...document.querySelectorAll(sel)].some((e) => getComputedStyle(e).display !== "none" && !e.hidden && e.getBoundingClientRect().height > 0), sel);
 
 describe("the sidebar's head (UI-25, UI-27)", () => {
-  test("as Harbor's: the app and its close button, then Go to note… and Create, whose menu makes a note or opens today's; the vault and its menu at the foot", async () => {
-    for (const [lang, names, items] of [["ru", ["Перейти к заметке…", "Создать"], ["Новая заметка", "Сегодня"]], ["en", ["Go to note…", "Create"], ["New note", "Today"]]]) {
+  test("the app and its close button, then Create, whose menu makes a note or opens today's (Go to note… is the islands' pill on a desktop); the vault and its menu at the foot", async () => {
+    for (const [lang, names, items] of [["ru", ["Создать"], ["Новая заметка", "Сегодня"]], ["en", ["Create"], ["New note", "Today"]]]) {
       await openVault({ lang });
       const r = await ev(() => [...document.querySelectorAll(".sb-head button")].filter((b) => b.getBoundingClientRect().width)
         .map((b) => (b.classList.contains("sb-collapse") ? "close" : (b.querySelector(".wb-label") || b).textContent.trim())));
@@ -23,7 +23,7 @@ describe("the sidebar's head (UI-25, UI-27)", () => {
       await ev(() => document.body.click());
       assert.equal(await ev(() => !!document.querySelector(".sn-side > .sb-foot .sb-account")), true, "the vault at the foot");
     }
-    await page().click(".sb-head .sb-search");
+    await page().click(".sn-island-search");
     assert.equal(await visible(".prompt"), true, "Go to note… opens the note finder");
     await page().keyboard.press("Escape");
     await page().click(".sb-account");

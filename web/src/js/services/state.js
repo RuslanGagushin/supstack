@@ -44,7 +44,7 @@ export const setGraph = (g) => { graph = g; };
 export const board = {
   target: null, sort: "name", compact: false,
   filter: { query: "", tags: [] }, searchOpen: false,
-  history: [], selection: new Set(), selectMode: false, rendered: 60,
+  history: [], future: [], selection: new Set(), selectMode: false, rendered: 60,
 };
 export const tree = { expanded: new Set() };
 // base: { path, raw } — the note's text the editor's text started from; when the note on disk differs at save time,

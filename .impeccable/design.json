@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T14:52:38+04:00",
+  "generatedAt": "2026-12-05T16:05:49+04:00",
   "title": "Design System: Supstack",
   "extensions": {
     "colorMeta": {
@@ -123,6 +123,81 @@
           "oklch(83.6% 0.1161 28.3)",
           "oklch(95.0% 0.0822 28.3)"
         ]
+      },
+      "haze-top": {
+        "role": "neutral",
+        "displayName": "Haze (top)",
+        "canonical": "#eef4fc",
+        "tonalRamp": [
+          "#0f233d",
+          "#1b3e6c",
+          "#27589a",
+          "#3273c9",
+          "#5f92d7",
+          "#8db2e3",
+          "#bcd2ee",
+          "#ebf1fa"
+        ]
+      },
+      "haze-bottom": {
+        "role": "neutral",
+        "displayName": "Haze (bottom)",
+        "canonical": "#e6eefa",
+        "tonalRamp": [
+          "#0f223d",
+          "#1b3b6c",
+          "#27559a",
+          "#326fc9",
+          "#5f8fd7",
+          "#8dafe3",
+          "#bcd0ee",
+          "#ebf1fa"
+        ]
+      },
+      "haze-edge": {
+        "role": "neutral",
+        "displayName": "Haze Edge",
+        "canonical": "#dbe4f0",
+        "tonalRamp": [
+          "#162436",
+          "#283f5f",
+          "#395b88",
+          "#4a76b1",
+          "#7295c4",
+          "#9bb4d5",
+          "#c4d3e6",
+          "#edf2f7"
+        ]
+      },
+      "tile-grey": {
+        "role": "neutral",
+        "displayName": "Tile Grey",
+        "canonical": "#f5f5f6",
+        "tonalRamp": [
+          "#242428",
+          "#404047",
+          "#5b5b66",
+          "#777784",
+          "#9696a0",
+          "#b4b4bc",
+          "#d3d3d7",
+          "#f2f2f3"
+        ]
+      },
+      "hover-grey": {
+        "role": "neutral",
+        "displayName": "Hover Grey",
+        "canonical": "#f2f4f6",
+        "tonalRamp": [
+          "#1f262d",
+          "#374350",
+          "#4f6172",
+          "#677e95",
+          "#899bad",
+          "#abb8c5",
+          "#cdd5dd",
+          "#f0f2f5"
+        ]
       }
     },
     "typographyMeta": {
@@ -157,14 +232,19 @@
     },
     "shadows": [
       {
+        "name": "island",
+        "value": "0 1px 3px color-mix(in srgb, var(--shade) 8%, transparent), 0 0 0 1px color-mix(in srgb, var(--shade) 6%, transparent)",
+        "purpose": "The islands and the search pill over the list and the note; dark themes keep only a 1px white outline at 7%."
+      },
+      {
         "name": "shadow-1",
         "value": "0 1px 3px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 1px 2px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent)",
-        "purpose": "A note card's lift, a raised segment, a switch knob, a page or image edge."
+        "purpose": "A raised segment, a switch knob, a page or image edge."
       },
       {
         "name": "shadow-2",
         "value": "0 4px 6px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 2px 4px -2px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent)",
-        "purpose": "A card under the pointer, and menus."
+        "purpose": "Menus."
       },
       {
         "name": "shadow-3",
@@ -189,9 +269,14 @@
         "purpose": "Panels, bars and popups."
       },
       {
-        "name": "ease-standard",
-        "value": "ease-out",
-        "purpose": "The single easing curve for state changes."
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "The curve for every hover and state change (after Sencillo)."
+      },
+      {
+        "name": "ease-sheet",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "A page or sheet sliding in over another (a phone's settings section)."
       }
     ],
     "breakpoints": [
@@ -218,7 +303,7 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one filled action in a place: Create, a dialog's main button.",
+      "description": "The one filled action in a place: a dialog's main button, the note's Done, the empty note column's New note.",
       "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Create</button>",
       "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:0;border-radius:12px;background:var(--cta,#0061c2);color:var(--on-accent,#fff);font-family:var(--font-ui,Inter,sans-serif);font-size:14px;font-weight:500;line-height:1;box-shadow:0 1px 3px rgba(10,37,64,.10);cursor:pointer;transition:background-color 120ms ease-out}.ds-btn-primary:hover{background:var(--cta-hover,#0054a8)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:2px}.ds-btn-primary:active{transform:translateY(.5px)}"
     },
@@ -231,20 +316,44 @@
       "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:12px;background:transparent;color:var(--muted,#4b5563);font-family:var(--font-ui,Inter,sans-serif);font-size:14px;font-weight:500;line-height:1;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out}.ds-btn:hover{background:var(--hover-bg,#f2f4f6);color:var(--fg,#0a2540)}.ds-btn:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:2px}.ds-btn svg{flex:none}"
     },
     {
-      "name": "Note Card",
+      "name": "Islands",
+      "kind": "custom",
+      "refersTo": "island",
+      "description": "The chrome over the list and the note: Back and Forward, the search pill (Go to note…, /) and New note float as white pills with the --island lift; no bar, no line.",
+      "html": "<div class=\"ds-isl-row\"><div class=\"ds-isl\"><button class=\"ds-isl-btn\" aria-label=\"Back\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m15 18-6-6 6-6\"/></svg></button><button class=\"ds-isl-btn\" aria-label=\"Forward\" disabled><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></button></div><button class=\"ds-pill\" aria-keyshortcuts=\"/\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>Go to note…</span><kbd aria-hidden=\"true\">/</kbd></button><div class=\"ds-isl\"><button class=\"ds-isl-new\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>New note</button></div></div>",
+      "css": ".ds-isl-row{display:grid;grid-template-columns:1fr minmax(0,460px) 1fr;align-items:center;gap:12px;height:48px;width:100%;font-family:var(--font-ui,Inter,sans-serif)}.ds-isl{justify-self:start;display:inline-flex;gap:2px;height:36px;padding:3px;border-radius:999px;background:var(--win,#fff);box-shadow:0 1px 3px rgba(10,37,64,.08),0 0 0 1px rgba(10,37,64,.06)}.ds-isl:last-child{justify-self:end}.ds-isl-btn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted,#4b5563);cursor:pointer;transition:background-color 120ms cubic-bezier(.2,.8,.2,1)}.ds-isl-btn:hover{background:var(--hover-bg,#f2f4f6);color:var(--fg,#0a2540)}.ds-isl-btn:disabled{opacity:.4;pointer-events:none}.ds-pill{display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 6px 0 14px;border:0;border-radius:999px;background:var(--win,#fff);box-shadow:0 1px 3px rgba(10,37,64,.08),0 0 0 1px rgba(10,37,64,.06);color:var(--muted,#4b5563);font:inherit;font-size:14px;cursor:text}.ds-pill span{flex:1;text-align:left}.ds-pill kbd{min-width:24px;padding:1px 6px;border-radius:6px;background:var(--panel,#f2f3f5);font:inherit;font-size:12px;font-weight:500}.ds-isl-new{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 8px;border:0;border-radius:999px;background:transparent;color:var(--ink,#061a2e);font:inherit;font-size:14px;font-weight:500;cursor:pointer}.ds-isl-new svg{color:var(--accent,#0061c2)}.ds-isl-new:hover{background:var(--hover-bg,#f2f4f6)}.ds-isl-btn:focus-visible,.ds-pill:focus-visible,.ds-isl-new:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}"
+    },
+    {
+      "name": "Sidebar",
+      "kind": "nav",
+      "refersTo": "sidebar-card",
+      "description": "The sidebar: a floating card in a pale blue haze (the one gradient); the current place navy at 8%, 600, its icon blue.",
+      "html": "<nav class=\"ds-side\"><button class=\"ds-create\"><span class=\"ds-plus\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg></span>Create</button><button class=\"ds-nav is-current\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg>Notes<span>11</span></button><button class=\"ds-nav\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/></svg>Files</button><div class=\"ds-sec\">Tags</div><span class=\"ds-tag ds-h-green\">travel 2</span></nav>",
+      "css": ".ds-side{display:flex;flex-direction:column;gap:2px;width:240px;padding:8px;border:1px solid var(--side-line,#dbe4f0);border-radius:14px;background:linear-gradient(var(--side-a,#eef4fc),var(--side-b,#e6eefa));font-family:var(--font-ui,Inter,sans-serif)}.ds-nav,.ds-create{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--muted,#4b5563);font:inherit;font-size:14px;cursor:pointer;transition:background-color 120ms cubic-bezier(.2,.8,.2,1)}.ds-nav span{margin-left:auto;font-size:12px}.ds-nav svg{width:16px;height:16px}.ds-nav:hover,.ds-create:hover{background:rgba(10,37,64,.05);color:var(--fg,#0a2540)}.ds-nav.is-current{background:rgba(10,37,64,.08);color:var(--ink,#061a2e);font-weight:600}.ds-nav.is-current svg{color:var(--accent,#0061c2)}.ds-nav:focus-visible,.ds-create:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent,#0061c2)}.ds-create{padding:0 8px;color:var(--accent,#0061c2);font-weight:600}.ds-plus{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--cta,#0061c2);color:#fff}.ds-plus svg{width:14px;height:14px;stroke-width:2.5}.ds-sec{margin:12px 0 4px 6px;font-size:12px;font-weight:600;color:var(--muted,#4b5563)}.ds-side .ds-tag{align-self:flex-start}.ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;font-family:var(--font-ui,Inter,sans-serif);font-size:12px;font-weight:500;line-height:1;white-space:nowrap;background:color-mix(in srgb,var(--h) 14%,var(--win,#fff));color:color-mix(in srgb,var(--h) 45%,var(--ink,#061a2e));transition:background-color 120ms cubic-bezier(.2,.8,.2,1);cursor:pointer}.ds-tag:hover{background:color-mix(in srgb,var(--h) 22%,var(--win,#fff))}.ds-tag:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-h-green{--h:var(--hue-green-fg,#1b6a41)}.ds-h-blue{--h:var(--hue-blue-fg,#01598f)}.ds-h-orange{--h:var(--hue-orange-fg,#94460a)}.ds-h-pink{--h:var(--hue-pink-fg,#a12a55)}"
+    },
+    {
+      "name": "Note Row",
       "kind": "card",
-      "refersTo": "note-card",
-      "description": "A note in the list: a white sheet on the grey lane, ringed in blue when open.",
-      "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg><h3>Draft thoughts</h3></div><p>Ideas that don’t belong anywhere yet. A notebook per project · Weekly review note.</p><div class=\"ds-card-meta\"><span>7 hours ago</span><span class=\"ds-chip\"><i class=\"ds-dot\"></i>plans</span></div></article>",
-      "css": ".ds-card{box-sizing:border-box;width:100%;padding:12px;border-radius:12px;background:var(--win,#fff);box-shadow:inset 0 0 0 1px var(--line,#e3e5e7),0 1px 3px rgba(10,37,64,.10);font-family:var(--font-ui,Inter,sans-serif);transition:box-shadow 120ms ease-out;cursor:pointer}.ds-card:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#0061c2) 30%,var(--line,#e3e5e7)),0 4px 6px -1px rgba(10,37,64,.10)}.ds-card:focus-within{box-shadow:inset 0 0 0 2px var(--accent,#0061c2),0 4px 6px -1px rgba(10,37,64,.10)}.ds-card-head{display:flex;align-items:center;gap:8px;color:var(--muted,#4b5563);min-width:0}.ds-card-head h3{margin:0;font-size:14px;font-weight:500;line-height:1.25;color:var(--ink,#061a2e);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-card p{margin:6px 0 0;font-size:12px;line-height:16px;color:var(--muted,#4b5563);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ds-card-meta{display:flex;align-items:center;gap:8px;margin-top:6px;height:18px;font-size:12px;color:var(--faint,#636a72)}.ds-chip{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:6px;background:var(--panel,#f2f3f5);color:var(--tag,#3b4654);font-size:12px;font-weight:500;line-height:1}.ds-dot{width:6px;height:6px;border-radius:50%;background:var(--hue-green-fg,#1b6a41)}"
+      "refersTo": "note-row",
+      "description": "A note in the list: a flat row on the white page; a grey plate under the pointer, a selection plate with a 600 title while open.",
+      "html": "<div class=\"ds-rows\"><article class=\"ds-row is-open\" tabindex=\"0\"><div class=\"ds-row-head\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg><h3>Colosseum</h3></div><p>An amphitheatre for 50,000 spectators. Read about the hypogeum.</p><div class=\"ds-row-meta\"><span>29 minutes ago</span><span>1/2</span><span class=\"ds-tag ds-h-green\">travel</span></div></article><article class=\"ds-row\" tabindex=\"0\"><div class=\"ds-row-head\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg><h3>Timeline</h3></div><p>The state that existed from 27 BC.</p><div class=\"ds-row-meta\"><span>Nov 5</span></div></article></div>",
+      "css": ".ds-rows{display:flex;flex-direction:column;gap:2px;width:100%;font-family:var(--font-ui,Inter,sans-serif)}.ds-row{padding:8px;border-radius:10px;background:transparent;transition:background-color 120ms cubic-bezier(.2,.8,.2,1);cursor:default}.ds-row:hover{background:var(--hover-bg,#f2f4f6)}.ds-row.is-open{background:var(--sel,#eef0f3)}.ds-row:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent,#0061c2)}.ds-row-head{display:flex;align-items:center;gap:8px;color:var(--muted,#4b5563)}.ds-row-head h3{margin:0;font-size:14px;font-weight:500;line-height:1.25;color:var(--ink,#061a2e)}.ds-row.is-open h3{font-weight:600}.ds-row p{margin:6px 0;font-size:12px;line-height:16px;color:var(--muted,#4b5563)}.ds-row-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--faint,#636a72)}.ds-row:hover .ds-row-meta,.ds-row.is-open .ds-row-meta{color:var(--muted,#4b5563)}.ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;font-family:var(--font-ui,Inter,sans-serif);font-size:12px;font-weight:500;line-height:1;white-space:nowrap;background:color-mix(in srgb,var(--h) 14%,var(--win,#fff));color:color-mix(in srgb,var(--h) 45%,var(--ink,#061a2e));transition:background-color 120ms cubic-bezier(.2,.8,.2,1);cursor:pointer}.ds-tag:hover{background:color-mix(in srgb,var(--h) 22%,var(--win,#fff))}.ds-tag:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-h-green{--h:var(--hue-green-fg,#1b6a41)}.ds-h-blue{--h:var(--hue-blue-fg,#01598f)}.ds-h-orange{--h:var(--hue-orange-fg,#94460a)}.ds-h-pink{--h:var(--hue-pink-fg,#a12a55)}"
+    },
+    {
+      "name": "Notebook Tile",
+      "kind": "card",
+      "refersTo": "notebook-tile",
+      "description": "A notebook in the list: a grey plate with 12px corners, no edge and no shadow, a step darker under the pointer.",
+      "html": "<div class=\"ds-tiles\"><a class=\"ds-tile\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/></svg><b>Architecture</b><small>1 note</small></a><a class=\"ds-tile\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/></svg><b>History</b><small>4 notes</small></a></div>",
+      "css": ".ds-tiles{display:grid;grid-template-columns:repeat(2,minmax(96px,1fr));gap:8px;font-family:var(--font-ui,Inter,sans-serif)}.ds-tile{display:flex;flex-direction:column;gap:10px;padding:12px 10px;border-radius:12px;background:var(--card-grey,#f5f5f6);color:var(--muted,#4b5563);text-decoration:none;transition:background-color 120ms cubic-bezier(.2,.8,.2,1)}.ds-tile:hover{background:var(--card-grey-hover,#eeeff1)}.ds-tile:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent,#0061c2)}.ds-tile b{font-size:14px;font-weight:600;color:var(--ink,#061a2e)}.ds-tile small{margin-top:-8px;font-size:12px}"
     },
     {
       "name": "Tag Chip",
       "kind": "chip",
       "refersTo": "tag-chip",
-      "description": "A tag anywhere: one grey plate, its hue carried by a 6px dot.",
-      "html": "<span class=\"ds-tag\"><i class=\"ds-dot\"></i>travel</span><span class=\"ds-tag\"><i class=\"ds-dot ds-dot-blue\"></i>book</span><span class=\"ds-tag\"><i class=\"ds-dot ds-dot-orange\"></i>plans</span>",
-      "css": ".ds-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:6px;background:var(--panel,#f2f3f5);color:var(--tag,#3b4654);font-family:var(--font-ui,Inter,sans-serif);font-size:12px;font-weight:500;line-height:1;white-space:nowrap}.ds-dot{width:6px;height:6px;border-radius:50%;background:var(--hue-green-fg,#1b6a41)}.ds-dot-blue{background:var(--hue-blue-fg,#01598f)}.ds-dot-orange{background:var(--hue-orange-fg,#94460a)}"
+      "description": "A tag anywhere: a plate of its own hue, 14% over the page, its text the hue mixed 45% into the ink; no dot.",
+      "html": "<span class=\"ds-tag ds-h-green\" tabindex=\"0\">travel</span> <span class=\"ds-tag ds-h-blue\" tabindex=\"0\">book</span> <span class=\"ds-tag ds-h-orange\" tabindex=\"0\">plans</span> <span class=\"ds-tag ds-h-pink\" tabindex=\"0\">definition</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;font-family:var(--font-ui,Inter,sans-serif);font-size:12px;font-weight:500;line-height:1;white-space:nowrap;background:color-mix(in srgb,var(--h) 14%,var(--win,#fff));color:color-mix(in srgb,var(--h) 45%,var(--ink,#061a2e));transition:background-color 120ms cubic-bezier(.2,.8,.2,1);cursor:pointer}.ds-tag:hover{background:color-mix(in srgb,var(--h) 22%,var(--win,#fff))}.ds-tag:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-h-green{--h:var(--hue-green-fg,#1b6a41)}.ds-h-blue{--h:var(--hue-blue-fg,#01598f)}.ds-h-orange{--h:var(--hue-orange-fg,#94460a)}.ds-h-pink{--h:var(--hue-pink-fg,#a12a55)}"
     },
     {
       "name": "Filter Chip",
@@ -258,7 +367,7 @@
       "name": "Search Field",
       "kind": "input",
       "refersTo": "field",
-      "description": "Go to note: a grey field with its key, the edge turning blue on focus.",
+      "description": "A search field in a view (the list's filter, Files, Settings): white with a hairline, the edge turning blue on focus. Go to note… is the islands' pill.",
       "html": "<label class=\"ds-field\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input value=\"\" placeholder=\"Go to note…\"/><kbd>Ctrl+O</kbd></label>",
       "css": ".ds-field{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px;box-sizing:border-box;background:var(--bg,#f9fafb);border:1px solid var(--line,#e3e5e7);border-radius:8px;color:var(--faint,#636a72);font-family:var(--font-ui,Inter,sans-serif)}.ds-field:focus-within{border-color:var(--accent,#0061c2);box-shadow:0 0 0 2px var(--accent,#0061c2)}.ds-field svg{flex:none}.ds-field input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--fg,#0a2540);font-family:inherit;font-size:14px}.ds-field input::placeholder{color:var(--faint,#636a72)}.ds-field kbd{flex:none;font-family:var(--font-code,\"JetBrains Mono\",monospace);font-size:12px;color:var(--faint,#636a72)}"
     },
@@ -289,13 +398,13 @@
   ],
   "narrative": {
     "northStar": "A Super Stack of notes and notebooks",
-    "overview": "The interface is a desk with a neat stack on it: white sheets on folders, folders on folders, all resting on one cool grey surface. The note is paper, the notebook is a folder, and the app is the desk — a frame of greys and hairlines that never competes with what is written. The stack is the product: notebooks nested inside notebooks, loose notes laid on top, one sheet open at a time beside the pile.\n\nThe system is quiet, exact and unhurried. Nothing is decorated to look expensive: no gradients, no glass, no glow, no pill-shaped chrome. Structure is drawn with a hairline and a single step of tone; depth exists only where something has left the desk — a menu, a dialog, a toast, a card under the pointer. Colour is reserved for content: the six hues of tags and the red of what destroys. The interface itself speaks in one blue, and only to say what is current, focused, linked or in progress.\n\nThe look follows Harbor (one white page in columns, navy ink, cool blue-grey surfaces, Inter throughout), stays visually identical on Windows, macOS and Android, and is enforced by tests rather than taste alone: five type sizes, a closed variable palette, measured contrast in both themes. Density is comfortable but decisive — 48px top bars, 12px card padding, 24px page gutters — and the note's text is set at 16px on a 24px line at about 80 characters, because reading is the work.",
+    "overview": "The interface is one white page with the stack laid on it (after Sencillo, as OpenDoist 0.10.0 did): the notebooks are a card floating at the left in a pale blue haze, the list of notes is plain lines on the white, the open note is a sheet beside them. Nothing sits on a grey desk any more and nothing in the list is a card: a note is a row of text that takes a soft plate only under the pointer or while it is open, and a notebook is a grey tile. The stack is still the product — notebooks inside notebooks, notes on top, one note open at a time — but it is drawn with air and headings rather than with paper and shadows.\n\nThe system is quiet, exact and unhurried. Nothing is decorated to look expensive: no glass, no glow, and exactly one gradient — the sidebar's haze, from `--side-a` down to `--side-b`. There is no bar across the top of the window: three small islands float over the list and the note (Back and Forward, the search pill, New note), and those chrome controls are the only pills; chips, fields and rows stay rectangles. Colour belongs to content: a tag is a plate of its own hue, and red is what destroys. The interface itself speaks in one blue, and only to say what is current, focused, linked or in progress.\n\nThe look keeps Harbor's materials (navy ink, cool greys, Inter throughout), stays visually identical on Windows, macOS and Android, and is enforced by tests rather than taste alone: five type sizes, a closed variable palette, measured contrast in both themes. Density is comfortable but decisive — a 48px row of islands, 8px row padding, 24px page gutters — and the note's text is set at 16px on a 24px line at about 80 characters, because reading is the work.",
     "keyCharacteristics": [
-      "White paper on a cool grey desk; hairlines instead of shadows at rest.",
-      "One blue for interface state; colour for content only.",
+      "One white page; the sidebar a floating card in a pale blue haze, the app's only gradient.",
+      "Flat rows on the white for notes, grey tiles for notebooks; no cards, no lane, no resting shadows.",
+      "Floating islands instead of a top bar; pills only for those chrome controls.",
+      "One blue for interface state; tags are plates of their own hue.",
       "Inter for everything written, JetBrains Mono for code and keys.",
-      "Flat surfaces, floating paper: four shadow steps, used only when something floats.",
-      "Rectangular plates and corners from 6 to 16px; pills only where nothing is a control.",
       "Reading and editing draw the same page in the same place."
     ],
     "rules": [
@@ -306,12 +415,12 @@
       },
       {
         "name": "The Colour Is Content Rule",
-        "body": "Hue belongs to what the person wrote: tags. Chrome — sidebar, bars, menus, buttons, cards — stays grey and navy. A tag shows its hue as a dot, never as its text or plate.",
+        "body": "Hue belongs to what the person wrote: tags. A tag is a plate of its own colour — the hue at `--chip-plate-k` (14%) over `--win`, its text the hue at `--chip-ink-k` (45%) mixed into `--ink`; in dark themes 22% and 55% into white — with no dot, and the same in the list, the note, the editor and the sidebar. Chrome — the sidebar's haze aside — stays grey and navy; a hue never colours a bar, a button or a row. (This replaces 0.43's grey chip with a dot.)",
         "section": "colors"
       },
       {
         "name": "The Faint Stays On Paper Rule",
-        "body": "--faint clears 4.5:1 on Desk Grey and Paper only. On --panel, --sel or --hover-bg, step up to --muted; the tests measure it.",
+        "body": "`--faint` clears 4.5:1 on Desk Grey and Paper only. On `--panel`, `--sel`, `--hover-bg`, a tile or the sidebar's haze and its plates, step up to `--muted`; the tests measure the plates, and the haze was measured at its darker end (`--faint` 4.69:1 there, too close once a hover plate lies over it).",
         "section": "colors"
       },
       {
@@ -321,12 +430,12 @@
       },
       {
         "name": "The Five Sizes Rule",
-        "body": "The interface uses 12, 14, 16, 20 and 24px and nothing else; tests/typography.test.mjs measures them on the page. A note's own headings are the one document exception (24, 20, 18, 16).",
+        "body": "The interface uses 12, 14, 16, 20 and 24px and nothing else; `tests/typography.test.mjs` measures them on the page. A note's own headings are the one document exception (24, 20, 18, 16).",
         "section": "typography"
       },
       {
         "name": "The One Face Rule",
-        "body": "Inter is embedded and used for the interface and the notes, so a vault looks the same on every device. Do not introduce a second text face for expression.",
+        "body": "Inter is embedded and used for the interface *and* the notes, so a vault looks the same on every device. Do not introduce a second text face for expression.",
         "section": "typography"
       },
       {
@@ -335,8 +444,8 @@
         "section": "typography"
       },
       {
-        "name": "The One Line Rule",
-        "body": "The list's bar and the note's head share 48px and a hairline. A new bar aligns to that line or it does not exist.",
+        "name": "The Island Row Rule",
+        "body": "There is no bar across the window. On a desktop the islands stand in one 48px row over the list and the note, with no fill and no line of their own; the sidebar's brand line sits level with them inside its card. A new control over the list or the note joins an island in that row or it does not exist; it never brings back a full-width bar or its hairline. (This replaces the One Line Rule: a phone's list bar and note head keep their 48px and their hairline, as before.)",
         "section": "layout"
       },
       {
@@ -351,7 +460,7 @@
       },
       {
         "name": "The Flat Sheet Rule",
-        "body": "A surface at rest is flat: a hairline, a tone, or both. If a resting card needs a shadow to be seen, the layout or the tone is wrong.",
+        "body": "A surface at rest is flat: a hairline, a tone, or nothing. A note in the list is not a card at all — a line of text on the page that takes a plate only when hovered or open — and a tile is a grey plate with no edge and no shadow, a step darker under the pointer. If anything at rest needs a shadow to be seen, the layout or the tone is wrong.",
         "section": "elevation"
       },
       {
@@ -366,26 +475,27 @@
       },
       {
         "name": "The Rectangle Rule",
-        "body": "Plates are rectangles with 6–16px corners. Pills are reserved for things that are not controls: the switch, progress and the note panel's grab handle.",
+        "body": "Plates are rectangles with 6–16px corners: chips, tags, fields, rows, tiles and labelled buttons stay rectangles. A pill is allowed in two places only — things that are not controls (the switch, progress, the note panel's grab handle) and the floating chrome controls: the islands, the search pill and the round buttons inside them (Back, Forward, New note). Nothing else becomes a pill.",
         "section": "shapes"
       }
     ],
     "dos": [
-      "Do add every new colour, size, spacing, radius, shadow, layer and duration to base.css as a variable first; components name variables only, and npm test enforces it.",
+      "Do add every new colour, size, spacing, radius, shadow, layer and duration to `base.css` as a variable first; components name variables only, and `npm test` enforces it.",
       "Do draw structure with a 1px hairline and one step of tone; use a shadow only when something floats.",
       "Do keep Harbor Blue for interface state — link, focus, current, included, progress, primary action — and content hues for tags.",
       "Do keep the five type sizes, the 1.5 line for text, and −0.02em on 24px titles.",
-      "Do gate hover behind @media (hover: hover), give every Tab stop a 2px accent focus, and keep touch targets at 40px.",
-      "Do keep reading and editing on the same metrics, and keep the list's bar and the note's head on the 48px line.",
-      "Do measure contrast in both themes: 4.5:1 for text, 3:1 for large text, and never put --faint on a plate."
+      "Do gate hover behind `@media (hover: hover)`, give every Tab stop a 2px accent focus, and keep touch targets at 40px.",
+      "Do keep reading and editing on the same metrics, and keep the desktop's chrome in the islands' 48px row.",
+      "Do measure contrast in both themes: 4.5:1 for text, 3:1 for large text, and never put `--faint` on a plate or on the sidebar's haze."
     ],
     "donts": [
-      "Don't use gradients, glass, glow or neon. Marketing gloss is a named rejection: this is a notes app, not a landing page.",
-      "Don't make chips, buttons, fields or rows pill-shaped, and don't push corners past 16px. “Pill everything” is a named rejection.",
+      "Don't use gradients, glass, glow or neon. The one named exception is the sidebar's haze, `--side-a` → `--side-b`; no other surface gets a gradient. Marketing gloss is a named rejection: this is a notes app, not a landing page.",
+      "Don't make chips, fields, rows or labelled buttons pill-shaped — pills are for the islands' chrome only — and don't push corners past 16px. “Pill everything” is a named rejection.",
+      "Don't bring back a full-width top bar, a grey lane behind the list, or cards and shadows for notes in the list.",
       "Don't tint chrome with a content hue, or use red for anything but destruction, error and invalidity.",
       "Don't put a shadow under a surface at rest, or drop the hairline from something that floats.",
       "Don't write raw hex, pixel spacing, radii, shadows, z-index or durations in a component rule.",
-      "Don't uppercase anything except the small section labels; don't introduce a second text face.",
+      "Don't uppercase anything; don't introduce a second text face.",
       "Don't use an emoji where a Lucide icon exists, or mix icon stroke weights."
     ]
   }

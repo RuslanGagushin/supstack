@@ -56,8 +56,8 @@
 .sn-composer:focus-within .sn-composer-hint { display: block; }
 
 /* ---------- Card */
-.sn-card { position: relative; transition: box-shadow var(--dur-1) var(--ease); display: flex; flex-direction: column; padding: var(--sp-14) var(--sp-16) var(--sp-8); border-radius: var(--r-m); background: var(--win); box-shadow: 0 0 0 1px var(--line); }
-@media (hover: hover) { .sn-card:hover { box-shadow: 0 0 0 1px var(--line-hover), var(--shadow-2); } }
+.sn-card { position: relative; display: flex; flex-direction: column; padding: var(--sp-14) var(--sp-16) var(--sp-8); border-radius: var(--r-m); background: var(--card-grey); }
+@media (hover: hover) { .sn-card:hover { background: var(--card-grey-hover); } }
 
 
 /* Mention chips: the note's links and unlinked mentions */

@@ -2,6 +2,10 @@
 
 One line per release, newest first: what changed for you.
 
+## 1.2.0
+
+- A new look after Sencillo: the sidebar floats as a card in a pale blue haze, Back, Forward, Go to note… (press /) and New note float over the list instead of a top bar, notes are plain rows on a white page, notebooks grey tiles, and tags show in their own colour.
+
 ## 1.1.4
 
 - The Android launcher icon fits inside the launcher's mask instead of being cut off at the edges, and the sidebar and welcome screen show the new icon.
